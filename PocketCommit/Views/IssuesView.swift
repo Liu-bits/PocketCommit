@@ -1,0 +1,522 @@
+import SwiftUI
+
+/// Issues / Pull Requests：列表（开/关筛选）、详情、评论；PR 只读。
+struct IssuesView: View {
+    let repo: Repository
+
+    @State private var kind = 0            // 0 = Issues，1 = Pull Requests
+    @State private var stateFilter = "open"
+    @State private var issues: [Issue] = []
+    @State private var pullRequests: [PullRequest] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("类型", selection: $kind) {
+                Text("Issues").tag(0)
+                Text("Pull Requests").tag(1)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+
+            Picker("状态", selection: $stateFilter) {
+                Text("打开的").tag("open")
+                Text("已关闭").tag("closed")
+                Text("全部").tag("all")
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+
+            content
+        }
+        .refreshable { await load() }
+        .task(id: stateFilter) { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if loading && issues.isEmpty && pullRequests.isEmpty {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("正在加载…").foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if kind == 0 {
+            if issues.isEmpty {
+                EmptyStateView(icon: "exclamationmark.circle",
+                               title: "没有 Issue",
+                               message: LocalizedStringKey(errorMessage
+                                   ?? NSLocalizedString("这个仓库在当前筛选下没有 Issue。", comment: "")))
+            } else {
+                List {
+                    if let errorMessage {
+                        Section {
+                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                        }
+                    }
+                    ForEach(issues) { issue in
+                        NavigationLink {
+                            IssueDetailView(repo: repo, issue: issue) {
+                                Task { await load() }
+                            }
+                        } label: {
+                            IssueRow(issue: issue)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        } else {
+            if pullRequests.isEmpty {
+                EmptyStateView(icon: "arrow.triangle.pull",
+                               title: "没有 Pull Request",
+                               message: LocalizedStringKey(errorMessage
+                                   ?? NSLocalizedString("这个仓库在当前筛选下没有 Pull Request。", comment: "")))
+            } else {
+                List {
+                    if let errorMessage {
+                        Section {
+                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                        }
+                    }
+                    ForEach(pullRequests) { pr in
+                        NavigationLink {
+                            PullRequestDetailView(repo: repo, pullRequest: pr)
+                        } label: {
+                            PullRequestRow(pullRequest: pr)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        do {
+            async let fetchedIssues = GitHubAPI.shared.issues(repo: repo, state: stateFilter)
+            async let fetchedPRs = GitHubAPI.shared.pullRequests(repo: repo, state: stateFilter)
+            let allIssues = try await fetchedIssues
+            issues = allIssues.filter { !$0.isPullRequest }
+            pullRequests = try await fetchedPRs
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+}
+
+// MARK: - 行
+
+struct LabelChip: View {
+    let label: IssueLabel
+
+    var body: some View {
+        Text(label.name)
+            .font(.caption2.weight(.semibold))
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .glassEffect(.regular.tint(color.opacity(0.35)), in: Capsule())
+            .foregroundStyle(color)
+    }
+
+    private var color: Color {
+        var hex = label.color
+        if hex.hasPrefix("#") { hex.removeFirst() }
+        guard hex.count == 6, let value = UInt64(hex, radix: 16) else {
+            return Theme.accent
+        }
+        return Color(red: Double((value >> 16) & 0xFF) / 255,
+                     green: Double((value >> 8) & 0xFF) / 255,
+                     blue: Double(value & 0xFF) / 255)
+    }
+}
+
+struct IssueRow: View {
+    let issue: Issue
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: issue.isOpen
+                  ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                .foregroundStyle(issue.isOpen ? Theme.green : Theme.textSecondary)
+                .padding(8)
+                .glassEffect(.regular, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                Text(issue.title)
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                if !issue.labels.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(issue.labels) { LabelChip(label: $0) }
+                        }
+                    }
+                }
+                HStack(spacing: 6) {
+                    Text("#\(issue.number)")
+                    if let login = issue.user?.login {
+                        Text("·")
+                        Text(login)
+                    }
+                    Text("·")
+                    Text(issue.updatedAt, style: .relative)
+                    if issue.comments > 0 {
+                        Text("·")
+                        Label("\(issue.comments)", systemImage: "bubble.left")
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+struct PullRequestRow: View {
+    let pullRequest: PullRequest
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "arrow.triangle.pull")
+                .foregroundStyle(pullRequest.isOpen ? Theme.green : Theme.textSecondary)
+                .padding(8)
+                .glassEffect(.regular, in: Circle())
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 6) {
+                    Text(pullRequest.title)
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(2)
+                    if pullRequest.draft == true {
+                        StatusBadge(text: "草稿", color: Theme.orange)
+                    }
+                }
+                HStack(spacing: 6) {
+                    Text("#\(pullRequest.number)")
+                    if let login = pullRequest.user?.login {
+                        Text("·")
+                        Text(login)
+                    }
+                    Text("·")
+                    Text(pullRequest.updatedAt, style: .relative)
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                Text("\(pullRequest.head.ref) → \(pullRequest.base.ref)")
+                    .font(.caption.monospaced())
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+// MARK: - Issue 详情
+
+struct IssueDetailView: View {
+    let repo: Repository
+    @State private var issue: Issue
+    var onChanged: () -> Void = {}
+
+    @State private var comments: [IssueComment] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+    @State private var draft = ""
+    @State private var sending = false
+    @State private var togglingState = false
+
+    init(repo: Repository, issue: Issue, onChanged: @escaping () -> Void = {}) {
+        self.repo = repo
+        _issue = State(initialValue: issue)
+        self.onChanged = onChanged
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            List {
+                Section {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(issue.title)
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                        HStack(spacing: 8) {
+                            StatusBadge(text: issue.isOpen ? "打开的" : "已关闭",
+                                        color: issue.isOpen ? Theme.green : Theme.textSecondary)
+                            Text("#\(issue.number)")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                            if let login = issue.user?.login {
+                                Text(login)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Text(issue.createdAt.formatted(date: .abbreviated, time: .shortened))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if !issue.labels.isEmpty {
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 6) {
+                                    ForEach(issue.labels) { LabelChip(label: $0) }
+                                }
+                            }
+                        }
+                        if let body = issue.body, !body.isEmpty {
+                            MarkdownText(text: body)
+                        } else {
+                            Text("（没有正文）")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                }
+
+                Section("评论") {
+                    if loading {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("正在加载评论…").foregroundStyle(Theme.textSecondary)
+                        }
+                    } else if comments.isEmpty {
+                        Text("还没有评论")
+                            .foregroundStyle(Theme.textSecondary)
+                    } else {
+                        ForEach(comments) { comment in
+                            CommentRow(comment: comment)
+                        }
+                    }
+                    if let errorMessage {
+                        Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+
+            commentComposer
+        }
+        .appBackground()
+        .navigationTitle("#\(issue.number)")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(issue.isOpen ? "关闭 Issue" : "重开 Issue") {
+                    Task { await toggleState() }
+                }
+                .disabled(togglingState)
+            }
+        }
+        .task { await loadComments() }
+    }
+
+    private var commentComposer: some View {
+        HStack(alignment: .bottom, spacing: 10) {
+            TextField("写一条评论…", text: $draft, axis: .vertical)
+                .lineLimit(1...5)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .cardStyle(cornerRadius: 18)
+            Button {
+                Task { await sendComment() }
+            } label: {
+                if sending {
+                    ProgressView()
+                } else {
+                    Image(systemName: "paperplane.fill")
+                }
+            }
+            .buttonStyle(.glassProminent)
+            .tint(Theme.green)
+            .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+    }
+
+    private func loadComments() async {
+        loading = true
+        defer { loading = false }
+        do {
+            comments = try await GitHubAPI.shared.issueComments(repo: repo, number: issue.number)
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func sendComment() async {
+        let body = draft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, !sending else { return }
+        sending = true
+        defer { sending = false }
+        do {
+            let created = try await GitHubAPI.shared.addIssueComment(
+                repo: repo, number: issue.number, body: body)
+            comments.append(created)
+            draft = ""
+            errorMessage = nil
+            onChanged()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func toggleState() async {
+        guard !togglingState else { return }
+        togglingState = true
+        defer { togglingState = false }
+        do {
+            issue = try await GitHubAPI.shared.setIssueState(
+                repo: repo, number: issue.number,
+                state: issue.isOpen ? "closed" : "open")
+            errorMessage = nil
+            onChanged()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+}
+
+struct CommentRow: View {
+    let comment: IssueComment
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Text(comment.user?.login
+                     ?? NSLocalizedString("未知作者", comment: ""))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(comment.createdAt, style: .relative)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            MarkdownText(text: comment.body)
+        }
+        .padding(.vertical, 4)
+    }
+}
+
+/// 轻量 Markdown：行内格式走 AttributedString，失败退回纯文本。
+struct MarkdownText: View {
+    let text: String
+
+    var body: some View {
+        if let attributed = try? AttributedString(
+            markdown: text,
+            options: AttributedString.MarkdownParsingOptions(
+                interpretedSyntax: .inlineOnlyPreservingWhitespace)) {
+            Text(attributed)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .textSelection(.enabled)
+        } else {
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .textSelection(.enabled)
+        }
+    }
+}
+
+// MARK: - PR 详情（只读）
+
+struct PullRequestDetailView: View {
+    let repo: Repository
+    let pullRequest: PullRequest
+
+    @State private var comments: [IssueComment] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+
+    var body: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(pullRequest.title)
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    HStack(spacing: 8) {
+                        StatusBadge(text: pullRequest.isOpen ? "打开的" : "已关闭",
+                                    color: pullRequest.isOpen ? Theme.green : Theme.textSecondary)
+                        if pullRequest.draft == true {
+                            StatusBadge(text: "草稿", color: Theme.orange)
+                        }
+                        Text("#\(pullRequest.number)")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                        if let login = pullRequest.user?.login {
+                            Text(login)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Text("\(pullRequest.head.label ?? pullRequest.head.ref) → \(pullRequest.base.label ?? pullRequest.base.ref)")
+                        .font(.caption.monospaced())
+                        .foregroundStyle(Theme.textSecondary)
+                    if let body = pullRequest.body, !body.isEmpty {
+                        MarkdownText(text: body)
+                    } else {
+                        Text("（没有正文）")
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(.vertical, 4)
+            }
+
+            Section("评论") {
+                if loading {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("正在加载评论…").foregroundStyle(Theme.textSecondary)
+                    }
+                } else if let errorMessage {
+                    Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                } else if comments.isEmpty {
+                    Text("还没有评论")
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(comments) { comment in
+                        CommentRow(comment: comment)
+                    }
+                }
+            }
+        }
+        .listStyle(.plain)
+        .scrollContentBackground(.hidden)
+        .appBackground()
+        .navigationTitle("#\(pullRequest.number)")
+        .navigationBarTitleDisplayMode(.inline)
+        .task {
+            loading = true
+            defer { loading = false }
+            do {
+                comments = try await GitHubAPI.shared.issueComments(
+                    repo: repo, number: pullRequest.number)
+                errorMessage = nil
+            } catch {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+    }
+}

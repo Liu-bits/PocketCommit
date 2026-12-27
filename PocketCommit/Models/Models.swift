@@ -238,3 +238,167 @@ struct DispatchInput: Identifiable, Hashable {
     var type: String = "string"       // string / boolean / choice / number
     var options: [String] = []
 }
+
+// MARK: - 提交历史
+
+struct CommitSummary: Codable, Identifiable, Hashable {
+    let sha: String
+    let commit: Inner
+    let author: GitHubUser?
+    let htmlUrl: URL?
+
+    struct Inner: Codable, Hashable {
+        let message: String
+        let author: Person?
+        let committer: Person?
+    }
+    struct Person: Codable, Hashable {
+        let name: String?
+        let email: String?
+        let date: Date?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case sha, commit, author
+        case htmlUrl = "html_url"
+    }
+
+    var id: String { sha }
+    var shortSHA: String { String(sha.prefix(7)) }
+    var title: String {
+        commit.message.components(separatedBy: "\n").first ?? commit.message
+    }
+    var body: String {
+        let parts = commit.message.components(separatedBy: "\n")
+        guard parts.count > 1 else { return "" }
+        return parts.dropFirst().joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    var authorName: String {
+        author?.login ?? commit.author?.name
+            ?? NSLocalizedString("未知作者", comment: "")
+    }
+    var date: Date? { commit.author?.date ?? commit.committer?.date }
+}
+
+struct CommitDetail: Codable {
+    let sha: String
+    let commit: CommitSummary.Inner
+    let author: GitHubUser?
+    let stats: Stats?
+    let files: [CommitFileChange]?
+
+    struct Stats: Codable {
+        let additions: Int
+        let deletions: Int
+        let total: Int
+    }
+}
+
+struct CommitFileChange: Codable, Identifiable, Hashable {
+    let filename: String
+    let status: String            // added / modified / removed / renamed / copied / changed
+    let additions: Int
+    let deletions: Int
+    let changes: Int
+    let previousFilename: String?
+    let patch: String?
+
+    enum CodingKeys: String, CodingKey {
+        case filename, status, additions, deletions, changes, patch
+        case previousFilename = "previous_filename"
+    }
+
+    var id: String { filename }
+    var statusText: String {
+        switch status {
+        case "added": return NSLocalizedString("新增", comment: "")
+        case "removed": return NSLocalizedString("删除", comment: "")
+        case "renamed": return NSLocalizedString("改名", comment: "")
+        case "copied": return NSLocalizedString("复制", comment: "")
+        default: return NSLocalizedString("修改", comment: "")
+        }
+    }
+}
+
+// MARK: - Issues / Pull Requests
+
+struct IssueLabel: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let color: String             // 6 位十六进制，不带 #
+}
+
+struct Issue: Codable, Identifiable, Hashable {
+    let id: Int
+    let number: Int
+    let title: String
+    let body: String?
+    let state: String             // open / closed
+    let labels: [IssueLabel]
+    let user: GitHubUser?
+    let comments: Int
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+    let pullRequest: PullRequestRef?
+
+    struct PullRequestRef: Codable, Hashable { let url: URL? }
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, title, body, state, labels, user, comments
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+        case pullRequest = "pull_request"
+    }
+
+    var isPullRequest: Bool { pullRequest != nil }
+    var isOpen: Bool { state == "open" }
+}
+
+struct IssueComment: Codable, Identifiable, Hashable {
+    let id: Int
+    let body: String
+    let user: GitHubUser?
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, user
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+    }
+}
+
+struct PullRequest: Codable, Identifiable, Hashable {
+    let id: Int
+    let number: Int
+    let title: String
+    let body: String?
+    let state: String
+    let draft: Bool?
+    let user: GitHubUser?
+    let head: Ref
+    let base: Ref
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+
+    struct Ref: Codable, Hashable {
+        let ref: String
+        let sha: String
+        let label: String?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, title, body, state, draft, user, head, base
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+    }
+
+    var isOpen: Bool { state == "open" }
+}

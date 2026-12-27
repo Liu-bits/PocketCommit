@@ -16,8 +16,10 @@ struct RepoDetailView: View {
         VStack(spacing: 0) {
             Picker("页签", selection: $tab) {
                 Text("文件").tag(0)
-                Text("Actions").tag(1)
-                Text("Release").tag(2)
+                Text("提交").tag(1)
+                Text("Issues").tag(2)
+                Text("Actions").tag(3)
+                Text("Release").tag(4)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -27,6 +29,10 @@ struct RepoDetailView: View {
             case 0:
                 FileBrowserView(repo: repo, branch: branch)
             case 1:
+                CommitsView(repo: repo, branch: branch)
+            case 2:
+                IssuesView(repo: repo)
+            case 3:
                 ActionsView(repo: repo, branch: branch)
             default:
                 ReleasesView(repo: repo)

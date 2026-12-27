@@ -287,6 +287,61 @@ final class GitHubAPI {
                         accept: "application/octet-stream")
     }
 
+    // MARK: - 提交历史
+
+    func listCommits(repo: Repository, branch: String, page: Int = 1) async throws -> [CommitSummary] {
+        try await send(makeRequest("repos/\(repo.fullName)/commits", query: [
+            URLQueryItem(name: "sha", value: branch),
+            URLQueryItem(name: "per_page", value: "30"),
+            URLQueryItem(name: "page", value: "\(page)")
+        ]))
+    }
+
+    /// 单个提交详情，含每个文件的增删行数与 patch。
+    func commitDetail(repo: Repository, sha: String) async throws -> CommitDetail {
+        try await send(makeRequest("repos/\(repo.fullName)/commits/\(sha)"))
+    }
+
+    // MARK: - Issues / Pull Requests
+
+    /// GitHub 的 issues 接口会混入 PR，界面层用 isPullRequest 过滤。
+    func issues(repo: Repository, state: String = "open") async throws -> [Issue] {
+        try await send(makeRequest("repos/\(repo.fullName)/issues", query: [
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "per_page", value: "50"),
+            URLQueryItem(name: "sort", value: "updated"),
+            URLQueryItem(name: "direction", value: "desc")
+        ]))
+    }
+
+    func pullRequests(repo: Repository, state: String = "open") async throws -> [PullRequest] {
+        try await send(makeRequest("repos/\(repo.fullName)/pulls", query: [
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "per_page", value: "50"),
+            URLQueryItem(name: "sort", value: "updated"),
+            URLQueryItem(name: "direction", value: "desc")
+        ]))
+    }
+
+    func issueComments(repo: Repository, number: Int) async throws -> [IssueComment] {
+        try await send(makeRequest("repos/\(repo.fullName)/issues/\(number)/comments", query: [
+            URLQueryItem(name: "per_page", value: "100")
+        ]))
+    }
+
+    @discardableResult
+    func addIssueComment(repo: Repository, number: Int, body: String) async throws -> IssueComment {
+        try await send(makeRequest("repos/\(repo.fullName)/issues/\(number)/comments",
+                                   method: "POST", body: jsonBody(["body": body])))
+    }
+
+    /// 关闭 / 重开 issue，返回更新后的 issue。
+    @discardableResult
+    func setIssueState(repo: Repository, number: Int, state: String) async throws -> Issue {
+        try await send(makeRequest("repos/\(repo.fullName)/issues/\(number)",
+                                   method: "PATCH", body: jsonBody(["state": state])))
+    }
+
     /// 解析 workflow YAML 里的 workflow_dispatch inputs，生成动态表单。
     /// 这是轻量解析，只处理常见写法；解析不到就按无参数触发。
     func dispatchInputs(repo: Repository, workflow: Workflow, branch: String) async -> [DispatchInput] {
