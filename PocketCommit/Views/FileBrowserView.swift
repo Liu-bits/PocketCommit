@@ -1,0 +1,373 @@
+import SwiftUI
+
+struct FileBrowserView: View {
+    let repo: Repository
+    let branch: String
+    @EnvironmentObject var drafts: DraftStore
+
+    @State private var entries: [TreeEntry] = []
+    @State private var headSHA = ""
+    @State private var currentPath = ""        // "" 为根目录
+    @State private var loading = true
+    @State private var errorMessage: String?
+    @State private var truncated = false
+    @State private var search = ""
+
+    @State private var showNewFile = false
+    @State private var showNewFolder = false
+    @State private var showCommit = false
+    @State private var actionTarget: TreeEntry?
+    @State private var actionKind: FileAction?
+    @State private var newName = ""
+    @State private var busyMessage: String?
+
+    enum FileAction { case rename, copy, delete }
+
+    private var draftCount: Int { drafts.count(repo: repo.fullName, branch: branch) }
+
+    /// 当前目录下的直接子项（文件夹在前）
+    private var visibleEntries: [TreeEntry] {
+        if !search.isEmpty {
+            return entries.filter {
+                !$0.isDirectory && $0.path.localizedCaseInsensitiveContains(search)
+            }.sorted { $0.path < $1.path }
+        }
+        let prefix = currentPath.isEmpty ? "" : currentPath + "/"
+        var dirs = Set<String>()
+        var files: [TreeEntry] = []
+        for entry in entries {
+            guard entry.path.hasPrefix(prefix) else { continue }
+            let rest = String(entry.path.dropFirst(prefix.count))
+            if rest.isEmpty { continue }
+            if let slash = rest.firstIndex(of: "/") {
+                dirs.insert(String(rest[..<slash]))
+            } else if !entry.isDirectory {
+                files.append(entry)
+            } else {
+                dirs.insert(rest)
+            }
+        }
+        let dirEntries = dirs.sorted().map {
+            TreeEntry(path: prefix + $0, type: "tree", sha: "", size: nil)
+        }
+        return dirEntries + files.sorted { $0.name < $1.name }
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            if !currentPath.isEmpty {
+                HStack(spacing: 6) {
+                    Button {
+                        let parent = (currentPath as NSString).deletingLastPathComponent
+                        currentPath = parent == "." ? "" : parent
+                    } label: {
+                        Label("上一级", systemImage: "chevron.left")
+                            .font(.subheadline)
+                    }
+                    Text("/" + currentPath)
+                        .font(.caption.monospaced())
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                    Spacer()
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+            }
+
+            if truncated {
+                Text("仓库文件太多，GitHub 只返回了部分列表，搜索结果可能不全")
+                    .font(.caption)
+                    .foregroundStyle(Theme.orange)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+
+            Group {
+                if loading && entries.isEmpty {
+                    VStack(spacing: 12) {
+                        ProgressView()
+                        Text("正在加载文件树…").foregroundStyle(Theme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if let errorMessage, entries.isEmpty {
+                    EmptyStateView(icon: "exclamationmark.triangle",
+                                   title: "加载失败", message: LocalizedStringKey(errorMessage))
+                } else if visibleEntries.isEmpty {
+                    EmptyStateView(icon: "folder",
+                                   title: search.isEmpty ? "空目录" : "没搜到文件",
+                                   message: search.isEmpty ? "点右上角 + 新建文件" : "换个关键词试试")
+                } else {
+                    List(visibleEntries) { entry in
+                        row(for: entry)
+                            .contextMenu {
+                                if !entry.isDirectory {
+                                    Button { startAction(.rename, entry) } label: {
+                                        Label("改名", systemImage: "pencil")
+                                    }
+                                    Button { startAction(.copy, entry) } label: {
+                                        Label("复制", systemImage: "doc.on.doc")
+                                    }
+                                }
+                                Button(role: .destructive) { startAction(.delete, entry) } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                            }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+
+            if draftCount > 0 {
+                Button {
+                    showCommit = true
+                } label: {
+                    HStack {
+                        Image(systemName: "tray.and.arrow.up.fill")
+                        Text("\(draftCount) 个草稿改动，查看并提交")
+                            .fontWeight(.semibold)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                    }
+                    .padding(.vertical, 6)
+                }
+                .buttonStyle(.glassProminent)
+                .controlSize(.large)
+                .padding(16)
+            }
+        }
+        .searchable(text: $search, prompt: "搜索全部文件")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { showNewFile = true } label: {
+                        Label("新建文件", systemImage: "doc.badge.plus")
+                    }
+                    Button { showNewFolder = true } label: {
+                        Label("新建文件夹", systemImage: "folder.badge.plus")
+                    }
+                    Button { Task { await load() } } label: {
+                        Label("刷新", systemImage: "arrow.clockwise")
+                    }
+                } label: {
+                    Image(systemName: "plus.circle.fill")
+                }
+            }
+        }
+        .refreshable { await load() }
+        .task(id: branch) { currentPath = ""; await load() }
+        .alert("新建文件", isPresented: $showNewFile) {
+            TextField("文件名，如 notes/todo.md", text: $newName)
+            Button("取消", role: .cancel) { newName = "" }
+            Button("创建并编辑") { createFile() }
+        } message: {
+            Text("在 \(currentPath.isEmpty ? NSLocalizedString("根目录", comment: "") : currentPath) 下创建，先存草稿，提交后才真正写入仓库。")
+        }
+        .alert("新建文件夹", isPresented: $showNewFolder) {
+            TextField("文件夹名", text: $newName)
+            Button("取消", role: .cancel) { newName = "" }
+            Button("创建") { createFolder() }
+        } message: {
+            Text("Git 不能存空文件夹，会自动放一个 .gitkeep 占位文件。")
+        }
+        .alert(LocalizedStringKey(actionTitle), isPresented: Binding(
+            get: { actionTarget != nil },
+            set: { if !$0 { actionTarget = nil; actionKind = nil } })) {
+            if actionKind == .delete {
+                Button("取消", role: .cancel) { actionTarget = nil }
+                Button("加入删除草稿", role: .destructive) { confirmAction() }
+            } else {
+                TextField("新路径", text: $newName)
+                Button("取消", role: .cancel) { actionTarget = nil }
+                Button("确定") { confirmAction() }
+            }
+        } message: {
+            Text(actionMessage)
+        }
+        .sheet(isPresented: $showCommit) {
+            CommitReviewView(repo: repo, branch: branch)
+        }
+        .overlay {
+            if let busyMessage {
+                VStack(spacing: 10) {
+                    ProgressView()
+                    Text(busyMessage).font(.subheadline)
+                }
+                .padding(20)
+                .cardStyle()
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func row(for entry: TreeEntry) -> some View {
+        let isDraft = drafts.changes(repo: repo.fullName, branch: branch)
+            .contains { $0.path == entry.path }
+        if entry.isDirectory {
+            Button {
+                currentPath = entry.path
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
+                    Text(entry.name).foregroundStyle(Theme.textPrimary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        } else {
+            NavigationLink {
+                FileView(repo: repo, branch: branch, path: entry.path, headSHA: headSHA)
+            } label: {
+                HStack(spacing: 12) {
+                    Image(systemName: fileIcon(entry.path))
+                        .foregroundStyle(Theme.textSecondary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(search.isEmpty ? entry.name : entry.path)
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        if let size = entry.size {
+                            Text(formatBytes(Int64(size)))
+                                .font(.caption2)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Spacer()
+                    if isDraft { StatusBadge(text: "草稿", color: Theme.orange) }
+                }
+            }
+        }
+    }
+
+    private func fileIcon(_ path: String) -> String {
+        if SyntaxHighlighter.isImage(path: path) { return "photo" }
+        switch SyntaxHighlighter.language(forPath: path) {
+        case "markdown": return "doc.richtext"
+        case "json", "yaml", "toml": return "curlybraces"
+        case "html": return "globe"
+        case "text": return "doc"
+        default: return "chevron.left.forwardslash.chevron.right"
+        }
+    }
+
+    private var actionTitle: String {
+        switch actionKind {
+        case .rename: return NSLocalizedString("改名", comment: "")
+        case .copy: return NSLocalizedString("复制文件", comment: "")
+        case .delete: return NSLocalizedString("删除", comment: "")
+        case nil: return ""
+        }
+    }
+
+    private var actionMessage: String {
+        guard let target = actionTarget else { return "" }
+        switch actionKind {
+        case .delete:
+            return target.isDirectory
+                ? String(format: NSLocalizedString("将把 %@ 下全部文件加入删除草稿，提交前会单独列出确认，不会立刻删除。", comment: ""), target.path)
+                : String(format: NSLocalizedString("将把 %@ 加入删除草稿，提交前会单独列出确认，不会立刻删除。", comment: ""), target.path)
+        case .rename:
+            return NSLocalizedString("输入新路径（含目录），旧路径会在同一次提交里删除。", comment: "")
+        case .copy:
+            return NSLocalizedString("输入副本路径，内容与原文件相同。", comment: "")
+        case nil:
+            return ""
+        }
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        do {
+            headSHA = try await GitHubAPI.shared.branchHeadSHA(repo: repo, branch: branch)
+            let tree = try await GitHubAPI.shared.tree(repo: repo, branch: branch)
+            entries = tree.tree
+            truncated = tree.truncated
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func joinedPath(_ name: String) -> String {
+        let clean = name.trimmingCharacters(in: CharacterSet(charactersIn: " /"))
+        if clean.contains("/") || currentPath.isEmpty { return clean }
+        return currentPath + "/" + clean
+    }
+
+    private func createFile() {
+        let path = joinedPath(newName)
+        newName = ""
+        guard !path.isEmpty else { return }
+        drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
+                                  baseHeadSHA: headSHA, kind: .create,
+                                  path: path, content: ""))
+    }
+
+    private func createFolder() {
+        let folder = joinedPath(newName)
+        newName = ""
+        guard !folder.isEmpty else { return }
+        drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
+                                  baseHeadSHA: headSHA, kind: .create,
+                                  path: folder + "/.gitkeep", content: ""))
+    }
+
+    private func startAction(_ kind: FileAction, _ entry: TreeEntry) {
+        actionKind = kind
+        actionTarget = entry
+        newName = entry.path
+    }
+
+    private func confirmAction() {
+        guard let target = actionTarget, let kind = actionKind else { return }
+        actionTarget = nil
+        actionKind = nil
+        Task {
+            switch kind {
+            case .delete:
+                if target.isDirectory {
+                    let files = entries.filter {
+                        !$0.isDirectory && $0.path.hasPrefix(target.path + "/")
+                    }
+                    for file in files {
+                        drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
+                                                  baseHeadSHA: headSHA, kind: .delete,
+                                                  path: file.path))
+                    }
+                } else {
+                    drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
+                                              baseHeadSHA: headSHA, kind: .delete,
+                                              path: target.path))
+                }
+            case .rename, .copy:
+                let destination = newName.trimmingCharacters(in: CharacterSet(charactersIn: " /"))
+                guard !destination.isEmpty, destination != target.path else { return }
+                busyMessage = NSLocalizedString("正在读取原文件…", comment: "")
+                defer { busyMessage = nil }
+                // 草稿里已有内容优先用草稿
+                let draftContent = drafts.changes(repo: repo.fullName, branch: branch)
+                    .first { $0.path == target.path }?.content
+                let content: String?
+                if let draftContent {
+                    content = draftContent
+                } else {
+                    content = try? await GitHubAPI.shared
+                        .fileContent(repo: repo, path: target.path, branch: branch)
+                        .decodedText
+                }
+                guard let content else {
+                    errorMessage = NSLocalizedString("读取原文件失败，二进制文件暂不支持改名/复制", comment: "")
+                    return
+                }
+                drafts.upsert(DraftChange(
+                    repoFullName: repo.fullName, branch: branch, baseHeadSHA: headSHA,
+                    kind: kind == .rename ? .rename : .copy,
+                    path: destination, originalPath: target.path,
+                    content: content, originalContent: content))
+            }
+            newName = ""
+        }
+    }
+}
