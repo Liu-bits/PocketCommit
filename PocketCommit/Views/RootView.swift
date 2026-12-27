@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import SafariServices
 
 struct RootView: View {
     @EnvironmentObject var auth: AuthService
@@ -26,6 +27,7 @@ struct RootView: View {
 struct LoginView: View {
     @EnvironmentObject var auth: AuthService
     @State private var copied = false
+    @State private var showAuthPage = false
 
     var body: some View {
         ZStack {
@@ -65,8 +67,8 @@ struct LoginView: View {
                                   systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
                         .buttonStyle(.glass)
-                        if let url = auth.verificationURL {
-                            Link("打开 GitHub 官方授权页", destination: url)
+                        if auth.verificationURL != nil {
+                            Button("打开 GitHub 官方授权页") { showAuthPage = true }
                                 .font(.subheadline)
                         }
                         HStack(spacing: 8) {
@@ -113,7 +115,23 @@ struct LoginView: View {
                 Spacer()
             }
         }
+        .sheet(isPresented: $showAuthPage) {
+            if let url = auth.verificationURL {
+                SafariView(url: url).ignoresSafeArea()
+            }
+        }
+        .onChange(of: auth.isLoggedIn) { _, loggedIn in
+            if loggedIn { showAuthPage = false }
+        }
     }
+}
+
+struct SafariView: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> SFSafariViewController {
+        SFSafariViewController(url: url)
+    }
+    func updateUIViewController(_ vc: SFSafariViewController, context: Context) {}
 }
 
 struct SettingsView: View {

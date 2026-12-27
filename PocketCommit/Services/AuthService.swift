@@ -53,10 +53,8 @@ final class AuthService: ObservableObject {
             let device = try await requestDeviceCode()
             userCode = device.userCode
             verificationURL = URL(string: device.verificationUri)
-            // 打开 GitHub 官方授权页，用户输入代码并确认
-            if let url = verificationURL {
-                await UIApplication.shared.open(url)
-            }
+            // 授权页由界面用 App 内 Safari 打开，不跳出 App，
+            // 避免切后台后轮询被系统挂起、网络断开。
             let token = try await pollForToken(deviceCode: device.deviceCode,
                                                interval: device.interval,
                                                expiresIn: device.expiresIn)
@@ -126,11 +124,17 @@ final class AuthService: ObservableObject {
         let deadline = Date().addingTimeInterval(TimeInterval(expiresIn))
         while Date() < deadline {
             try await Task.sleep(nanoseconds: UInt64(wait) * 1_000_000_000)
-            let data = try await formRequest(
-                url: "https://github.com/login/oauth/access_token",
-                params: ["client_id": AppConfig.gitHubClientID,
-                         "device_code": deviceCode,
-                         "grant_type": "urn:ietf:params:oauth:grant-type:device_code"])
+            let data: Data
+            do {
+                data = try await formRequest(
+                    url: "https://github.com/login/oauth/access_token",
+                    params: ["client_id": AppConfig.gitHubClientID,
+                             "device_code": deviceCode,
+                             "grant_type": "urn:ietf:params:oauth:grant-type:device_code"])
+            } catch {
+                // 切后台/网络抖动导致的临时断开不算登录失败，继续轮询到过期为止
+                continue
+            }
             guard let resp = try? JSONDecoder().decode(TokenResponse.self, from: data) else { continue }
             if let token = resp.accessToken { return token }
             switch resp.error {
