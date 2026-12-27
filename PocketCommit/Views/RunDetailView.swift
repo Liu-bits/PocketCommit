@@ -474,6 +474,7 @@ struct LogsView: View {
             allLines = logs.components(separatedBy: "\n")
             errorMessage = nil
             copied = false
+        } catch {
             if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }

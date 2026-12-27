@@ -688,6 +688,12 @@ enum InputValidation {
         !head.isEmpty && !base.isEmpty && head != base
     }
 
+    /// 切换默认分支：目标必须在分支列表里、且和当前默认不同
+    static func canSwitchDefaultBranch(current: String, target: String,
+                                       available: [String]) -> Bool {
+        !target.isEmpty && target != current && available.contains(target)
+    }
+
     /// 仓库内文件路径：相对路径，段不能为空、不能是 . 或 ..，不能以 / 结尾。
     /// 新建/改名/复制的目标路径都走这里，避免把 ../ 或 a//b 塞进提交。
     static func isValidRepoFilePath(_ raw: String) -> Bool {

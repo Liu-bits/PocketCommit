@@ -40,6 +40,9 @@ struct RepoBasicSettingsView: View {
     @State private var confirmVisibility = false
     @State private var notice: String?
     @State private var errorMessage: String?
+    @State private var defaultBranch: String
+    @State private var branchNames: [String] = []
+    @State private var pendingDefaultBranch: String?
     @State private var showTransfer = false
     @State private var showDelete = false
     @State private var deleted = false
@@ -51,6 +54,7 @@ struct RepoBasicSettingsView: View {
         _description = State(initialValue: repo.description ?? "")
         _homepage = State(initialValue: repo.homepage ?? "")
         _topicsText = State(initialValue: (repo.topics ?? []).joined(separator: ", "))
+        _defaultBranch = State(initialValue: repo.defaultBranch)
     }
 
     private var topics: [String] {
@@ -85,6 +89,34 @@ struct RepoBasicSettingsView: View {
                 }
                 Button(saving ? "保存中…" : "保存基本信息") { Task { await saveBasic() } }
                     .disabled(saving || !topicsValid || !loaded)
+            }
+            Section("默认分支") {
+                HStack {
+                    Text("当前")
+                    Spacer()
+                    Text(defaultBranch).foregroundStyle(Theme.textSecondary)
+                }
+                if branchNames.isEmpty {
+                    Text("正在加载分支列表…")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(branchNames, id: \.self) { name in
+                        Button {
+                            pendingDefaultBranch = name
+                        } label: {
+                            HStack {
+                                Text(name).foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                if name == defaultBranch {
+                                    StatusBadge(text: "默认", color: Theme.accent)
+                                }
+                            }
+                        }
+                        .disabled(saving || name == defaultBranch)
+                    }
+                }
+                Text("默认分支决定克隆和新建 PR 时的默认目标，切换不会删除任何分支。")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
             }
             Section("可见性") {
                 HStack {
@@ -142,6 +174,20 @@ struct RepoBasicSettingsView: View {
                  ? "公开后任何人都能看到全部代码和历史。"
                  : "改私有后，星标和关注会清零，别人将看不到这个仓库。")
         }
+        .confirmationDialog("切换默认分支？",
+                            isPresented: Binding(
+                                get: { pendingDefaultBranch != nil },
+                                set: { if !$0 { pendingDefaultBranch = nil } }),
+                            titleVisibility: .visible) {
+            if let target = pendingDefaultBranch {
+                Button(String(format: NSLocalizedString("设为默认分支：%@", comment: ""), target)) {
+                    Task { await switchDefaultBranch(to: target) }
+                }
+            }
+            Button("取消", role: .cancel) { pendingDefaultBranch = nil }
+        } message: {
+            Text("切换后克隆仓库和新建 PR 默认指向新分支，已有 PR 的目标分支不会自动改变。")
+        }
         .sheet(isPresented: $showTransfer) {
             TransferRepositoryView(repo: repo) { newFullName in
                 notice = String(format: NSLocalizedString(
@@ -172,7 +218,28 @@ struct RepoBasicSettingsView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+        do {
+            branchNames = try await GitHubAPI.shared.branches(repo: repo).map(\.name)
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
         loaded = true
+    }
+
+    private func switchDefaultBranch(to target: String) async {
+        guard !saving,
+              InputValidation.canSwitchDefaultBranch(
+                current: defaultBranch, target: target, available: branchNames)
+        else { pendingDefaultBranch = nil; return }
+        saving = true; defer { saving = false; pendingDefaultBranch = nil }
+        do {
+            let updated = try await GitHubAPI.shared.setDefaultBranch(repo: repo, branch: target)
+            defaultBranch = updated.defaultBranch
+            notice = String(format: NSLocalizedString("默认分支已切换为 %@", comment: ""), target)
+            errorMessage = nil
+        } catch { if !error.isCancellationError { fail(error) } }
     }
 
     private func saveBasic() async {

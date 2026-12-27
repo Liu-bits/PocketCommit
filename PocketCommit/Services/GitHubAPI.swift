@@ -770,6 +770,12 @@ final class GitHubAPI {
                                           body: try jsonBody(body)))
     }
 
+    /// PATCH /repos/{owner}/{repo} {default_branch}：切换默认分支
+    func setDefaultBranch(repo: Repository, branch: String) async throws -> Repository {
+        try await send(makeRequest("repos/\(repo.fullName)", method: "PATCH",
+                                   body: try jsonBody(["default_branch": branch])))
+    }
+
     func repositoryTopics(repo: Repository) async throws -> [String] {
         struct Topics: Decodable { let names: [String] }
         let result: Topics = try await send(makeRequest("repos/\(repo.fullName)/topics"))

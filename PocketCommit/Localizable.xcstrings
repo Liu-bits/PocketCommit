@@ -257,6 +257,22 @@
         }
       }
     },
+    "Fork 中禁用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled in fork"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fork 中禁用"
+          }
+        }
+      }
+    },
     "Fork 仓库": {
       "localizations": {
         "en": {
@@ -429,6 +445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "PR 标题"
+          }
+        }
+      }
+    },
+    "README 太大了，GitHub 接口不返回内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The README is too large for the GitHub API to return its content"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "README 太大了，GitHub 接口不返回内容"
           }
         }
       }
@@ -637,6 +669,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载此文件"
+          }
+        }
+      }
+    },
+    "下载源码 ZIP": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download source ZIP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载源码 ZIP"
           }
         }
       }
@@ -893,6 +941,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "主题标签，逗号分隔，如 swift, ios"
+          }
+        }
+      }
+    },
+    "二进制文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制文件"
           }
         }
       }
@@ -1857,6 +1921,22 @@
         }
       }
     },
+    "切换后克隆仓库和新建 PR 默认指向新分支，已有 PR 的目标分支不会自动改变。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clones and new pull requests will target the new branch. Existing pull requests keep their current base."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换后克隆仓库和新建 PR 默认指向新分支，已有 PR 的目标分支不会自动改变。"
+          }
+        }
+      }
+    },
     "切换立即生效，不用重启 App。主题和语言默认跟随系统，也可以手动固定。": {
       "localizations": {
         "en": {
@@ -1869,6 +1949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换立即生效，不用重启 App。主题和语言默认跟随系统，也可以手动固定。"
+          }
+        }
+      }
+    },
+    "切换默认分支？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch default branch?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "切换默认分支？"
           }
         }
       }
@@ -2193,6 +2289,22 @@
         }
       }
     },
+    "删除记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete record"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除记录"
+          }
+        }
+      }
+    },
     "删除评论": {
       "localizations": {
         "en": {
@@ -2417,6 +2529,54 @@
         }
       }
     },
+    "压缩包太大了（ZIP64 或单文件过大），暂不支持解压": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive too large (ZIP64 or a single file is too big); extraction is not supported yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包太大了（ZIP64 或单文件过大），暂不支持解压"
+          }
+        }
+      }
+    },
+    "压缩包已加密，暂不支持解压": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This archive is encrypted; extraction is not supported yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包已加密，暂不支持解压"
+          }
+        }
+      }
+    },
+    "压缩包是空的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This ZIP is empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包是空的"
+          }
+        }
+      }
+    },
     "压缩包格式无法识别": {
       "localizations": {
         "en": {
@@ -2461,6 +2621,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "参数 %@ 是必填的"
+          }
+        }
+      }
+    },
+    "参数 %@ 需要填数字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parameter %@ needs a number"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参数 %@ 需要填数字"
           }
         }
       }
@@ -2609,6 +2785,22 @@
         }
       }
     },
+    "只删记录列表，已经下载的文件还在原处。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only the record list is cleared; downloaded files stay where they are."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只删记录列表，已经下载的文件还在原处。"
+          }
+        }
+      }
+    },
     "只删这个 Release 和它的附件，不删 tag。": {
       "localizations": {
         "en": {
@@ -2669,6 +2861,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "只支持同仓库分支之间新建 PR，跨 Fork 的 PR 请在网页上建。"
+          }
+        }
+      }
+    },
+    "只改路径，内容不变": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Path change only; content is unchanged"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只改路径，内容不变"
           }
         }
       }
@@ -2925,6 +3133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "和仓库全名不一致，删除按钮不会启用"
+          }
+        }
+      }
+    },
+    "因不活跃禁用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled due to inactivity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "因不活跃禁用"
           }
         }
       }
@@ -3409,6 +3633,22 @@
         }
       }
     },
+    "将删除这个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file will be deleted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将删除这个文件"
+          }
+        }
+      }
+    },
     "将把 %@ 下全部文件加入删除草稿，提交前会单独列出确认，不会立刻删除。": {
       "localizations": {
         "en": {
@@ -3453,6 +3693,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "将把 %@ 复制到你的账号，GitHub 复制需要一点时间。"
+          }
+        }
+      }
+    },
+    "工作流": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Workflows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工作流"
           }
         }
       }
@@ -3889,6 +4145,22 @@
         }
       }
     },
+    "已手动禁用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled manually"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已手动禁用"
+          }
+        }
+      }
+    },
     "已打上这个标签的 Issue 会失去它。": {
       "localizations": {
         "en": {
@@ -4017,6 +4289,22 @@
         }
       }
     },
+    "已禁用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已禁用"
+          }
+        }
+      }
+    },
     "已禁用工作流 %@": {
       "localizations": {
         "en": {
@@ -4097,6 +4385,22 @@
         }
       }
     },
+    "已验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已验证"
+          }
+        }
+      }
+    },
     "开启": {
       "localizations": {
         "en": {
@@ -4157,6 +4461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "开始下载 %@，到「下载」页看进度；解压后只保存 IPA"
+          }
+        }
+      }
+    },
+    "开始下载源码 ZIP，到「下载」页看进度，完成后点记录解压查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading source ZIP. Check progress in Downloads, then tap the record to browse it."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始下载源码 ZIP，到「下载」页看进度，完成后点记录解压查看"
           }
         }
       }
@@ -5281,6 +5601,38 @@
         }
       }
     },
+    "文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is too large for the GitHub API to return its content, so it cannot be viewed or edited on the phone yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑"
+          }
+        }
+      }
+    },
+    "文件太大了，这里只显示了开头一部分": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is large; only the beginning is shown here"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件太大了，这里只显示了开头一部分"
+          }
+        }
+      }
+    },
     "文件夹名": {
       "localizations": {
         "en": {
@@ -5857,6 +6209,22 @@
         }
       }
     },
+    "未签名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsigned"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未签名"
+          }
+        }
+      }
+    },
     "未读": {
       "localizations": {
         "en": {
@@ -6317,6 +6685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在加载你的仓库…"
+          }
+        }
+      }
+    },
+    "正在加载分支列表…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading branches…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载分支列表…"
           }
         }
       }
@@ -6833,6 +7217,22 @@
         }
       }
     },
+    "没有 diff（文件过大或二进制）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No diff (file too large or binary)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有 diff（文件过大或二进制）"
+          }
+        }
+      }
+    },
     "没有历史记录": {
       "localizations": {
         "en": {
@@ -6897,6 +7297,22 @@
         }
       }
     },
+    "没有文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有文件"
+          }
+        }
+      }
+    },
     "没有未读通知": {
       "localizations": {
         "en": {
@@ -6941,6 +7357,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有草稿改动"
+          }
+        }
+      }
+    },
+    "没有要提交的改动": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no changes to commit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有要提交的改动"
           }
         }
       }
@@ -7089,6 +7521,22 @@
         }
       }
     },
+    "清空下载记录？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear download history?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空下载记录？"
+          }
+        }
+      }
+    },
     "清空记录": {
       "localizations": {
         "en": {
@@ -7133,6 +7581,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "源分支和目标分支不能相同。"
+          }
+        }
+      }
+    },
+    "源码 ZIP · %@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source ZIP · %@ · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源码 ZIP · %@ · %@"
           }
         }
       }
@@ -7729,6 +8193,102 @@
         }
       }
     },
+    "签名密钥已吊销": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing key revoked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名密钥已吊销"
+          }
+        }
+      }
+    },
+    "签名密钥已过期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing key expired"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名密钥已过期"
+          }
+        }
+      }
+    },
+    "签名密钥未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown signing key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名密钥未知"
+          }
+        }
+      }
+    },
+    "签名已验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名已验证"
+          }
+        }
+      }
+    },
+    "签名未验证": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signature not verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名未验证"
+          }
+        }
+      }
+    },
+    "签名邮箱不匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signing email mismatch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "签名邮箱不匹配"
+          }
+        }
+      }
+    },
     "管理员": {
       "localizations": {
         "en": {
@@ -8225,6 +8785,22 @@
         }
       }
     },
+    "设为默认分支：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Make default branch: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设为默认分支：%@"
+          }
+        }
+      }
+    },
     "设置": {
       "localizations": {
         "en": {
@@ -8369,6 +8945,22 @@
         }
       }
     },
+    "读不到这个工作流的参数定义，文件可能太大了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read this workflow’s input definitions; the file may be too large"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不到这个工作流的参数定义，文件可能太大了"
+          }
+        }
+      }
+    },
     "读取原文件失败，二进制文件暂不支持改名/复制": {
       "localizations": {
         "en": {
@@ -8461,6 +9053,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "跨仓库搜代码"
+          }
+        }
+      }
+    },
+    "路径不合法：不能含 .. 或空段，也不能以 / 结尾": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid path: it cannot contain .. or empty segments, or end with /"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "路径不合法：不能含 .. 或空段，也不能以 / 结尾"
           }
         }
       }
@@ -8781,6 +9389,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "运行日志"
+          }
+        }
+      }
+    },
+    "运行还没开始，步骤稍后出现": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The run has not started yet; steps will appear shortly"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行还没开始，步骤稍后出现"
           }
         }
       }
@@ -9185,6 +9809,22 @@
         }
       }
     },
+    "这个 ZIP 里没有文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no files in this ZIP."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 ZIP 里没有文件。"
+          }
+        }
+      }
+    },
     "这个仓库在当前分支没有 README。": {
       "localizations": {
         "en": {
@@ -9229,6 +9869,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个仓库在当前筛选下没有 Pull Request。"
+          }
+        }
+      }
+    },
+    "这个仓库在这个分支上还没有文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This repository has no files on this branch yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个仓库在这个分支上还没有文件"
           }
         }
       }
@@ -9425,6 +10081,22 @@
         }
       }
     },
+    "这个文件不是文本，分享出去用其他 App 打开。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file is not text. Share it to open in another app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件不是文本，分享出去用其他 App 打开。"
+          }
+        }
+      }
+    },
     "这个文件在这个分支上还没有提交记录。": {
       "localizations": {
         "en": {
@@ -9437,6 +10109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个文件在这个分支上还没有提交记录。"
+          }
+        }
+      }
+    },
+    "这个文件夹里没有文件可删": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no files to delete in this folder"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个文件夹里没有文件可删"
           }
         }
       }
@@ -9485,6 +10173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个版本没有附件"
+          }
+        }
+      }
+    },
+    "这个环境已经存在了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This environment already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个环境已经存在了"
           }
         }
       }
@@ -9553,6 +10257,38 @@
         }
       }
     },
+    "这个路径已经存在了": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This path already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个路径已经存在了"
+          }
+        }
+      }
+    },
+    "这个运行没有步骤记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This run has no step records"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个运行没有步骤记录"
+          }
+        }
+      }
+    },
     "这是二进制文件，暂不支持在手机上查看和编辑": {
       "localizations": {
         "en": {
@@ -9601,6 +10337,22 @@
         }
       }
     },
+    "退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You will need to sign in with GitHub again. Local drafts and download history stay."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。"
+          }
+        }
+      }
+    },
     "退出登录": {
       "localizations": {
         "en": {
@@ -9613,6 +10365,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "退出登录"
+          }
+        }
+      }
+    },
+    "退出登录？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign out?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "退出登录？"
           }
         }
       }
@@ -9921,6 +10689,54 @@
         }
       }
     },
+    "默认分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default branch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认分支"
+          }
+        }
+      }
+    },
+    "默认分支决定克隆和新建 PR 时的默认目标，切换不会删除任何分支。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The default branch is what clones and new pull requests target. Switching never deletes a branch."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认分支决定克隆和新建 PR 时的默认目标，切换不会删除任何分支。"
+          }
+        }
+      }
+    },
+    "默认分支已切换为 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Default branch switched to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "默认分支已切换为 %@"
+          }
+        }
+      }
+    },
     "（无内容）": {
       "localizations": {
         "en": {
@@ -9981,710 +10797,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "（空值）"
-          }
-        }
-      }
-    },
-    "签名已验证": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signature verified"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名已验证"
-          }
-        }
-      }
-    },
-    "未签名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unsigned"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未签名"
-          }
-        }
-      }
-    },
-    "签名邮箱不匹配": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signing email mismatch"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名邮箱不匹配"
-          }
-        }
-      }
-    },
-    "签名密钥未知": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown signing key"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名密钥未知"
-          }
-        }
-      }
-    },
-    "签名密钥已过期": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signing key expired"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名密钥已过期"
-          }
-        }
-      }
-    },
-    "签名密钥已吊销": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signing key revoked"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名密钥已吊销"
-          }
-        }
-      }
-    },
-    "签名未验证": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Signature not verified"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "签名未验证"
-          }
-        }
-      }
-    },
-    "已验证": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verified"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已验证"
-          }
-        }
-      }
-    },
-    "下载源码 ZIP": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Download source ZIP"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "下载源码 ZIP"
-          }
-        }
-      }
-    },
-    "源码 ZIP · %@ · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source ZIP · %@ · %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "源码 ZIP · %@ · %@"
-          }
-        }
-      }
-    },
-    "开始下载源码 ZIP，到「下载」页看进度，完成后点记录解压查看": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Downloading source ZIP. Check progress in Downloads, then tap the record to browse it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "开始下载源码 ZIP，到「下载」页看进度，完成后点记录解压查看"
-          }
-        }
-      }
-    },
-    "压缩包是空的": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This ZIP is empty"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包是空的"
-          }
-        }
-      }
-    },
-    "这个 ZIP 里没有文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There are no files in this ZIP."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个 ZIP 里没有文件。"
-          }
-        }
-      }
-    },
-    "二进制文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Binary file"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "二进制文件"
-          }
-        }
-      }
-    },
-    "这个文件不是文本，分享出去用其他 App 打开。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This file is not text. Share it to open in another app."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个文件不是文本，分享出去用其他 App 打开。"
-          }
-        }
-      }
-    },
-    "Fork 中禁用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled in fork"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fork 中禁用"
-          }
-        }
-      }
-    },
-    "README 太大了，GitHub 接口不返回内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The README is too large for the GitHub API to return its content"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "README 太大了，GitHub 接口不返回内容"
-          }
-        }
-      }
-    },
-    "删除记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete record"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "删除记录"
-          }
-        }
-      }
-    },
-    "压缩包太大了（ZIP64 或单文件过大），暂不支持解压": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive too large (ZIP64 or a single file is too big); extraction is not supported yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包太大了（ZIP64 或单文件过大），暂不支持解压"
-          }
-        }
-      }
-    },
-    "压缩包已加密，暂不支持解压": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This archive is encrypted; extraction is not supported yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "压缩包已加密，暂不支持解压"
-          }
-        }
-      }
-    },
-    "参数 %@ 需要填数字": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parameter %@ needs a number"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "参数 %@ 需要填数字"
-          }
-        }
-      }
-    },
-    "只删记录列表，已经下载的文件还在原处。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only the record list is cleared; downloaded files stay where they are."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只删记录列表，已经下载的文件还在原处。"
-          }
-        }
-      }
-    },
-    "只改路径，内容不变": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Path change only; content is unchanged"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只改路径，内容不变"
-          }
-        }
-      }
-    },
-    "因不活跃禁用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled due to inactivity"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "因不活跃禁用"
-          }
-        }
-      }
-    },
-    "将删除这个文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This file will be deleted"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将删除这个文件"
-          }
-        }
-      }
-    },
-    "工作流": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Workflows"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工作流"
-          }
-        }
-      }
-    },
-    "已手动禁用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled manually"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已手动禁用"
-          }
-        }
-      }
-    },
-    "已禁用": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Disabled"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已禁用"
-          }
-        }
-      }
-    },
-    "文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This file is too large for the GitHub API to return its content, so it cannot be viewed or edited on the phone yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑"
-          }
-        }
-      }
-    },
-    "文件太大了，这里只显示了开头一部分": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This file is large; only the beginning is shown here"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "文件太大了，这里只显示了开头一部分"
-          }
-        }
-      }
-    },
-    "没有 diff（文件过大或二进制）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No diff (file too large or binary)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有 diff（文件过大或二进制）"
-          }
-        }
-      }
-    },
-    "没有文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No files"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有文件"
-          }
-        }
-      }
-    },
-    "没有要提交的改动": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There are no changes to commit"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "没有要提交的改动"
-          }
-        }
-      }
-    },
-    "清空下载记录？": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clear download history?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "清空下载记录？"
-          }
-        }
-      }
-    },
-    "读不到这个工作流的参数定义，文件可能太大了": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Could not read this workflow’s input definitions; the file may be too large"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "读不到这个工作流的参数定义，文件可能太大了"
-          }
-        }
-      }
-    },
-    "路径不合法：不能含 .. 或空段，也不能以 / 结尾": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Invalid path: it cannot contain .. or empty segments, or end with /"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "路径不合法：不能含 .. 或空段，也不能以 / 结尾"
-          }
-        }
-      }
-    },
-    "运行还没开始，步骤稍后出现": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The run has not started yet; steps will appear shortly"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行还没开始，步骤稍后出现"
-          }
-        }
-      }
-    },
-    "这个仓库在这个分支上还没有文件": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This repository has no files on this branch yet"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个仓库在这个分支上还没有文件"
-          }
-        }
-      }
-    },
-    "这个文件夹里没有文件可删": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "There are no files to delete in this folder"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个文件夹里没有文件可删"
-          }
-        }
-      }
-    },
-    "这个环境已经存在了": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This environment already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个环境已经存在了"
-          }
-        }
-      }
-    },
-    "这个路径已经存在了": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This path already exists"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个路径已经存在了"
-          }
-        }
-      }
-    },
-    "这个运行没有步骤记录": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This run has no step records"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "这个运行没有步骤记录"
-          }
-        }
-      }
-    },
-    "退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You will need to sign in with GitHub again. Local drafts and download history stay."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。"
-          }
-        }
-      }
-    },
-    "退出登录？": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sign out?"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "退出登录？"
           }
         }
       }
