@@ -9,6 +9,32 @@ struct CodeEditorView: UIViewRepresentable {
     var isEditable: Bool = true
     /// 外部触发的查找高亮词（空字符串表示不查找）
     var searchTerm: String = ""
+    /// 查找选项：正则 / 区分大小写 / 全词，高亮和计数共用同一引擎
+    var searchOptions: FindOptions = FindOptions()
+    /// 可折叠区域（只读代码模式生效，编辑模式始终全展开防改错行）
+    var foldRegions: [FoldRegion] = []
+    /// 已折叠的起始行集合（原始行号）
+    var foldedStartLines: Set<Int> = []
+    /// 点行号槽折叠箭头时回调原始行号
+    var onToggleFold: ((Int) -> Void)? = nil
+    /// 外部要求定位到的字符范围（查找上一个/下一个）；定位后自动清回 nil
+    var focusRange: Binding<NSRange?> = .constant(nil)
+
+    /// 实际显示的文本：只读且有折叠时是折叠后的文本，编辑时永远是原文
+    private var displayedText: String {
+        guard !isEditable, !foldedStartLines.isEmpty else { return text }
+        return CodeFolding.collapsedText(
+            text, regions: foldRegions, foldedStarts: foldedStartLines) { count in
+            String(format: NSLocalizedString("⋯ %lld 行", comment: ""), count)
+        }.text
+    }
+
+    /// 显示行 → 原始行号映射；无折叠时为 nil（行号即显示行）
+    private var lineMap: [Int]? {
+        guard !isEditable, !foldedStartLines.isEmpty else { return nil }
+        return CodeFolding.collapsedText(
+            text, regions: foldRegions, foldedStarts: foldedStartLines) { _ in "" }.lineMap
+    }
     /// 编辑器字号，来自设置；变化时重设字体并重新高亮
     var fontSize: CGFloat = CGFloat(AppSettings.defaultEditorFontSize)
     /// 外部要求滚动到的行（1 起，大纲点选时设置）；滚动后自动清回 nil，
@@ -24,9 +50,18 @@ struct CodeEditorView: UIViewRepresentable {
         container.textView.font = SyntaxHighlighter.baseFont(ofSize: fontSize)
         container.gutter.fontSize = fontSize
         container.textView.attributedText = SyntaxHighlighter.highlight(
-            text, language: language, fontSize: fontSize)
+            displayedText, language: language, fontSize: fontSize)
         context.coordinator.appliedFontSize = fontSize
         container.onScroll = { [weak container] in container?.gutter.setNeedsDisplay() }
+        container.gutter.onTapLine = { [weak coordinator = context.coordinator] originalLine in
+            coordinator?.parent.onToggleFold?(originalLine)
+        }
+        if isEditable {
+            // 快捷符号栏挂键盘上方：触摸输入 {} () [] 等不用切键盘页
+            container.textView.inputAccessoryView =
+                context.coordinator.makeSymbolBar(for: container.textView)
+        }
+        applyFoldState(to: container)
         // 刚挂载时就带着跳转目标（大纲在预览页点选后切过来）：等布局完再滚
         if let line = scrollToLine.wrappedValue {
             let coordinator = context.coordinator
@@ -42,29 +77,37 @@ struct CodeEditorView: UIViewRepresentable {
         context.coordinator.parent = self
         let tv = container.textView
         tv.isEditable = isEditable
+        if isEditable, tv.inputAccessoryView == nil {
+            tv.inputAccessoryView = context.coordinator.makeSymbolBar(for: tv)
+        } else if !isEditable, tv.inputAccessoryView != nil {
+            tv.inputAccessoryView = nil
+        }
+        let displayed = displayedText
         let fontChanged = context.coordinator.appliedFontSize != fontSize
-        if tv.text != text || fontChanged {
+        if tv.text != displayed || fontChanged {
             let selection = tv.selectedRange
             tv.font = SyntaxHighlighter.baseFont(ofSize: fontSize)
             container.gutter.fontSize = fontSize
             tv.attributedText = SyntaxHighlighter.highlight(
-                text, language: language, fontSize: fontSize)
-            let textLength = (text as NSString).length
+                displayed, language: language, fontSize: fontSize)
+            let textLength = (displayed as NSString).length
             let location = min(selection.location, textLength)
             tv.selectedRange = NSRange(
                 location: location,
                 length: min(selection.length, textLength - location))
             context.coordinator.appliedFontSize = fontSize
-            context.coordinator.appliedSearchTerm = nil
+            context.coordinator.appliedSearchKey = nil
             container.gutter.setNeedsDisplay()
         }
-        if context.coordinator.appliedSearchTerm != searchTerm {
-            context.coordinator.appliedSearchTerm = searchTerm
+        applyFoldState(to: container)
+        let searchKey = searchTerm + "|" + searchOptions.cacheKey
+        if context.coordinator.appliedSearchKey != searchKey {
+            context.coordinator.appliedSearchKey = searchKey
             if searchTerm.isEmpty {
                 // 清空查找词要把黄色高亮也清掉，不能残留
                 let selection = tv.selectedRange
                 tv.attributedText = SyntaxHighlighter.highlight(
-                    text, language: language, fontSize: fontSize)
+                    displayed, language: language, fontSize: fontSize)
                 tv.selectedRange = selection
             } else {
                 highlightSearch(in: tv)
@@ -73,6 +116,32 @@ struct CodeEditorView: UIViewRepresentable {
         if let line = scrollToLine.wrappedValue {
             context.coordinator.scroll(toLine: line, in: container)
         }
+        if let range = focusRange.wrappedValue {
+            context.coordinator.focus(range: range, in: container)
+        }
+    }
+
+    /// 把折叠状态同步给行号槽：真行号映射 + 哪些显示行可折/已折
+    private func applyFoldState(to container: EditorContainerView) {
+        let map = lineMap
+        container.gutter.lineMap = map
+        var foldable: [Int: Bool] = [:]   // 显示行(1起) -> 是否已折叠
+        if !isEditable {
+            for region in foldRegions {
+                // 起始行被外层折叠隐藏时不在 map 里，不画箭头
+                let displayLine: Int?
+                if let map {
+                    displayLine = map.firstIndex(of: region.startLine).map { $0 + 1 }
+                } else {
+                    displayLine = region.startLine
+                }
+                if let displayLine {
+                    foldable[displayLine] = foldedStartLines.contains(region.startLine)
+                }
+            }
+        }
+        container.gutter.foldableLines = foldable
+        container.gutter.setNeedsDisplay()
     }
 
     private func highlightSearch(in tv: UITextView) {
@@ -80,15 +149,13 @@ struct CodeEditorView: UIViewRepresentable {
         let mutable = NSMutableAttributedString(attributedString: current)
         let full = NSRange(location: 0, length: mutable.length)
         mutable.removeAttribute(.backgroundColor, range: full)
-        if let regex = try? NSRegularExpression(
-            pattern: NSRegularExpression.escapedPattern(for: searchTerm),
-            options: [.caseInsensitive]) {
-            regex.enumerateMatches(in: mutable.string, range: full) { match, _, _ in
-                if let match {
-                    mutable.addAttribute(.backgroundColor,
-                                         value: UIColor.systemYellow.withAlphaComponent(0.35),
-                                         range: match.range)
-                }
+        // 与计数/替换同一引擎：正则/大小写/全词都生效；正则写错不高亮（界面另有提示）
+        if let ranges = try? FindReplaceEngine.matches(
+            in: mutable.string, pattern: searchTerm, options: searchOptions) {
+            for range in ranges where range.length > 0 {
+                mutable.addAttribute(.backgroundColor,
+                                     value: UIColor.systemYellow.withAlphaComponent(0.35),
+                                     range: range)
             }
         }
         let selection = tv.selectedRange
@@ -100,7 +167,7 @@ struct CodeEditorView: UIViewRepresentable {
         var parent: CodeEditorView
         /// 当前已应用到 UITextView 的字号，和 parent.fontSize 不一致时要重高亮
         var appliedFontSize: CGFloat = CGFloat(AppSettings.defaultEditorFontSize)
-        var appliedSearchTerm: String?
+        var appliedSearchKey: String?
         private var highlightWork: DispatchWorkItem?
         private var flashWork: DispatchWorkItem?
 
@@ -115,6 +182,12 @@ struct CodeEditorView: UIViewRepresentable {
             let tv = container.textView
             let ns = tv.text as NSString
             guard ns.length > 0, line >= 1 else { return }
+            // 折叠时入参是原始行号，先换成显示行；被折叠隐藏的行不滚（外层应先展开）
+            var line = line
+            if let map = parent.lineMap {
+                guard let displayIndex = map.firstIndex(of: line) else { return }
+                line = displayIndex + 1
+            }
 
             // 数到目标行的字符范围
             var lineRange = NSRange(location: 0, length: 0)
@@ -155,14 +228,107 @@ struct CodeEditorView: UIViewRepresentable {
                     tv.text, language: self.parent.language,
                     fontSize: self.parent.fontSize)
                 tv.selectedRange = selection
-                self.appliedSearchTerm = nil
+                self.appliedSearchKey = nil
                 if !self.parent.searchTerm.isEmpty {
                     self.parent.highlightSearch(in: tv)
-                    self.appliedSearchTerm = self.parent.searchTerm
+                    self.appliedSearchKey = self.parent.searchTerm + "|"
+                        + self.parent.searchOptions.cacheKey
                 }
             }
             flashWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.2, execute: work)
+        }
+
+        /// 定位到字符范围（查找上一个/下一个）：滚动到可见、选中该处。
+        /// 范围是原文偏移；折叠显示时偏移对不上，外层跳转前会先展开遮挡区域，
+        /// 这里再钳制一遍防越界。
+        func focus(range: NSRange, in container: EditorContainerView) {
+            let binding = parent.focusRange
+            DispatchQueue.main.async { binding.wrappedValue = nil }
+            let tv = container.textView
+            let length = (tv.text as NSString).length
+            guard length > 0, range.location >= 0, range.location < length else { return }
+            let clamped = NSRange(location: range.location,
+                                  length: min(range.length, length - range.location))
+            tv.layoutManager.ensureLayout(for: tv.textContainer)
+            let glyphRange = tv.layoutManager.glyphRange(
+                forCharacterRange: clamped, actualCharacterRange: nil)
+            let rect = tv.layoutManager.boundingRect(
+                forGlyphRange: glyphRange, in: tv.textContainer)
+            let targetY = max(0, rect.minY + tv.textContainerInset.top - 60)
+            tv.setContentOffset(CGPoint(x: tv.contentOffset.x, y: targetY), animated: true)
+            tv.selectedRange = clamped
+            container.gutter.setNeedsDisplay()
+        }
+
+        // MARK: 快捷符号栏
+
+        private weak var symbolBarTextView: UITextView?
+
+        /// 键盘上方横向滚动符号栏：{} () [] "" = ; 等触摸直达，
+        /// 配对符号自动补闭合、有选区时包住选区（逻辑见 SymbolBar）。
+        func makeSymbolBar(for textView: UITextView) -> UIView {
+            symbolBarTextView = textView
+            let bar = UIView(frame: CGRect(x: 0, y: 0, width: 0, height: 46))
+            bar.backgroundColor = .secondarySystemBackground
+            bar.autoresizingMask = [.flexibleWidth]
+
+            let scroll = UIScrollView()
+            scroll.showsHorizontalScrollIndicator = false
+            scroll.translatesAutoresizingMaskIntoConstraints = false
+            bar.addSubview(scroll)
+
+            let stack = UIStackView()
+            stack.axis = .horizontal
+            stack.spacing = 6
+            stack.translatesAutoresizingMaskIntoConstraints = false
+            scroll.addSubview(stack)
+
+            for item in SymbolBar.items {
+                var config = UIButton.Configuration.gray()
+                config.title = SymbolBar.displayText(for: item)
+                config.titleTextAttributesTransformer = UIConfigurationTextAttributesTransformer {
+                    var attrs = $0
+                    attrs.font = UIFont.monospacedSystemFont(ofSize: 16, weight: .medium)
+                    return attrs
+                }
+                config.contentInsets = NSDirectionalEdgeInsets(
+                    top: 6, leading: 12, bottom: 6, trailing: 12)
+                config.cornerStyle = .medium
+                let button = UIButton(configuration: config, primaryAction: UIAction {
+                    [weak self] _ in self?.insertSymbol(item)
+                })
+                button.accessibilityLabel = item.symbol == "\t"
+                    ? NSLocalizedString("缩进", comment: "") : item.symbol
+                stack.addArrangedSubview(button)
+            }
+
+            NSLayoutConstraint.activate([
+                scroll.leadingAnchor.constraint(equalTo: bar.leadingAnchor),
+                scroll.trailingAnchor.constraint(equalTo: bar.trailingAnchor),
+                scroll.topAnchor.constraint(equalTo: bar.topAnchor),
+                scroll.bottomAnchor.constraint(equalTo: bar.bottomAnchor),
+                stack.leadingAnchor.constraint(equalTo: scroll.contentLayoutGuide.leadingAnchor, constant: 8),
+                stack.trailingAnchor.constraint(equalTo: scroll.contentLayoutGuide.trailingAnchor, constant: -8),
+                stack.topAnchor.constraint(equalTo: scroll.contentLayoutGuide.topAnchor, constant: 6),
+                stack.bottomAnchor.constraint(equalTo: scroll.contentLayoutGuide.bottomAnchor, constant: -6),
+                stack.heightAnchor.constraint(equalTo: scroll.frameLayoutGuide.heightAnchor, constant: -12)
+            ])
+            return bar
+        }
+
+        private func insertSymbol(_ item: SymbolBar.Item) {
+            guard let tv = symbolBarTextView, tv.isEditable else { return }
+            let selection = tv.selectedRange
+            let ns = tv.text as NSString
+            let selectedText = selection.length > 0 && NSMaxRange(selection) <= ns.length
+                ? ns.substring(with: selection) : ""
+            let (inserted, cursorOffset) = SymbolBar.insertion(
+                item, selectedText: selectedText)
+            // insertText 替换选区并登记撤销；程序化插入不走括号配对代理，不会双补
+            tv.insertText(inserted)
+            tv.selectedRange = NSRange(location: selection.location + cursorOffset,
+                                       length: 0)
         }
 
         func textViewDidChange(_ textView: UITextView) {
@@ -176,6 +342,12 @@ struct CodeEditorView: UIViewRepresentable {
                     textView.text, language: self.parent.language,
                     fontSize: self.parent.fontSize)
                 textView.selectedRange = selection
+                // 重高亮会洗掉查找黄底，查找开着时补回去
+                if !self.parent.searchTerm.isEmpty {
+                    self.parent.highlightSearch(in: textView)
+                    self.appliedSearchKey = self.parent.searchTerm + "|"
+                        + self.parent.searchOptions.cacheKey
+                }
                 (textView.superview as? EditorContainerView)?.gutter.setNeedsDisplay()
             }
             highlightWork = work
@@ -268,7 +440,7 @@ final class EditorContainerView: UIView {
             gutter.leadingAnchor.constraint(equalTo: leadingAnchor),
             gutter.topAnchor.constraint(equalTo: topAnchor),
             gutter.bottomAnchor.constraint(equalTo: bottomAnchor),
-            gutter.widthAnchor.constraint(equalToConstant: 44),
+            gutter.widthAnchor.constraint(equalToConstant: 54),
             textView.leadingAnchor.constraint(equalTo: gutter.trailingAnchor),
             textView.topAnchor.constraint(equalTo: topAnchor),
             textView.trailingAnchor.constraint(equalTo: trailingAnchor),
@@ -284,6 +456,50 @@ final class GutterView: UIView {
     /// 跟随编辑器字号，行号比正文小 1pt
     var fontSize: CGFloat = CGFloat(AppSettings.defaultEditorFontSize) {
         didSet { if fontSize != oldValue { setNeedsDisplay() } }
+    }
+    /// 显示行下标(0起) -> 原始行号；nil 表示没折叠，显示行即原始行
+    var lineMap: [Int]?
+    /// 显示行(1起) -> 是否已折叠；只有可折叠行才有箭头
+    var foldableLines: [Int: Bool] = [:]
+    /// 点中可折叠行时回调原始行号
+    var onTapLine: ((Int) -> Void)?
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        addGestureRecognizer(UITapGestureRecognizer(
+            target: self, action: #selector(handleTap(_:))))
+        isAccessibilityElement = true
+        accessibilityLabel = NSLocalizedString("行号与代码折叠", comment: "")
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    @objc private func handleTap(_ gesture: UITapGestureRecognizer) {
+        guard let textView, !foldableLines.isEmpty else { return }
+        let point = gesture.location(in: self)
+        // 换算到文本坐标：加上滚动偏移、减掉顶部内边距
+        let textY = point.y + textView.contentOffset.y - textView.textContainerInset.top
+        let layoutManager = textView.layoutManager
+        layoutManager.ensureLayout(for: textView.textContainer)
+        let glyphIndex = layoutManager.glyphIndex(
+            for: CGPoint(x: 0, y: max(0, textY)), in: textView.textContainer)
+        let charIndex = layoutManager.characterIndexForGlyph(at: glyphIndex)
+        let text = textView.text as NSString
+        // 数到点中字符所在显示行
+        var displayLine = 1
+        var index = 0
+        while index < charIndex, index < text.length {
+            let lineRange = text.lineRange(for: NSRange(location: index, length: 0))
+            if lineRange.location + lineRange.length > charIndex { break }
+            index = lineRange.location + lineRange.length
+            displayLine += 1
+            if lineRange.length == 0 { break }
+        }
+        guard foldableLines[displayLine] != nil else { return }
+        let originalLine = lineMap.flatMap {
+            displayLine - 1 < $0.count ? $0[displayLine - 1] : nil
+        } ?? displayLine
+        onTapLine?(originalLine)
     }
 
     override func draw(_ rect: CGRect) {
@@ -324,10 +540,24 @@ final class GutterView: UIView {
                 || text.substring(with: NSRange(location: charIndex - 1, length: 1)) == "\n"
             if isLineStart {
                 let y = lineRect.minY + textView.textContainerInset.top - textView.contentOffset.y
-                let label = "\(lineNumber)" as NSString
+                // 折叠时画原始行号，不是显示行序
+                let originalLine = lineMap.flatMap {
+                    lineNumber - 1 < $0.count ? $0[lineNumber - 1] : nil
+                } ?? lineNumber
+                let label = "\(originalLine)" as NSString
                 let size = label.size(withAttributes: attrs)
-                label.draw(at: CGPoint(x: bounds.width - size.width - 8, y: y),
+                label.draw(at: CGPoint(x: bounds.width - size.width - 18, y: y),
                            withAttributes: attrs)
+                // 可折叠行画箭头：已折 ▸ / 展开 ▾，点行号槽切换
+                if let isFolded = foldableLines[lineNumber] {
+                    let chevron = (isFolded ? "▸" : "▾") as NSString
+                    let chevronAttrs: [NSAttributedString.Key: Any] = [
+                        .font: UIFont.systemFont(ofSize: max(10, fontSize - 2)),
+                        .foregroundColor: UIColor.tertiaryLabel
+                    ]
+                    chevron.draw(at: CGPoint(x: bounds.width - 15, y: y),
+                                 withAttributes: chevronAttrs)
+                }
                 lineNumber += 1
             }
             glyphIndex = NSMaxRange(lineGlyphRange)

@@ -56,6 +56,10 @@ struct Repository: Codable, Identifiable, Hashable {
     struct Owner: Codable, Hashable {
         let login: String
         let avatarUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case login
+            case avatarUrl = "avatar_url"
+        }
     }
 
     enum CodingKeys: String, CodingKey {
@@ -79,7 +83,10 @@ struct Branch: Codable, Identifiable, Hashable {
     var id: String { name }
     let name: String
     let commit: CommitRef
+    /// 分支列表接口带的保护标记；老数据/别的接口可能不带，缺失按未保护显示。
+    let protected: Bool?
     struct CommitRef: Codable, Hashable { let sha: String }
+    var isProtected: Bool { protected == true }
 }
 
 struct GitTreeResponse: Codable {
@@ -415,6 +422,8 @@ struct Issue: Codable, Identifiable, Hashable {
     let pullRequest: PullRequestRef?
     let assignees: [GitHubUser]?
     let milestone: Milestone?
+    let locked: Bool?
+    let activeLockReason: String?
 
     struct PullRequestRef: Codable, Hashable { let url: URL? }
 
@@ -424,11 +433,17 @@ struct Issue: Codable, Identifiable, Hashable {
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
         case pullRequest = "pull_request"
-        case assignees, milestone
+        case assignees, milestone, locked
+        case activeLockReason = "active_lock_reason"
     }
 
     var isPullRequest: Bool { pullRequest != nil }
     var isOpen: Bool { state == "open" }
+    /// 锁定后只有有写权限的人能评论。字段缺失（旧缓存/搜索接口）按未锁定。
+    var isLocked: Bool { locked == true }
+    var lockReasonText: String? {
+        LockReason(rawValue: activeLockReason ?? "")?.label
+    }
 }
 
 struct IssueComment: Codable, Identifiable, Hashable {
@@ -463,6 +478,8 @@ struct PullRequest: Codable, Identifiable, Hashable {
     let labels: [IssueLabel]?
     let assignees: [GitHubUser]?
     let milestone: Milestone?
+    let locked: Bool?
+    let activeLockReason: String?
 
     struct Ref: Codable, Hashable {
         let ref: String
@@ -472,13 +489,18 @@ struct PullRequest: Codable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, number, title, body, state, draft, user, head, base
-        case labels, assignees, milestone
+        case labels, assignees, milestone, locked
+        case activeLockReason = "active_lock_reason"
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
     }
 
     var isOpen: Bool { state == "open" }
+    var isLocked: Bool { locked == true }
+    var lockReasonText: String? {
+        LockReason(rawValue: activeLockReason ?? "")?.label
+    }
 }
 
 
@@ -521,6 +543,64 @@ struct GitHubNotification: Codable, Identifiable, Hashable {
         case "Commit": return "arrow.triangle.branch"
         default: return "bell.fill"
         }
+    }
+
+    /// 通知原因的人话（GitHub reason 字段），未知原因原样返回不吞掉
+    var reasonText: String {
+        switch reason {
+        case "mention": return NSLocalizedString("提及我", comment: "")
+        case "team_mention": return NSLocalizedString("提及我的团队", comment: "")
+        case "assign": return NSLocalizedString("指派给我", comment: "")
+        case "review_requested": return NSLocalizedString("请求我审查", comment: "")
+        case "approval_requested": return NSLocalizedString("请求我批准", comment: "")
+        case "author": return NSLocalizedString("我创建的", comment: "")
+        case "comment": return NSLocalizedString("我参与的讨论", comment: "")
+        case "subscribed": return NSLocalizedString("我订阅的仓库", comment: "")
+        case "state_change": return NSLocalizedString("状态变化", comment: "")
+        case "ci_activity": return NSLocalizedString("CI 动态", comment: "")
+        case "invitation": return NSLocalizedString("邀请", comment: "")
+        case "security_alert": return NSLocalizedString("安全警报", comment: "")
+        case "manual": return NSLocalizedString("手动订阅", comment: "")
+        default: return reason
+        }
+    }
+}
+
+/// 通知分类筛选（纯逻辑，可测）：按 GitHub reason 分组。
+/// 提及含团队提及；其余原因只在「全部」里出现，不丢通知。
+enum NotificationFilter: String, CaseIterable, Identifiable {
+    case all
+    case mention
+    case assign
+    case reviewRequested
+
+    var id: String { rawValue }
+
+    var label: String {
+        switch self {
+        case .all: return NSLocalizedString("全部", comment: "")
+        case .mention: return NSLocalizedString("提及", comment: "")
+        case .assign: return NSLocalizedString("指派", comment: "")
+        case .reviewRequested: return NSLocalizedString("审查请求", comment: "")
+        }
+    }
+
+    func matches(reason: String) -> Bool {
+        switch self {
+        case .all: return true
+        case .mention: return reason == "mention" || reason == "team_mention"
+        case .assign: return reason == "assign"
+        case .reviewRequested:
+            return reason == "review_requested" || reason == "approval_requested"
+        }
+    }
+
+    func apply(to notifications: [GitHubNotification]) -> [GitHubNotification] {
+        notifications.filter { matches(reason: $0.reason) }
+    }
+
+    func count(in notifications: [GitHubNotification]) -> Int {
+        notifications.reduce(0) { $0 + (matches(reason: $1.reason) ? 1 : 0) }
     }
 }
 
@@ -705,6 +785,12 @@ enum InputValidation {
             .allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 
+    /// Actions 密钥名：与变量名同一套规则（字母/数字/下划线，
+    /// 不能以数字或 GITHUB_ 开头），GitHub 文档对 secret 名的要求一致
+    static func isValidSecretName(_ name: String) -> Bool {
+        isValidVariableName(name)
+    }
+
     /// Gist 文件名：非空、不含路径分隔符
     static func isValidGistFilename(_ name: String) -> Bool {
         let t = name.trimmingCharacters(in: .whitespaces)
@@ -843,6 +929,19 @@ struct ActionsSecretsResponse: Codable {
         case secrets
         case totalCount = "total_count"
     }
+}
+
+/// GET /repos/{}/actions/secrets/public-key 的返回：新建/更新密钥前
+/// 先取它，用 key（base64 的 32 字节 X25519 公钥）做 sealed box 加密，
+/// 上传时带上 keyId 让 GitHub 知道用的是哪把公钥。
+struct SecretPublicKey: Codable, Hashable {
+    let keyId: String
+    let key: String
+    enum CodingKeys: String, CodingKey {
+        case key
+        case keyId = "key_id"
+    }
+    var keyData: Data? { Data(base64Encoded: key) }
 }
 
 // MARK: - 协作者 / 贡献者 / 流量（洞察）
@@ -996,6 +1095,106 @@ final class RecentFilesStore: ObservableObject {
             defaults.set(data, forKey: key)
         }
     }
+}
+
+// MARK: - 最近访问仓库（置顶，纯逻辑可测）
+
+struct RecentRepo: Codable, Identifiable, Hashable {
+    let fullName: String
+    var visitedAt: Date = Date()
+    var id: String { fullName }
+}
+
+enum RecentReposLogic {
+    static let limit = 20
+
+    /// 记录一次访问：同名去重并置顶，超出上限截断
+    static func recording(_ fullName: String, into list: [RecentRepo],
+                          limit: Int = limit, now: Date = Date()) -> [RecentRepo] {
+        var result = list.filter { $0.fullName != fullName }
+        result.insert(RecentRepo(fullName: fullName, visitedAt: now), at: 0)
+        return Array(result.prefix(max(limit, 0)))
+    }
+
+    static func removing(fullName: String, from list: [RecentRepo]) -> [RecentRepo] {
+        list.filter { $0.fullName != fullName }
+    }
+
+    /// 把仓库列表拆成「最近访问（按访问序，最多 displayLimit 个）」和「其余」，
+    /// 最近记录里已不在列表中的仓库（删了/没权限了）直接跳过不占位。
+    static func partition(repos: [Repository], recents: [RecentRepo],
+                          displayLimit: Int = 8)
+        -> (recent: [Repository], rest: [Repository]) {
+        let byName = Dictionary(repos.map { ($0.fullName, $0) },
+                                uniquingKeysWith: { first, _ in first })
+        var recent: [Repository] = []
+        var seen: Set<String> = []
+        for entry in recents {
+            guard recent.count < displayLimit,
+                  let repo = byName[entry.fullName],
+                  !seen.contains(entry.fullName) else { continue }
+            recent.append(repo)
+            seen.insert(entry.fullName)
+        }
+        return (recent, repos.filter { !seen.contains($0.fullName) })
+    }
+}
+
+@MainActor
+final class RecentReposStore: ObservableObject {
+    static let shared = RecentReposStore()
+    @Published private(set) var items: [RecentRepo] = []
+
+    private let defaults: UserDefaults
+    private let key = "recentRepos.v1"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: key),
+           let decoded = try? JSONDecoder().decode([RecentRepo].self, from: data) {
+            items = decoded
+        }
+    }
+
+    func record(fullName: String) {
+        // 同一个仓库重复进入只刷新时间，不重复触发列表重排以外的副作用
+        items = RecentReposLogic.recording(fullName, into: items)
+        save()
+    }
+
+    func remove(fullName: String) {
+        items = RecentReposLogic.removing(fullName: fullName, from: items)
+        save()
+    }
+
+    func clear() {
+        items = []
+        save()
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(items) {
+            defaults.set(data, forKey: key)
+        }
+    }
+}
+
+// MARK: - 编辑器统计（纯逻辑，可测）
+
+enum EditorStats {
+    /// 行数：空文本 0 行；"a\n" 是 1 行（末尾换行不另起一行）；
+    /// "a\n\n" 是 2 行。与编辑器行号的直觉一致。
+    static func lineCount(of text: String) -> Int {
+        if text.isEmpty { return 0 }
+        var lines = 1
+        for character in text where character == "\n" { lines += 1 }
+        if text.hasSuffix("\n") { lines -= 1 }
+        return lines
+    }
+
+    static func characterCount(of text: String) -> Int { text.count }
+
+    static func byteCount(of text: String) -> Int { text.utf8.count }
 }
 
 // MARK: - 编辑器多标签页（纯逻辑，可测）
@@ -1281,14 +1480,17 @@ struct GlobalIssueSearchItem: Codable, Identifiable, Hashable {
     let htmlUrl: URL?
     let pullRequest: Issue.PullRequestRef?
     let repositoryUrl: String
+    let locked: Bool?
+    let activeLockReason: String?
 
     enum CodingKeys: String, CodingKey {
-        case id, number, title, body, state, labels, user, comments
+        case id, number, title, body, state, labels, user, comments, locked
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
         case pullRequest = "pull_request"
         case repositoryUrl = "repository_url"
+        case activeLockReason = "active_lock_reason"
     }
 
     var isPullRequest: Bool { pullRequest != nil }
@@ -1302,7 +1504,8 @@ struct GlobalIssueSearchItem: Codable, Identifiable, Hashable {
         Issue(id: id, number: number, title: title, body: body, state: state,
               labels: labels, user: user, comments: comments,
               createdAt: createdAt, updatedAt: updatedAt, htmlUrl: htmlUrl,
-              pullRequest: pullRequest, assignees: nil, milestone: nil)
+              pullRequest: pullRequest, assignees: nil, milestone: nil,
+              locked: locked, activeLockReason: activeLockReason)
     }
 }
 
@@ -1349,5 +1552,1061 @@ enum DangerZoneLogic {
     static func isValidEnvironmentName(_ raw: String) -> Bool {
         let t = raw.trimmingCharacters(in: .whitespaces)
         return !t.isEmpty && t.count <= 255 && !t.contains("/") && !t.contains("\\")
+    }
+}
+
+// MARK: - 仓库管理（协作者邀请 / 分支保护 / Webhook / 部署）
+
+extension InputValidation {
+    /// GitHub 用户名：字母数字连字符，不以连字符开头结尾、无连续连字符，≤39。
+    /// 与转让目标同一套规则。
+    static func isValidGitHubUsername(_ raw: String) -> Bool {
+        DangerZoneLogic.isValidTransferOwner(raw)
+    }
+}
+
+/// 邀请协作者时可选的权限档位（PUT collaborators 的 permission 取值）。
+/// 注意：档位只对组织仓库生效；个人仓库邀请对方接受后默认可推送。
+enum CollaboratorPermission: String, CaseIterable, Identifiable {
+    case pull, triage, push, maintain, admin
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .pull: return NSLocalizedString("只读", comment: "")
+        case .triage: return NSLocalizedString("可分诊", comment: "")
+        case .push: return NSLocalizedString("可推送", comment: "")
+        case .maintain: return NSLocalizedString("维护者", comment: "")
+        case .admin: return NSLocalizedString("管理员", comment: "")
+        }
+    }
+}
+
+/// GET /repos/{owner}/{repo}/invitations 的一条待接受邀请。
+struct RepoInvitation: Codable, Identifiable, Hashable {
+    let id: Int
+    let invitee: GitHubUser?
+    let inviter: GitHubUser?
+    let permissions: String?     // read / write / admin / triage / maintain
+    let createdAt: Date?
+    let expired: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, invitee, inviter, permissions, expired
+        case createdAt = "created_at"
+    }
+
+    var permissionText: String {
+        switch permissions {
+        case "admin": return NSLocalizedString("管理员", comment: "")
+        case "maintain": return NSLocalizedString("维护者", comment: "")
+        case "write": return NSLocalizedString("可推送", comment: "")
+        case "triage": return NSLocalizedString("可分诊", comment: "")
+        default: return NSLocalizedString("只读", comment: "")
+        }
+    }
+}
+
+/// GET /repos/{owner}/{repo}/branches/{branch}/protection
+/// 没设保护时接口返回 404，界面按「没有保护规则」显示，不是错误。
+struct BranchProtection: Codable, Hashable {
+    struct EnabledBox: Codable, Hashable { let enabled: Bool? }
+    struct StatusChecks: Codable, Hashable {
+        let strict: Bool?
+        let contexts: [String]?
+        struct Check: Codable, Hashable { let context: String }
+        let checks: [Check]?
+        /// 必须通过的检查名：优先 checks（新格式），退回 contexts（旧格式）。
+        var requiredContexts: [String] {
+            if let checks, !checks.isEmpty { return checks.map(\.context) }
+            return contexts ?? []
+        }
+    }
+    struct PullRequestReviews: Codable, Hashable {
+        let dismissStaleReviews: Bool?
+        let requireCodeOwnerReviews: Bool?
+        let requiredApprovingReviewCount: Int?
+        let requireLastPushApproval: Bool?
+        enum CodingKeys: String, CodingKey {
+            case dismissStaleReviews = "dismiss_stale_reviews"
+            case requireCodeOwnerReviews = "require_code_owner_reviews"
+            case requiredApprovingReviewCount = "required_approving_review_count"
+            case requireLastPushApproval = "require_last_push_approval"
+        }
+    }
+    struct Restrictions: Codable, Hashable {
+        struct Actor: Codable, Hashable {
+            let login: String?
+            let slug: String?
+            let name: String?
+            var displayName: String { login ?? slug ?? name ?? "" }
+        }
+        let users: [Actor]?
+        let teams: [Actor]?
+        let apps: [Actor]?
+        var actorNames: [String] {
+            ((users ?? []) + (teams ?? []) + (apps ?? []))
+                .map(\.displayName).filter { !$0.isEmpty }
+        }
+    }
+
+    let requiredStatusChecks: StatusChecks?
+    let enforceAdmins: EnabledBox?
+    let requiredPullRequestReviews: PullRequestReviews?
+    let restrictions: Restrictions?
+    let requiredLinearHistory: EnabledBox?
+    let allowForcePushes: EnabledBox?
+    let allowDeletions: EnabledBox?
+    let blockCreations: EnabledBox?
+    let requiredConversationResolution: EnabledBox?
+    let lockBranch: EnabledBox?
+    let allowForkSyncing: EnabledBox?
+
+    enum CodingKeys: String, CodingKey {
+        case restrictions
+        case requiredStatusChecks = "required_status_checks"
+        case enforceAdmins = "enforce_admins"
+        case requiredPullRequestReviews = "required_pull_request_reviews"
+        case requiredLinearHistory = "required_linear_history"
+        case allowForcePushes = "allow_force_pushes"
+        case allowDeletions = "allow_deletions"
+        case blockCreations = "block_creations"
+        case requiredConversationResolution = "required_conversation_resolution"
+        case lockBranch = "lock_branch"
+        case allowForkSyncing = "allow_fork_syncing"
+    }
+
+    /// 已启用的保护项代码（界面映射成文案，纯逻辑可测）。
+    /// allow_* 类是「允许」语义：为 false 才算保护生效，代码用 forbid_* 表示。
+    var enabledFeatures: [String] {
+        var features: [String] = []
+        if requiredPullRequestReviews != nil { features.append("pr_reviews") }
+        if requiredStatusChecks != nil { features.append("status_checks") }
+        if enforceAdmins?.enabled == true { features.append("enforce_admins") }
+        if restrictions != nil { features.append("restrictions") }
+        if requiredLinearHistory?.enabled == true { features.append("linear_history") }
+        if requiredConversationResolution?.enabled == true {
+            features.append("conversation_resolution")
+        }
+        if allowForcePushes?.enabled == false { features.append("forbid_force_push") }
+        if allowDeletions?.enabled == false { features.append("forbid_deletion") }
+        if blockCreations?.enabled == true { features.append("block_creations") }
+        if lockBranch?.enabled == true { features.append("lock_branch") }
+        if allowForkSyncing?.enabled == true { features.append("fork_syncing") }
+        return features
+    }
+}
+
+/// GET /repos/{owner}/{repo}/hooks 的一条 Webhook（需要仓库 admin 权限）。
+struct RepoHook: Codable, Identifiable, Hashable {
+    struct Config: Codable, Hashable {
+        let url: String?
+        let contentType: String?
+        let insecureSsl: String?
+        enum CodingKeys: String, CodingKey {
+            case url
+            case contentType = "content_type"
+            case insecureSsl = "insecure_ssl"
+        }
+    }
+    struct LastResponse: Codable, Hashable {
+        let code: Int?
+        let status: String?
+        let message: String?
+        /// code 为 nil/0 表示还没投递过；2xx 算成功，其余算失败。
+        var hasDelivered: Bool { (code ?? 0) > 0 }
+        var isSuccess: Bool { hasDelivered && (200..<300).contains(code ?? 0) }
+    }
+
+    let id: Int
+    let name: String?
+    let active: Bool?
+    let events: [String]?
+    let config: Config?
+    let createdAt: Date?
+    let updatedAt: Date?
+    let lastResponse: LastResponse?
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, active, events, config
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case lastResponse = "last_response"
+    }
+
+    var isActive: Bool { active == true }
+    /// 回调地址只显示主机名部分做标题，完整地址在详情行显示。
+    var displayHost: String {
+        guard let raw = config?.url, let url = URL(string: raw),
+              let host = url.host, !host.isEmpty else {
+            return config?.url ?? NSLocalizedString("未设置地址", comment: "")
+        }
+        return host
+    }
+}
+
+/// GET /repos/{owner}/{repo}/deployments 的一条部署。
+struct Deployment: Codable, Identifiable, Hashable {
+    let id: Int
+    let sha: String?
+    let ref: String?
+    let task: String?
+    let environment: String?
+    let description: String?
+    let creator: GitHubUser?
+    let createdAt: Date?
+    let updatedAt: Date?
+    let transientEnvironment: Bool?
+    let productionEnvironment: Bool?
+
+    enum CodingKeys: String, CodingKey {
+        case id, sha, ref, task, environment, description, creator
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case transientEnvironment = "transient_environment"
+        case productionEnvironment = "production_environment"
+    }
+
+    var shortSHA: String { String((sha ?? "").prefix(7)) }
+    var environmentName: String {
+        let env = environment?.trimmingCharacters(in: .whitespaces) ?? ""
+        return env.isEmpty ? NSLocalizedString("未命名环境", comment: "") : env
+    }
+}
+
+/// GET /repos/{owner}/{repo}/deployments/{id}/statuses 的一条状态。
+struct DeploymentStatus: Codable, Identifiable, Hashable {
+    let id: Int
+    let state: String          // success/failure/error/inactive/in_progress/queued/pending
+    let description: String?
+    let environment: String?
+    let environmentUrl: URL?
+    let logUrl: URL?
+    let createdAt: Date?
+    let creator: GitHubUser?
+
+    enum CodingKeys: String, CodingKey {
+        case id, state, description, environment, creator
+        case environmentUrl = "environment_url"
+        case logUrl = "log_url"
+        case createdAt = "created_at"
+    }
+
+    var stateText: String {
+        switch state {
+        case "success": return NSLocalizedString("成功", comment: "")
+        case "failure": return NSLocalizedString("失败", comment: "")
+        case "error": return NSLocalizedString("出错", comment: "")
+        case "inactive": return NSLocalizedString("已失效", comment: "")
+        case "in_progress": return NSLocalizedString("部署中", comment: "")
+        case "queued": return NSLocalizedString("排队中", comment: "")
+        case "pending": return NSLocalizedString("等待中", comment: "")
+        default: return state
+        }
+    }
+
+    var stateIcon: String {
+        switch state {
+        case "success": return "checkmark.circle.fill"
+        case "failure", "error": return "xmark.circle.fill"
+        case "inactive": return "minus.circle.fill"
+        case "in_progress": return "arrow.triangle.2.circlepath.circle.fill"
+        case "queued", "pending": return "clock.fill"
+        default: return "questionmark.circle.fill"
+        }
+    }
+
+    /// 是否已结束（不再变化），界面据此决定要不要提示刷新。
+    var isTerminal: Bool {
+        ["success", "failure", "error", "inactive"].contains(state)
+    }
+}
+
+// MARK: - Issue / PR 锁定
+
+/// GitHub 锁定原因的固定取值（PUT /issues/{n}/lock 的 lock_reason）。
+/// 置顶（pin）只有 GraphQL 的 pinIssue mutation，REST 没有对应接口，
+/// 本 App 只走 REST，所以置顶只能去网页，界面如实说明不假装能置顶。
+enum LockReason: String, CaseIterable, Identifiable {
+    case offTopic = "off-topic"
+    case tooHeated = "too heated"
+    case resolved = "resolved"
+    case spam = "spam"
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .offTopic: return NSLocalizedString("偏离主题", comment: "")
+        case .tooHeated: return NSLocalizedString("讨论过激", comment: "")
+        case .resolved: return NSLocalizedString("已解决", comment: "")
+        case .spam: return NSLocalizedString("垃圾信息", comment: "")
+        }
+    }
+}
+
+// MARK: - PR 行内评论（review comments，挂在 diff 某一行上）
+
+struct ReviewComment: Codable, Identifiable, Hashable {
+    let id: Int
+    let body: String
+    let user: GitHubUser?
+    let path: String?
+    let diffHunk: String?
+    /// 当前 diff 里的行号；代码改过之后评论过期（outdated）时 GitHub 回 null。
+    let line: Int?
+    let originalLine: Int?
+    let startLine: Int?
+    let side: String?             // LEFT / RIGHT
+    let inReplyToId: Int?
+    let pullRequestReviewId: Int?
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, user, path, line, side
+        case diffHunk = "diff_hunk"
+        case originalLine = "original_line"
+        case startLine = "start_line"
+        case inReplyToId = "in_reply_to_id"
+        case pullRequestReviewId = "pull_request_review_id"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+    }
+
+    var isReply: Bool { inReplyToId != nil }
+    /// 展示用行号：优先当前行号，过期评论退回原始行号。
+    var displayLine: Int? { line ?? originalLine }
+    /// 评论指向的代码已被后续提交改掉，GitHub 网页上标 outdated。
+    var isOutdated: Bool { line == nil && originalLine != nil }
+    /// diff_hunk 最后一行就是被评论的那行代码，列表里摘出来显示。
+    var hunkLastLine: String? {
+        guard let diffHunk, !diffHunk.isEmpty else { return nil }
+        return diffHunk.split(separator: "\n", omittingEmptySubsequences: false)
+            .last.map(String.init)
+    }
+}
+
+/// 一条行内评论线程：根评论 + 按时间排的回复。
+struct ReviewThread: Identifiable, Hashable {
+    let root: ReviewComment
+    let replies: [ReviewComment]
+    var id: Int { root.id }
+    var allComments: [ReviewComment] { [root] + replies }
+}
+
+enum ReviewThreadLogic {
+    /// 把扁平的行内评论按 in_reply_to_id 分组成线程。
+    /// 父评论不在列表里（被删/分页没拉全）的回复按根评论展示，
+    /// 不能因为找不到父级就把评论吞掉。
+    static func group(_ comments: [ReviewComment]) -> [ReviewThread] {
+        let ids = Set(comments.map(\.id))
+        var roots: [ReviewComment] = []
+        var repliesByRoot: [Int: [ReviewComment]] = [:]
+        for comment in comments {
+            if let parent = comment.inReplyToId, ids.contains(parent) {
+                repliesByRoot[parent, default: []].append(comment)
+            } else {
+                roots.append(comment)
+            }
+        }
+        return roots
+            .sorted { $0.createdAt < $1.createdAt }
+            .map { root in
+                ReviewThread(root: root,
+                             replies: (repliesByRoot[root.id] ?? [])
+                                .sorted { $0.createdAt < $1.createdAt })
+            }
+    }
+
+    /// 回复时 in_reply_to 必须指向线程根评论：
+    /// 对回复再回复，GitHub 也是把新评论挂到同一根下（线程不嵌套）。
+    static func replyTargetId(thread: ReviewThread) -> Int { thread.root.id }
+}
+
+// MARK: - PR 检查状态（check runs + commit statuses）
+
+struct CheckRun: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let status: String            // queued / in_progress / completed / waiting / requested / pending
+    let conclusion: String?       // success / failure / neutral / cancelled / skipped / timed_out / action_required / stale / startup_failure
+    let htmlUrl: URL?
+    let detailsUrl: URL?
+    let startedAt: Date?
+    let completedAt: Date?
+    let app: App?
+
+    struct App: Codable, Hashable {
+        let name: String?
+        let slug: String?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, status, conclusion, app
+        case htmlUrl = "html_url"
+        case detailsUrl = "details_url"
+        case startedAt = "started_at"
+        case completedAt = "completed_at"
+    }
+
+    var isCompleted: Bool { status == "completed" }
+    var isPending: Bool { !isCompleted }
+    var isSuccess: Bool { conclusion == "success" }
+    var isSkipped: Bool { conclusion == "skipped" || conclusion == "neutral" }
+    var isFailure: Bool {
+        ["failure", "timed_out", "startup_failure", "action_required"]
+            .contains(conclusion ?? "")
+    }
+    var isCancelled: Bool { conclusion == "cancelled" || conclusion == "stale" }
+
+    var stateText: String {
+        if isPending {
+            switch status {
+            case "queued", "requested", "waiting":
+                return NSLocalizedString("排队中", comment: "")
+            default:
+                return NSLocalizedString("运行中", comment: "")
+            }
+        }
+        switch conclusion {
+        case "success": return NSLocalizedString("成功", comment: "")
+        case "failure": return NSLocalizedString("失败", comment: "")
+        case "neutral": return NSLocalizedString("中立", comment: "")
+        case "cancelled": return NSLocalizedString("已取消", comment: "")
+        case "skipped": return NSLocalizedString("已跳过", comment: "")
+        case "timed_out": return NSLocalizedString("超时", comment: "")
+        case "action_required": return NSLocalizedString("需要处理", comment: "")
+        case "stale": return NSLocalizedString("已过期", comment: "")
+        case "startup_failure": return NSLocalizedString("启动失败", comment: "")
+        default: return conclusion ?? status
+        }
+    }
+
+    /// 排序权重：失败最前，其次运行中，再成功，跳过/取消最后。
+    var sortRank: Int {
+        if isFailure { return 0 }
+        if isPending { return 1 }
+        if isSuccess { return 2 }
+        return 3
+    }
+}
+
+struct CheckRunsResponse: Codable {
+    let totalCount: Int
+    let checkRuns: [CheckRun]
+    enum CodingKeys: String, CodingKey {
+        case totalCount = "total_count"
+        case checkRuns = "check_runs"
+    }
+}
+
+/// 旧式 commit status（第三方 CI 常用），和 check runs 是两套，要合并展示。
+struct CommitStatus: Codable, Identifiable, Hashable {
+    let id: Int
+    let context: String
+    let state: String             // error / failure / pending / success
+    let description: String?
+    let targetUrl: URL?
+    let createdAt: Date?
+    let updatedAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, context, state, description
+        case targetUrl = "target_url"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+
+    var isSuccess: Bool { state == "success" }
+    var isPending: Bool { state == "pending" }
+    var isFailure: Bool { state == "failure" || state == "error" }
+
+    var stateText: String {
+        switch state {
+        case "success": return NSLocalizedString("成功", comment: "")
+        case "failure": return NSLocalizedString("失败", comment: "")
+        case "error": return NSLocalizedString("出错", comment: "")
+        case "pending": return NSLocalizedString("等待中", comment: "")
+        default: return state
+        }
+    }
+
+    var sortRank: Int {
+        if isFailure { return 0 }
+        if isPending { return 1 }
+        if isSuccess { return 2 }
+        return 3
+    }
+}
+
+struct CombinedStatusResponse: Codable {
+    let state: String
+    let totalCount: Int
+    let statuses: [CommitStatus]
+    enum CodingKeys: String, CodingKey {
+        case state, statuses
+        case totalCount = "total_count"
+    }
+}
+
+/// 检查汇总纯逻辑：去重、排序、计数、整体结论。界面只负责显示。
+enum ChecksSummary {
+    enum Overall: Equatable {
+        case none       // 没有任何检查
+        case failure    // 有失败
+        case pending    // 还没跑完
+        case success    // 全部通过（跳过/取消不算失败）
+    }
+
+    struct Counts: Equatable {
+        var passed = 0
+        var failed = 0
+        var pending = 0
+        var skipped = 0
+        var total: Int { passed + failed + pending + skipped }
+    }
+
+    /// 同一个检查重跑会产生多条 run，只留最新一条（按开始时间，缺失按 id）。
+    /// key 带上 app 名：不同 App 的同名检查是两条，不能互相吞掉。
+    static func latestCheckRuns(_ runs: [CheckRun]) -> [CheckRun] {
+        var latest: [String: CheckRun] = [:]
+        for run in runs {
+            let key = "\(run.app?.slug ?? run.app?.name ?? "")\u{1}\(run.name)"
+            if let existing = latest[key] {
+                let newTime = run.startedAt ?? .distantPast
+                let oldTime = existing.startedAt ?? .distantPast
+                if newTime > oldTime || (newTime == oldTime && run.id > existing.id) {
+                    latest[key] = run
+                }
+            } else {
+                latest[key] = run
+            }
+        }
+        return Array(latest.values)
+    }
+
+    static func sortedCheckRuns(_ runs: [CheckRun]) -> [CheckRun] {
+        latestCheckRuns(runs).sorted {
+            if $0.sortRank != $1.sortRank { return $0.sortRank < $1.sortRank }
+            return $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+        }
+    }
+
+    /// 同 context 的 status 只留最新一条（combined 接口一般已去重，这里兜底）。
+    static func sortedStatuses(_ statuses: [CommitStatus]) -> [CommitStatus] {
+        var latest: [String: CommitStatus] = [:]
+        for status in statuses {
+            if let existing = latest[status.context] {
+                let newTime = status.updatedAt ?? status.createdAt ?? .distantPast
+                let oldTime = existing.updatedAt ?? existing.createdAt ?? .distantPast
+                if newTime > oldTime || (newTime == oldTime && status.id > existing.id) {
+                    latest[status.context] = status
+                }
+            } else {
+                latest[status.context] = status
+            }
+        }
+        return Array(latest.values).sorted {
+            if $0.sortRank != $1.sortRank { return $0.sortRank < $1.sortRank }
+            return $0.context.localizedCaseInsensitiveCompare($1.context) == .orderedAscending
+        }
+    }
+
+    static func counts(checkRuns: [CheckRun],
+                       statuses: [CommitStatus]) -> Counts {
+        var result = Counts()
+        for run in latestCheckRuns(checkRuns) {
+            if run.isFailure {
+                result.failed += 1
+            } else if run.isCancelled {
+                // 取消/过期不算失败，归到跳过侧，但列表里仍单独显示状态
+                result.skipped += 1
+            } else if run.isPending {
+                result.pending += 1
+            } else if run.isSuccess {
+                result.passed += 1
+            } else {
+                result.skipped += 1
+            }
+        }
+        for status in sortedStatuses(statuses) {
+            if status.isFailure { result.failed += 1 }
+            else if status.isPending { result.pending += 1 }
+            else if status.isSuccess { result.passed += 1 }
+            else { result.skipped += 1 }
+        }
+        return result
+    }
+
+    static func overall(checkRuns: [CheckRun],
+                        statuses: [CommitStatus]) -> Overall {
+        let c = counts(checkRuns: checkRuns, statuses: statuses)
+        if c.total == 0 { return .none }
+        if c.failed > 0 { return .failure }
+        if c.pending > 0 { return .pending }
+        return .success
+    }
+}
+
+// MARK: - 切片17：讨论区 / 仓库活动 / 贡献图
+//
+// 讨论区与贡献图没有 REST 接口，只能走 GraphQL（POST /graphql，
+// 同一个 OAuth token）。活动动态走 REST /repos/{owner}/{repo}/events。
+
+struct DiscussionAuthor: Codable, Hashable {
+    let login: String
+    let avatarUrl: URL?
+    enum CodingKeys: String, CodingKey {
+        case login
+        case avatarUrl = "avatarUrl"
+    }
+}
+
+struct DiscussionCategory: Codable, Identifiable, Hashable {
+    let id: String          // GraphQL node id，新建讨论要用
+    let name: String
+    let emoji: String?
+    let isAnswerable: Bool?
+}
+
+struct DiscussionSummary: Codable, Identifiable, Hashable {
+    let id: String          // GraphQL node id，发评论要用
+    let number: Int
+    let title: String
+    let url: URL?
+    let createdAt: Date
+    let updatedAt: Date
+    let locked: Bool?
+    let closed: Bool?
+    let answerChosenAt: Date?
+    let upvoteCount: Int?
+    let author: DiscussionAuthor?
+    let category: DiscussionCategory?
+    let comments: CountBox?
+
+    struct CountBox: Codable, Hashable { let totalCount: Int }
+
+    var isLocked: Bool { locked == true }
+    var isClosed: Bool { closed == true }
+    var hasAnswer: Bool { answerChosenAt != nil }
+    var commentCount: Int { comments?.totalCount ?? 0 }
+}
+
+struct DiscussionReply: Codable, Identifiable, Hashable {
+    let id: String
+    let body: String
+    let createdAt: Date
+    let author: DiscussionAuthor?
+    let isAnswer: Bool?
+}
+
+struct DiscussionCommentItem: Codable, Identifiable, Hashable {
+    let id: String
+    let body: String
+    let createdAt: Date
+    let author: DiscussionAuthor?
+    let isAnswer: Bool?
+    let upvoteCount: Int?
+    let replies: RepliesBox?
+
+    struct RepliesBox: Codable, Hashable {
+        let totalCount: Int
+        let nodes: [DiscussionReply]?
+    }
+
+    var replyList: [DiscussionReply] { replies?.nodes ?? [] }
+    var replyTotal: Int { replies?.totalCount ?? replyList.count }
+    /// 回复比拉到的多（只拉前 20 条）时界面要如实说明
+    var hasMoreReplies: Bool { replyTotal > replyList.count }
+}
+
+struct DiscussionDetail: Codable, Identifiable, Hashable {
+    let id: String
+    let number: Int
+    let title: String
+    let body: String
+    let url: URL?
+    let createdAt: Date
+    let locked: Bool?
+    let closed: Bool?
+    let answerChosenAt: Date?
+    let upvoteCount: Int?
+    let author: DiscussionAuthor?
+    let category: DiscussionCategory?
+
+    var isLocked: Bool { locked == true }
+    var isClosed: Bool { closed == true }
+    var hasAnswer: Bool { answerChosenAt != nil }
+}
+
+/// 讨论列表一页（GraphQL cursor 分页）
+struct DiscussionPage: Hashable {
+    var discussions: [DiscussionSummary]
+    var totalCount: Int
+    var hasNextPage: Bool
+    var endCursor: String?
+}
+
+/// 讨论评论一页
+struct DiscussionCommentsPage: Hashable {
+    var comments: [DiscussionCommentItem]
+    var totalCount: Int
+    var hasNextPage: Bool
+    var endCursor: String?
+}
+
+// MARK: 贡献图
+
+struct ContributionDay: Codable, Hashable, Identifiable {
+    var id: String { date }
+    let date: String            // yyyy-MM-dd
+    let weekday: Int            // 0=周日
+    let contributionCount: Int
+    let contributionLevel: String?   // NONE/FIRST_QUARTILE/.../FOURTH_QUARTILE
+    let color: String?
+
+    /// 0-4 档，决定格子深浅；level 缺失时按次数粗分兜底
+    var level: Int { ContributionLogic.level(
+        levelName: contributionLevel, count: contributionCount) }
+}
+
+struct ContributionWeek: Codable, Hashable {
+    let firstDay: String?
+    let contributionDays: [ContributionDay]
+}
+
+struct ContributionCalendar: Codable, Hashable {
+    let totalContributions: Int
+    let weeks: [ContributionWeek]
+
+    var allDays: [ContributionDay] { weeks.flatMap(\.contributionDays) }
+}
+
+enum ContributionLogic {
+    static func level(levelName: String?, count: Int) -> Int {
+        switch levelName {
+        case "NONE": return 0
+        case "FIRST_QUARTILE": return 1
+        case "SECOND_QUARTILE": return 2
+        case "THIRD_QUARTILE": return 3
+        case "FOURTH_QUARTILE": return 4
+        default:
+            // 老数据/字段缺失时按次数粗分，不假装精确
+            if count <= 0 { return 0 }
+            if count <= 2 { return 1 }
+            if count <= 5 { return 2 }
+            if count <= 9 { return 3 }
+            return 4
+        }
+    }
+
+    struct Stats: Equatable {
+        var total: Int
+        var activeDays: Int
+        var maxDayCount: Int
+        var currentStreak: Int
+        var longestStreak: Int
+    }
+
+    static func stats(calendar: ContributionCalendar) -> Stats {
+        let days = calendar.allDays
+        var longest = 0
+        var running = 0
+        for day in days {
+            if day.contributionCount > 0 {
+                running += 1
+                longest = max(longest, running)
+            } else {
+                running = 0
+            }
+        }
+        // 当前连续：从最后一天往回数；今天还没贡献不算断，
+        // 跳过末尾的 0 再数（和 GitHub 主页口径接近）
+        var current = 0
+        var index = days.count - 1
+        if index >= 0, days[index].contributionCount == 0 { index -= 1 }
+        while index >= 0, days[index].contributionCount > 0 {
+            current += 1
+            index -= 1
+        }
+        return Stats(
+            total: calendar.totalContributions,
+            activeDays: days.filter { $0.contributionCount > 0 }.count,
+            maxDayCount: days.map(\.contributionCount).max() ?? 0,
+            currentStreak: current,
+            longestStreak: longest)
+    }
+}
+
+// MARK: 仓库活动动态（events）
+
+struct RepoEvent: Codable, Identifiable, Hashable {
+    let id: String
+    let type: String
+    let actor: Actor?
+    let payload: Payload?
+    let createdAt: Date
+    let isPublic: Bool?
+
+    struct Actor: Codable, Hashable {
+        let login: String
+        let avatarUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case login
+            case avatarUrl = "avatar_url"
+        }
+    }
+
+    struct Payload: Codable, Hashable {
+        let action: String?
+        let ref: String?
+        let refType: String?
+        let size: Int?
+        let distinctSize: Int?
+        let issue: IssueMini?
+        let pullRequest: IssueMini?
+        let comment: CommentMini?
+        let release: ReleaseMini?
+        let forkee: ForkeeMini?
+        let member: MemberMini?
+        let review: ReviewMini?
+        let discussion: DiscussionMini?
+        let pages: [PageMini]?
+        let description: String?
+
+        enum CodingKeys: String, CodingKey {
+            case action, ref, size, issue, comment, release, forkee
+            case member, review, discussion, pages, description
+            case refType = "ref_type"
+            case distinctSize = "distinct_size"
+            case pullRequest = "pull_request"
+        }
+    }
+
+    struct IssueMini: Codable, Hashable {
+        let number: Int?
+        let title: String?
+        let htmlUrl: URL?
+        let merged: Bool?
+        enum CodingKeys: String, CodingKey {
+            case number, title, merged
+            case htmlUrl = "html_url"
+        }
+    }
+
+    struct CommentMini: Codable, Hashable {
+        let htmlUrl: URL?
+        enum CodingKeys: String, CodingKey { case htmlUrl = "html_url" }
+    }
+
+    struct ReleaseMini: Codable, Hashable {
+        let tagName: String?
+        let name: String?
+        let htmlUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case name
+            case tagName = "tag_name"
+            case htmlUrl = "html_url"
+        }
+    }
+
+    struct ForkeeMini: Codable, Hashable {
+        let fullName: String?
+        let htmlUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case fullName = "full_name"
+            case htmlUrl = "html_url"
+        }
+    }
+
+    struct MemberMini: Codable, Hashable { let login: String? }
+
+    struct ReviewMini: Codable, Hashable {
+        let state: String?
+        let htmlUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case state
+            case htmlUrl = "html_url"
+        }
+    }
+
+    struct DiscussionMini: Codable, Hashable {
+        let number: Int?
+        let title: String?
+        let htmlUrl: URL?
+        enum CodingKeys: String, CodingKey {
+            case number, title
+            case htmlUrl = "html_url"
+        }
+    }
+
+    struct PageMini: Codable, Hashable {
+        let pageName: String?
+        let action: String?
+        enum CodingKeys: String, CodingKey { case pageName = "page_name"; case action }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, type, actor, payload
+        case createdAt = "created_at"
+        case isPublic = "public"
+    }
+
+    var actorLogin: String { actor?.login ?? "ghost" }
+
+    /// 点开能去的网页地址；没有就 nil，界面不给假入口
+    var webURL: URL? {
+        payload?.comment?.htmlUrl
+            ?? payload?.issue?.htmlUrl
+            ?? payload?.pullRequest?.htmlUrl
+            ?? payload?.release?.htmlUrl
+            ?? payload?.discussion?.htmlUrl
+            ?? payload?.forkee?.htmlUrl
+            ?? payload?.review?.htmlUrl
+    }
+}
+
+/// 把 events 的 type+payload 翻成一行人话。纯逻辑可单测；
+/// 未知类型原样报类型名，不吞不编。
+enum RepoEventLogic {
+    static func icon(for event: RepoEvent) -> String {
+        switch event.type {
+        case "PushEvent": return "arrow.up.circle"
+        case "PullRequestEvent": return "arrow.triangle.pull"
+        case "IssuesEvent": return "smallcircle.filled.circle"
+        case "IssueCommentEvent", "CommitCommentEvent",
+             "PullRequestReviewCommentEvent": return "text.bubble"
+        case "PullRequestReviewEvent": return "checkmark.seal"
+        case "CreateEvent": return "plus.circle"
+        case "DeleteEvent": return "trash"
+        case "ForkEvent": return "arrow.triangle.branch"
+        case "WatchEvent": return "star"
+        case "ReleaseEvent": return "tag"
+        case "PublicEvent": return "globe"
+        case "MemberEvent": return "person.badge.plus"
+        case "GollumEvent": return "book"
+        case "DiscussionEvent": return "bubble.left.and.bubble.right"
+        default: return "bolt"
+        }
+    }
+
+    private static func shortRef(_ ref: String?) -> String {
+        guard let ref else { return "" }
+        return ref.replacingOccurrences(of: "refs/heads/", with: "")
+            .replacingOccurrences(of: "refs/tags/", with: "")
+    }
+
+    static func summary(for event: RepoEvent) -> String {
+        let who = event.actorLogin
+        let p = event.payload
+        func fmt(_ key: String, _ args: CVarArg...) -> String {
+            String(format: NSLocalizedString(key, comment: ""), arguments: args)
+        }
+        switch event.type {
+        case "PushEvent":
+            let count = p?.distinctSize ?? p?.size ?? 0
+            let branch = shortRef(p?.ref)
+            if count > 0, !branch.isEmpty {
+                return fmt("%@ 向 %@ 推送了 %lld 个提交", who, branch, count)
+            }
+            return fmt("%@ 推送了提交", who)
+        case "PullRequestEvent":
+            let number = p?.pullRequest?.number ?? 0
+            switch p?.action {
+            case "opened": return fmt("%@ 打开了 PR #%lld", who, number)
+            case "closed":
+                return p?.pullRequest?.merged == true
+                    ? fmt("%@ 合并了 PR #%lld", who, number)
+                    : fmt("%@ 关闭了 PR #%lld", who, number)
+            case "reopened": return fmt("%@ 重新打开了 PR #%lld", who, number)
+            case "synchronize": return fmt("%@ 更新了 PR #%lld", who, number)
+            default: return fmt("%@ 更新了 PR #%lld", who, number)
+            }
+        case "IssuesEvent":
+            let number = p?.issue?.number ?? 0
+            switch p?.action {
+            case "opened": return fmt("%@ 打开了 Issue #%lld", who, number)
+            case "closed": return fmt("%@ 关闭了 Issue #%lld", who, number)
+            case "reopened": return fmt("%@ 重新打开了 Issue #%lld", who, number)
+            case "assigned": return fmt("%@ 指派了 Issue #%lld", who, number)
+            case "labeled": return fmt("%@ 给 Issue #%lld 加了标签", who, number)
+            default: return fmt("%@ 更新了 Issue #%lld", who, number)
+            }
+        case "IssueCommentEvent":
+            if let number = p?.issue?.number {
+                return fmt("%@ 评论了 Issue #%lld", who, number)
+            }
+            return fmt("%@ 发表了评论", who)
+        case "PullRequestReviewEvent":
+            let number = p?.pullRequest?.number ?? 0
+            switch p?.review?.state {
+            case "approved": return fmt("%@ 批准了 PR #%lld", who, number)
+            case "changes_requested":
+                return fmt("%@ 对 PR #%lld 请求修改", who, number)
+            default: return fmt("%@ 审查了 PR #%lld", who, number)
+            }
+        case "PullRequestReviewCommentEvent":
+            let number = p?.pullRequest?.number ?? 0
+            return fmt("%@ 在 PR #%lld 留了行内评论", who, number)
+        case "CommitCommentEvent":
+            return fmt("%@ 评论了提交", who)
+        case "CreateEvent":
+            switch p?.refType {
+            case "branch": return fmt("%@ 创建了分支 %@", who, p?.ref ?? "")
+            case "tag": return fmt("%@ 创建了标签 %@", who, p?.ref ?? "")
+            case "repository": return fmt("%@ 创建了仓库", who)
+            default: return fmt("%@ 创建了 %@", who, p?.ref ?? "")
+            }
+        case "DeleteEvent":
+            switch p?.refType {
+            case "branch": return fmt("%@ 删除了分支 %@", who, p?.ref ?? "")
+            case "tag": return fmt("%@ 删除了标签 %@", who, p?.ref ?? "")
+            default: return fmt("%@ 删除了 %@", who, p?.ref ?? "")
+            }
+        case "ForkEvent":
+            if let name = p?.forkee?.fullName {
+                return fmt("%@ Fork 了仓库到 %@", who, name)
+            }
+            return fmt("%@ Fork 了仓库", who)
+        case "WatchEvent":
+            return fmt("%@ 星标了仓库", who)
+        case "ReleaseEvent":
+            let tag = p?.release?.tagName ?? p?.release?.name ?? ""
+            return tag.isEmpty
+                ? fmt("%@ 发布了 Release", who)
+                : fmt("%@ 发布了 Release %@", who, tag)
+        case "PublicEvent":
+            return fmt("%@ 把仓库设为公开", who)
+        case "MemberEvent":
+            if let member = p?.member?.login {
+                return p?.action == "removed"
+                    ? fmt("%@ 移除了协作者 %@", who, member)
+                    : fmt("%@ 添加了协作者 %@", who, member)
+            }
+            return fmt("%@ 变更了协作者", who)
+        case "GollumEvent":
+            if let page = p?.pages?.first?.pageName {
+                return fmt("%@ 更新了 Wiki 页 %@", who, page)
+            }
+            return fmt("%@ 更新了 Wiki", who)
+        case "DiscussionEvent":
+            if let number = p?.discussion?.number {
+                return fmt("%@ 更新了讨论 #%lld", who, number)
+            }
+            return fmt("%@ 更新了讨论", who)
+        default:
+            return fmt("%@ 触发了 %@ 事件", who, event.type)
+        }
+    }
+
+    /// 副标题：Issue/PR/讨论标题，没有就空
+    static func detail(for event: RepoEvent) -> String? {
+        let title = event.payload?.issue?.title
+            ?? event.payload?.pullRequest?.title
+            ?? event.payload?.discussion?.title
+        guard let title, !title.isEmpty else { return nil }
+        return title
     }
 }

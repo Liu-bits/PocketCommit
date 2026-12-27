@@ -197,6 +197,11 @@ struct IssueRow: View {
                         Text("·")
                         Label("\(issue.comments)", systemImage: "bubble.left")
                     }
+                    if issue.isLocked {
+                        Text("·")
+                        Label("已锁定", systemImage: "lock.fill")
+                            .foregroundStyle(Theme.orange)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
@@ -224,6 +229,9 @@ struct PullRequestRow: View {
                         .lineLimit(2)
                     if pullRequest.draft == true {
                         StatusBadge(text: "草稿", color: Theme.orange)
+                    }
+                    if pullRequest.isLocked {
+                        StatusBadge(text: "已锁定", color: Theme.orange)
                     }
                 }
                 HStack(spacing: 6) {
@@ -262,6 +270,7 @@ struct IssueDetailView: View {
     @State private var sending = false
     @State private var togglingState = false
     @State private var showMetaEdit = false
+    @State private var showLockManage = false
     @EnvironmentObject var auth: AuthService
 
     init(repo: Repository, issue: Issue, onChanged: @escaping () -> Void = {}) {
@@ -302,6 +311,9 @@ struct IssueDetailView: View {
                         }
                         IssueMetaSummary(assignees: issue.assignees ?? [],
                                          milestone: issue.milestone)
+                        if issue.isLocked {
+                            LockBannerView(reasonText: issue.lockReasonText)
+                        }
                         if let body = issue.body, !body.isEmpty {
                             MarkdownText(text: body)
                         } else {
@@ -363,6 +375,31 @@ struct IssueDetailView: View {
                     Task { await toggleState() }
                 }
                 .disabled(togglingState)
+                Menu {
+                    Button {
+                        showLockManage = true
+                    } label: {
+                        Label(issue.isLocked ? "解锁讨论" : "锁定讨论",
+                              systemImage: issue.isLocked ? "lock.open" : "lock")
+                    }
+                    Button {
+                        showLockManage = true
+                    } label: {
+                        Label("置顶说明", systemImage: "pin")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
+        }
+        .sheet(isPresented: $showLockManage) {
+            LockManageSheet(
+                repo: repo, number: issue.number,
+                isLocked: issue.isLocked,
+                reasonText: issue.lockReasonText,
+                htmlUrl: issue.htmlUrl) { locked, reason in
+                issue = issue.withLocked(locked, reason: reason)
+                onChanged()
             }
         }
         .sheet(isPresented: $showMetaEdit) {
@@ -379,7 +416,14 @@ struct IssueDetailView: View {
     }
 
     private var commentComposer: some View {
-        HStack(alignment: .bottom, spacing: 10) {
+        VStack(alignment: .leading, spacing: 6) {
+            if issue.isLocked {
+                Label("讨论已锁定，只有对仓库有写权限的人能评论。",
+                      systemImage: "lock.fill")
+                    .font(.caption)
+                    .foregroundStyle(Theme.orange)
+            }
+            HStack(alignment: .bottom, spacing: 10) {
             TextField("写一条评论…", text: $draft, axis: .vertical)
                 .lineLimit(1...5)
                 .padding(.horizontal, 14)
@@ -397,6 +441,7 @@ struct IssueDetailView: View {
             .buttonStyle(.glassProminent)
             .tint(Theme.green)
             .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -637,6 +682,7 @@ struct PullRequestDetailView: View {
     @State private var reviewBody = ""
     @State private var submittingReview = false
     @State private var showMetaEdit = false
+    @State private var showLockManage = false
     @State private var commentDraft = ""
     @State private var sendingComment = false
     @State private var metaLabels: [IssueLabel]
@@ -688,6 +734,9 @@ struct PullRequestDetailView: View {
                     }
                     IssueMetaSummary(assignees: metaAssignees,
                                      milestone: metaMilestone)
+                    if pullRequest.isLocked {
+                        LockBannerView(reasonText: pullRequest.lockReasonText)
+                    }
                     if let body = pullRequest.body, !body.isEmpty {
                         MarkdownText(text: body)
                     } else {
@@ -708,6 +757,10 @@ struct PullRequestDetailView: View {
                 Section {
                     Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                 }
+            }
+
+            Section("检查") {
+                PRChecksView(repo: repo, headSHA: pullRequest.head.sha)
             }
 
             Section("合并") {
@@ -804,6 +857,14 @@ struct PullRequestDetailView: View {
                 }
             }
 
+            Section("行内评论") {
+                ReviewThreadsView(
+                    repo: repo, number: pullRequest.number,
+                    isLocked: pullRequest.isLocked,
+                    currentLogin: auth.user?.login,
+                    onChanged: onChanged)
+            }
+
             Section("改动的文件") {
                 if loading {
                     HStack(spacing: 10) {
@@ -846,6 +907,12 @@ struct PullRequestDetailView: View {
                                    repo: repo)
                     }
                 }
+                if pullRequest.isLocked {
+                    Label("讨论已锁定，只有对仓库有写权限的人能评论。",
+                          systemImage: "lock.fill")
+                        .font(.caption)
+                        .foregroundStyle(Theme.orange)
+                }
                 HStack(alignment: .bottom, spacing: 10) {
                     TextField("写一条评论…", text: $commentDraft, axis: .vertical)
                         .lineLimit(1...5)
@@ -872,12 +939,38 @@ struct PullRequestDetailView: View {
         .navigationTitle("#\(pullRequest.number)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
                     showMetaEdit = true
                 } label: {
                     Image(systemName: "tag")
                 }
+                Menu {
+                    Button {
+                        showLockManage = true
+                    } label: {
+                        Label(pullRequest.isLocked ? "解锁讨论" : "锁定讨论",
+                              systemImage: pullRequest.isLocked
+                                  ? "lock.open" : "lock")
+                    }
+                    Button {
+                        showLockManage = true
+                    } label: {
+                        Label("置顶说明", systemImage: "pin")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+            }
+        }
+        .sheet(isPresented: $showLockManage) {
+            LockManageSheet(
+                repo: repo, number: pullRequest.number,
+                isLocked: pullRequest.isLocked,
+                reasonText: pullRequest.lockReasonText,
+                htmlUrl: pullRequest.htmlUrl) { locked, reason in
+                pullRequest = pullRequest.withLocked(locked, reason: reason)
+                onChanged()
             }
         }
         .sheet(isPresented: $showMetaEdit) {
@@ -1006,7 +1099,11 @@ struct PullRequestDetailView: View {
                         state: "closed", draft: pullRequest.draft,
                         user: pullRequest.user, head: pullRequest.head,
                         base: pullRequest.base, createdAt: pullRequest.createdAt,
-                        updatedAt: Date(), htmlUrl: pullRequest.htmlUrl)
+                        updatedAt: Date(), htmlUrl: pullRequest.htmlUrl,
+                        labels: pullRequest.labels, assignees: pullRequest.assignees,
+                        milestone: pullRequest.milestone,
+                        locked: pullRequest.locked,
+                        activeLockReason: pullRequest.activeLockReason)
                 }
                 onChanged()
             } else {

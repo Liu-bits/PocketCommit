@@ -3,6 +3,7 @@ import SwiftUI
 struct RepoListView: View {
     @EnvironmentObject var auth: AuthService
     @EnvironmentObject var drafts: DraftStore
+    @ObservedObject private var recentRepos = RecentReposStore.shared
     @State private var repos: [Repository] = []
     @State private var starredIDs: Set<Int> = []
     @State private var filter = 0            // 0 = 全部，1 = 星标
@@ -22,6 +23,12 @@ struct RepoListView: View {
             $0.fullName.localizedCaseInsensitiveContains(search)
                 || ($0.description?.localizedCaseInsensitiveContains(search) ?? false)
         }
+    }
+
+    /// 最近访问置顶只在「全部 + 无搜索」时出现，搜索/星标筛选不打乱结果
+    private var showRecentSection: Bool { filter == 0 && search.isEmpty }
+    private var partitioned: (recent: [Repository], rest: [Repository]) {
+        RecentReposLogic.partition(repos: filtered, recents: recentRepos.items)
     }
 
     var body: some View {
@@ -94,36 +101,77 @@ struct RepoListView: View {
                                    ? "这个账号下暂时没有可访问的仓库"
                                    : "换个关键词试试"))
         } else {
-            List(filtered) { repo in
-                NavigationLink {
-                    RepoDetailView(repo: repo)
-                } label: {
-                    RepoRow(repo: repo, isStarred: starredIDs.contains(repo.id))
-                }
-                .contextMenu {
-                    Button {
-                        Task { await toggleStar(repo) }
-                    } label: {
-                        Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
-                              systemImage: starredIDs.contains(repo.id)
-                                  ? "star.slash" : "star")
+            List {
+                if showRecentSection, !partitioned.recent.isEmpty {
+                    Section {
+                        ForEach(partitioned.recent) { repo in
+                            repoLink(repo)
+                                .swipeActions(edge: .trailing) {
+                                    Button(role: .destructive) {
+                                        recentRepos.remove(fullName: repo.fullName)
+                                    } label: {
+                                        Label("移出最近", systemImage: "clock.badge.xmark")
+                                    }
+                                }
+                        }
+                    } header: {
+                        HStack {
+                            Label("最近访问", systemImage: "clock.arrow.circlepath")
+                            Spacer()
+                            Button("清空") { recentRepos.clear() }
+                                .font(.caption)
+                        }
                     }
-                    .disabled(busyRepoID == repo.id)
-                }
-                .swipeActions(edge: .leading) {
-                    Button {
-                        Task { await toggleStar(repo) }
-                    } label: {
-                        Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
-                              systemImage: starredIDs.contains(repo.id)
-                                  ? "star.slash.fill" : "star.fill")
+                    Section("全部仓库") {
+                        ForEach(partitioned.rest) { repo in
+                            repoLink(repo)
+                        }
                     }
-                    .tint(.yellow)
-                    .disabled(busyRepoID == repo.id)
+                } else {
+                    ForEach(filtered) { repo in
+                        repoLink(repo)
+                    }
                 }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+        }
+    }
+
+    @ViewBuilder
+    private func repoLink(_ repo: Repository) -> some View {
+        NavigationLink {
+            RepoDetailView(repo: repo)
+        } label: {
+            RepoRow(repo: repo, isStarred: starredIDs.contains(repo.id))
+        }
+        .contextMenu {
+            Button {
+                Task { await toggleStar(repo) }
+            } label: {
+                Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
+                      systemImage: starredIDs.contains(repo.id)
+                          ? "star.slash" : "star")
+            }
+            .disabled(busyRepoID == repo.id)
+            if recentRepos.items.contains(where: { $0.fullName == repo.fullName }) {
+                Button(role: .destructive) {
+                    recentRepos.remove(fullName: repo.fullName)
+                } label: {
+                    Label("移出最近访问", systemImage: "clock.badge.xmark")
+                }
+            }
+        }
+        .swipeActions(edge: .leading) {
+            Button {
+                Task { await toggleStar(repo) }
+            } label: {
+                Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
+                      systemImage: starredIDs.contains(repo.id)
+                          ? "star.slash.fill" : "star.fill")
+            }
+            .tint(.yellow)
+            .disabled(busyRepoID == repo.id)
         }
     }
 

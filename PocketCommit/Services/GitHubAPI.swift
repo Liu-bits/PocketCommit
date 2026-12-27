@@ -23,6 +23,18 @@ enum GitHubError: LocalizedError {
     }
 }
 
+/// GraphQL 响应信封：data 与 errors 可同时存在（部分成功），
+/// 不能只看 HTTP 状态码。
+private struct GraphQLEnvelope<U: Decodable>: Decodable {
+    let data: U?
+    let errors: [GraphQLErrorItem]?
+}
+
+private struct GraphQLErrorItem: Decodable {
+    let message: String?
+    let type: String?
+}
+
 final class GitHubAPI {
     static let shared = GitHubAPI()
     private let base = "https://api.github.com"
@@ -859,7 +871,7 @@ final class GitHubAPI {
             method: "POST", body: try jsonBody(payload)))
     }
 
-    // MARK: - Actions Secrets（列表/删除真接通；新建需 sealed box 加密，见 SecretsView 说明）
+    // MARK: - Actions Secrets（列表/新建/更新/删除全接通）
 
     /// GET /repos/{owner}/{repo}/actions/secrets（只回名字与时间，值永不回读）
     func secrets(repo: Repository) async throws -> [ActionsSecret] {
@@ -867,6 +879,37 @@ final class GitHubAPI {
             makeRequest("repos/\(repo.fullName)/actions/secrets",
                         query: [URLQueryItem(name: "per_page", value: "100")]))
         return resp.secrets
+    }
+
+    /// GET /repos/{owner}/{repo}/actions/secrets/public-key
+    /// 新建/更新密钥前先取仓库公钥做 sealed box 加密。
+    func secretPublicKey(repo: Repository) async throws -> SecretPublicKey {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/actions/secrets/public-key"))
+    }
+
+    /// PUT /repos/{owner}/{repo}/actions/secrets/{name}
+    /// 值在本机用仓库公钥 sealed box 加密后才上传，明文不出设备。
+    /// 返回 true = 新建（201），false = 更新已有（204）。
+    @discardableResult
+    func putSecret(repo: Repository, name: String, value: String) async throws -> Bool {
+        let publicKey = try await secretPublicKey(repo: repo)
+        guard let keyData = publicKey.keyData else {
+            throw GitHubError.message(
+                NSLocalizedString("仓库公钥无法识别，无法加密密钥", comment: ""))
+        }
+        let encrypted = try SealedBox.seal(message: Data(value.utf8),
+                                           recipientPublicKey: keyData)
+        let request = try makeRequest(
+            "repos/\(repo.fullName)/actions/secrets/\(enc(name))",
+            method: "PUT",
+            body: try jsonBody([
+                "encrypted_value": encrypted.base64EncodedString(),
+                "key_id": publicKey.keyId
+            ]))
+        let (data, response) = try await session.data(for: request)
+        try check(response: response, data: data)
+        return (response as? HTTPURLResponse)?.statusCode == 201
     }
 
     /// DELETE /repos/{owner}/{repo}/actions/secrets/{name}
@@ -1214,6 +1257,492 @@ final class GitHubAPI {
                 URLQueryItem(name: "per_page", value: "30")
             ], accept: "application/vnd.github.text-match+json"))
         return resp.items
+    }
+
+    // MARK: - 协作者邀请 / 移除
+
+    /// PUT /repos/{owner}/{repo}/collaborators/{username} {permission}
+    /// 返回 true = 新建邀请（201，对方接受后才成为协作者）；
+    /// false = 对方已是协作者（204，权限已更新）。
+    /// permission 档位只对组织仓库生效，个人仓库邀请默认可推送。
+    /// 需要仓库 admin 权限，否则 GitHub 返回 403，错误原样抛给界面。
+    func inviteCollaborator(repo: Repository, username: String,
+                            permission: CollaboratorPermission) async throws -> Bool {
+        let request = try makeRequest(
+            "repos/\(repo.fullName)/collaborators/\(enc(username))",
+            method: "PUT", body: jsonBody(["permission": permission.rawValue]))
+        let (data, response) = try await session.data(for: request)
+        try check(response: response, data: data)
+        return (response as? HTTPURLResponse)?.statusCode == 201
+    }
+
+    /// DELETE /repos/{owner}/{repo}/collaborators/{username}
+    /// 移除协作者（对方立刻失去访问权）；不能移除仓库所有者本人。
+    func removeCollaborator(repo: Repository, username: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/collaborators/\(enc(username))",
+            method: "DELETE"))
+    }
+
+    /// GET /repos/{owner}/{repo}/invitations：还没被接受的邀请。
+    func repoInvitations(repo: Repository) async throws -> [RepoInvitation] {
+        try await send(makeRequest("repos/\(repo.fullName)/invitations",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/invitations/{invitation_id}：撤销邀请。
+    func cancelRepoInvitation(repo: Repository, invitationID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/invitations/\(invitationID)",
+            method: "DELETE"))
+    }
+
+    // MARK: - 分支保护规则（查看）
+
+    /// GET /repos/{owner}/{repo}/branches/{branch}/protection
+    /// 没设保护返回 404 → 这里转成 nil（正常状态，不是错误）；
+    /// 没 admin 权限返回 403/404 之外的错误原样抛。
+    /// 分支名含斜杠时整段编码（enc 把 / 编成 %2F），GitHub 按分支名解析。
+    func branchProtection(repo: Repository,
+                          branch: String) async throws -> BranchProtection? {
+        do {
+            let protection: BranchProtection = try await send(makeRequest(
+                "repos/\(repo.fullName)/branches/\(enc(branch))/protection"))
+            return protection
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+    }
+
+    // MARK: - Webhook（查看 / 测试 ping）
+
+    /// GET /repos/{owner}/{repo}/hooks：需要仓库 admin 权限，
+    /// 没权限时 GitHub 返回 404/403，错误原样抛给界面如实说明。
+    func repoHooks(repo: Repository) async throws -> [RepoHook] {
+        try await send(makeRequest("repos/\(repo.fullName)/hooks",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// POST /repos/{owner}/{repo}/hooks/{hook_id}/pings：发一个测试 ping，
+    /// 对方服务器收到 ping 事件，可在网页的 Recent Deliveries 里看结果。
+    func pingRepoHook(repo: Repository, hookID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/hooks/\(hookID)/pings", method: "POST"))
+    }
+
+    // MARK: - 部署（Deployments）
+
+    /// GET /repos/{owner}/{repo}/deployments：最近的部署记录。
+    func deployments(repo: Repository) async throws -> [Deployment] {
+        try await send(makeRequest("repos/\(repo.fullName)/deployments",
+                                   query: [URLQueryItem(name: "per_page", value: "30")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/deployments/{deployment_id}/statuses
+    /// 状态按时间倒序返回，第一个就是当前状态。
+    func deploymentStatuses(repo: Repository,
+                            deploymentID: Int) async throws -> [DeploymentStatus] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/deployments/\(deploymentID)/statuses",
+            query: [URLQueryItem(name: "per_page", value: "30")]))
+    }
+
+    // MARK: - PR 行内评论（review comments）
+
+    /// GET /repos/{owner}/{repo}/pulls/{pull_number}/comments
+    /// 这是挂在 diff 行上的行内评论，和 issues/{n}/comments 的普通评论是两套。
+    /// 按创建时间升序返回，界面层用 ReviewThreadLogic 分组成线程。
+    func reviewComments(repo: Repository, number: Int) async throws -> [ReviewComment] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/comments",
+            query: [URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "sort", value: "created"),
+                    URLQueryItem(name: "direction", value: "asc")]))
+    }
+
+    /// 回复一条行内评论：POST /pulls/{n}/comments {body, in_reply_to}。
+    /// in_reply_to 必须是线程根评论的 id（见 ReviewThreadLogic.replyTargetId）。
+    @discardableResult
+    func replyReviewComment(repo: Repository, number: Int,
+                            inReplyTo rootCommentID: Int,
+                            body: String) async throws -> ReviewComment {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/comments",
+            method: "POST",
+            body: jsonBody(["body": body, "in_reply_to": rootCommentID])))
+    }
+
+    /// PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}：编辑自己的行内评论。
+    @discardableResult
+    func updateReviewComment(repo: Repository, commentID: Int,
+                             body: String) async throws -> ReviewComment {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/comments/\(commentID)",
+            method: "PATCH", body: jsonBody(["body": body])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/pulls/comments/{comment_id}
+    func deleteReviewComment(repo: Repository, commentID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/pulls/comments/\(commentID)",
+            method: "DELETE"))
+    }
+
+    // MARK: - PR 检查状态
+
+    /// GET /repos/{owner}/{repo}/commits/{ref}/check-runs
+    /// ref 用 PR head 的 SHA，查的是这个 PR 最新提交的检查。
+    /// filter=latest 只回每个检查的最新一次运行。
+    func checkRuns(repo: Repository, ref: String) async throws -> [CheckRun] {
+        let response: CheckRunsResponse = try await send(makeRequest(
+            "repos/\(repo.fullName)/commits/\(encPath(ref))/check-runs",
+            query: [URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "filter", value: "latest")]))
+        return response.checkRuns
+    }
+
+    /// GET /repos/{owner}/{repo}/commits/{ref}/status
+    /// 旧式 commit statuses 的合并结果，和 check runs 合并展示。
+    func combinedStatus(repo: Repository,
+                        ref: String) async throws -> CombinedStatusResponse {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/commits/\(encPath(ref))/status"))
+    }
+
+    // MARK: - Issue / PR 锁定
+
+    /// PUT /repos/{owner}/{repo}/issues/{issue_number}/lock
+    /// 需要对仓库有写权限（triage 以上）；没权限 GitHub 返回 403，
+    /// 错误原样抛给界面显示。PR 走同一个 issues 接口。
+    /// 置顶没有 REST 接口（只有 GraphQL pinIssue），不在这里假装。
+    func lockIssue(repo: Repository, number: Int,
+                   reason: LockReason?) async throws {
+        var payload: [String: Any] = [:]
+        if let reason { payload["lock_reason"] = reason.rawValue }
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/issues/\(number)/lock",
+            method: "PUT",
+            body: payload.isEmpty ? nil : jsonBody(payload)))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/issues/{issue_number}/lock
+    func unlockIssue(repo: Repository, number: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/issues/\(number)/lock",
+            method: "DELETE"))
+    }
+
+    // MARK: - GraphQL（讨论区 / 贡献图，REST 没有这些接口）
+
+    /// POST /graphql。GraphQL 失败时 HTTP 仍可能是 200，
+    /// 错误在响应 errors 数组里，必须单独检查，不能当成功。
+    private func graphql<T: Decodable>(query: String,
+                                       variables: [String: Any]) async throws -> T {
+        let body = try jsonBody(["query": query, "variables": variables])
+        let request = try makeRequest("graphql", method: "POST", body: body)
+        let (data, response) = try await session.data(for: request)
+        try check(response: response, data: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        let envelope: GraphQLEnvelope<T>
+        do {
+            envelope = try decoder.decode(GraphQLEnvelope<T>.self, from: data)
+        } catch {
+            throw GitHubError.invalidResponse
+        }
+        if let first = envelope.errors?.first {
+            // 仓库没开讨论区时 GitHub 返回 NOT_FOUND 类错误，
+            // 界面靠 isNotFound 显示「未开启讨论区」空状态
+            if first.type == "NOT_FOUND" {
+                throw GitHubError.http(404, first.message ?? "")
+            }
+            throw GitHubError.message(
+                first.message ?? NSLocalizedString("请求失败", comment: ""))
+        }
+        guard let payload = envelope.data else {
+            throw GitHubError.invalidResponse
+        }
+        return payload
+    }
+
+    private func splitFullName(_ repo: Repository) -> (owner: String, name: String) {
+        (repo.ownerLogin, repo.name)
+    }
+
+    /// 讨论列表。仓库没开启讨论区时抛 404（isNotFound），
+    /// 界面显示空状态并说明去网页开启，不当普通错误刷。
+    func discussions(repo: Repository,
+                     after cursor: String? = nil) async throws -> DiscussionPage {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct Conn: Decodable {
+                    struct PageInfo: Decodable {
+                        let hasNextPage: Bool
+                        let endCursor: String?
+                    }
+                    let totalCount: Int
+                    let pageInfo: PageInfo
+                    let nodes: [DiscussionSummary]?
+                }
+                let discussions: Conn
+            }
+            let repository: RepoBox?
+        }
+        let query = """
+        query($owner: String!, $name: String!, $after: String) {
+          repository(owner: $owner, name: $name) {
+            discussions(first: 30, after: $after,
+                        orderBy: {field: UPDATED_AT, direction: DESC}) {
+              totalCount
+              pageInfo { hasNextPage endCursor }
+              nodes {
+                id number title url createdAt updatedAt locked closed
+                answerChosenAt upvoteCount
+                author { login avatarUrl }
+                category { id name emoji isAnswerable }
+                comments { totalCount }
+              }
+            }
+          }
+        }
+        """
+        let (owner, name) = splitFullName(repo)
+        var variables: [String: Any] = ["owner": owner, "name": name]
+        if let cursor { variables["after"] = cursor }
+        let response: Response = try await graphql(query: query,
+                                                   variables: variables)
+        guard let conn = response.repository?.discussions else {
+            throw GitHubError.http(404, NSLocalizedString("讨论区未开启", comment: ""))
+        }
+        return DiscussionPage(discussions: conn.nodes ?? [],
+                              totalCount: conn.totalCount,
+                              hasNextPage: conn.pageInfo.hasNextPage,
+                              endCursor: conn.pageInfo.endCursor)
+    }
+
+    /// 讨论分类（新建讨论必须选分类，categoryId 是 GraphQL node id）
+    func discussionCategories(repo: Repository) async throws -> [DiscussionCategory] {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct Conn: Decodable { let nodes: [DiscussionCategory]? }
+                let discussionCategories: Conn
+            }
+            let repository: RepoBox?
+        }
+        let query = """
+        query($owner: String!, $name: String!) {
+          repository(owner: $owner, name: $name) {
+            discussionCategories(first: 25) {
+              nodes { id name emoji isAnswerable }
+            }
+          }
+        }
+        """
+        let (owner, name) = splitFullName(repo)
+        let response: Response = try await graphql(
+            query: query, variables: ["owner": owner, "name": name])
+        guard let nodes = response.repository?.discussionCategories.nodes else {
+            throw GitHubError.http(404, NSLocalizedString("讨论区未开启", comment: ""))
+        }
+        return nodes
+    }
+
+    /// 新建讨论。需要先拉仓库 node id + 分类 id；
+    /// 没写权限时 GitHub 在 errors 里拒绝，原因原样抛给界面。
+    func createDiscussion(repo: Repository, categoryId: String,
+                          title: String, body: String) async throws -> DiscussionSummary {
+        struct IdResponse: Decodable {
+            struct RepoBox: Decodable { let id: String }
+            let repository: RepoBox?
+        }
+        let (owner, name) = splitFullName(repo)
+        let idResponse: IdResponse = try await graphql(
+            query: "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { id } }",
+            variables: ["owner": owner, "name": name])
+        guard let repositoryId = idResponse.repository?.id else {
+            throw GitHubError.http(404, NSLocalizedString("讨论区未开启", comment: ""))
+        }
+        struct Response: Decodable {
+            struct Box: Decodable { let discussion: DiscussionSummary }
+            let createDiscussion: Box
+        }
+        let mutation = """
+        mutation($repositoryId: ID!, $categoryId: ID!, $title: String!, $body: String!) {
+          createDiscussion(input: {repositoryId: $repositoryId,
+                                   categoryId: $categoryId,
+                                   title: $title, body: $body}) {
+            discussion {
+              id number title url createdAt updatedAt locked closed
+              answerChosenAt upvoteCount
+              author { login avatarUrl }
+              category { id name emoji isAnswerable }
+              comments { totalCount }
+            }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: mutation,
+            variables: ["repositoryId": repositoryId, "categoryId": categoryId,
+                        "title": title, "body": body])
+        return response.createDiscussion.discussion
+    }
+
+    /// 讨论详情 + 评论一页（评论带前 20 条回复）
+    func discussion(repo: Repository, number: Int,
+                    commentsAfter cursor: String? = nil)
+        async throws -> (detail: DiscussionDetail, comments: DiscussionCommentsPage) {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct DiscussionBox: Decodable {
+                    let id: String
+                    let number: Int
+                    let title: String
+                    let body: String
+                    let url: URL?
+                    let createdAt: Date
+                    let locked: Bool?
+                    let closed: Bool?
+                    let answerChosenAt: Date?
+                    let upvoteCount: Int?
+                    let author: DiscussionAuthor?
+                    let category: DiscussionCategory?
+                    let comments: Conn
+                    struct Conn: Decodable {
+                        struct PageInfo: Decodable {
+                            let hasNextPage: Bool
+                            let endCursor: String?
+                        }
+                        let totalCount: Int
+                        let pageInfo: PageInfo
+                        let nodes: [DiscussionCommentItem]?
+                    }
+                }
+                let discussion: DiscussionBox?
+            }
+            let repository: RepoBox?
+        }
+        let query = """
+        query($owner: String!, $name: String!, $number: Int!, $after: String) {
+          repository(owner: $owner, name: $name) {
+            discussion(number: $number) {
+              id number title body url createdAt locked closed
+              answerChosenAt upvoteCount
+              author { login avatarUrl }
+              category { id name emoji isAnswerable }
+              comments(first: 30, after: $after) {
+                totalCount
+                pageInfo { hasNextPage endCursor }
+                nodes {
+                  id body createdAt isAnswer upvoteCount
+                  author { login avatarUrl }
+                  replies(first: 20) {
+                    totalCount
+                    nodes { id body createdAt isAnswer
+                            author { login avatarUrl } }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        let (owner, name) = splitFullName(repo)
+        var variables: [String: Any] = ["owner": owner, "name": name,
+                                        "number": number]
+        if let cursor { variables["after"] = cursor }
+        let response: Response = try await graphql(query: query,
+                                                   variables: variables)
+        guard let box = response.repository?.discussion else {
+            throw GitHubError.http(404, NSLocalizedString("讨论不存在", comment: ""))
+        }
+        let detail = DiscussionDetail(
+            id: box.id, number: box.number, title: box.title, body: box.body,
+            url: box.url, createdAt: box.createdAt, locked: box.locked,
+            closed: box.closed, answerChosenAt: box.answerChosenAt,
+            upvoteCount: box.upvoteCount, author: box.author,
+            category: box.category)
+        let page = DiscussionCommentsPage(
+            comments: box.comments.nodes ?? [],
+            totalCount: box.comments.totalCount,
+            hasNextPage: box.comments.pageInfo.hasNextPage,
+            endCursor: box.comments.pageInfo.endCursor)
+        return (detail, page)
+    }
+
+    /// 发表讨论评论；replyToId 传评论 node id 时是回复该评论，
+    /// 不传是顶层评论。锁定讨论没写权限会被 GitHub 拒绝，原因原样显示。
+    func addDiscussionComment(discussionId: String, body: String,
+                              replyToId: String? = nil) async throws {
+        struct Response: Decodable {
+            struct Box: Decodable {
+                struct CommentBox: Decodable { let id: String }
+                let comment: CommentBox
+            }
+            let addDiscussionComment: Box
+        }
+        let mutation = """
+        mutation($discussionId: ID!, $body: String!, $replyToId: ID) {
+          addDiscussionComment(input: {discussionId: $discussionId,
+                                       body: $body, replyToId: $replyToId}) {
+            comment { id }
+          }
+        }
+        """
+        var variables: [String: Any] = ["discussionId": discussionId,
+                                        "body": body]
+        if let replyToId { variables["replyToId"] = replyToId }
+        let _: Response = try await graphql(query: mutation,
+                                            variables: variables)
+    }
+
+    /// 贡献图（近一年）。REST 没有，只能 GraphQL。
+    /// 私有贡献是否计入取决于用户 GitHub 主页设置，界面如实说明。
+    func contributionCalendar(login: String) async throws -> ContributionCalendar {
+        struct Response: Decodable {
+            struct UserBox: Decodable {
+                struct Contributions: Decodable {
+                    let contributionCalendar: ContributionCalendar
+                }
+                let contributionsCollection: Contributions
+            }
+            let user: UserBox?
+        }
+        let query = """
+        query($login: String!) {
+          user(login: $login) {
+            contributionsCollection {
+              contributionCalendar {
+                totalContributions
+                weeks {
+                  firstDay
+                  contributionDays {
+                    date weekday contributionCount contributionLevel color
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query, variables: ["login": login])
+        guard let calendar = response.user?.contributionsCollection
+            .contributionCalendar else {
+            throw GitHubError.http(404, NSLocalizedString("用户不存在", comment: ""))
+        }
+        return calendar
+    }
+
+    // MARK: - 仓库活动动态
+
+    /// GET /repos/{owner}/{repo}/events
+    /// GitHub 只保留最近 90 天、最多 300 条；分页拉到空为止（上限 3 页）。
+    func repoEvents(repo: Repository, page: Int = 1) async throws -> [RepoEvent] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/events",
+            query: [URLQueryItem(name: "per_page", value: "30"),
+                    URLQueryItem(name: "page", value: "\(page)")]))
     }
 }
 

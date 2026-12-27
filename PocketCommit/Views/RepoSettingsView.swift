@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 仓库设置：基本信息 / 标签 / 里程碑 / 洞察 四页签
+/// 仓库设置：基本信息 / 标签 / 里程碑 / 洞察 / 管理 五页签
 struct RepoSettingsView: View {
     let repo: Repository
     @State private var tab = 0
@@ -12,6 +12,7 @@ struct RepoSettingsView: View {
                 Text("标签").tag(1)
                 Text("里程碑").tag(2)
                 Text("洞察").tag(3)
+                Text("管理").tag(4)
             }
             .pickerStyle(.segmented)
             .padding(16)
@@ -19,7 +20,8 @@ struct RepoSettingsView: View {
             case 0: RepoBasicSettingsView(repo: repo)
             case 1: LabelsView(repo: repo)
             case 2: MilestonesView(repo: repo)
-            default: RepoInsightsView(repo: repo)
+            case 3: RepoInsightsView(repo: repo)
+            default: RepoAdminView(repo: repo)
             }
         }
         .appBackground()

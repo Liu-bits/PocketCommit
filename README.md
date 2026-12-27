@@ -23,19 +23,21 @@
 - **登录**：点「用 GitHub 登录」，打开 GitHub 官方页输入一次性代码并确认授权（Device Flow）。密码只在 GitHub 官方页输入，App 看不到；凭据存 iPhone 钥匙串；设置里可退出登录。任何人都能登录自己的账号。
 - **仓库**：仓库列表、搜索、按更新时间排序；选分支、文件树浏览、搜索文件；各种仓库都能打开改。
 - **编辑全套**：新建文件/文件夹、删除、改名、复制；多个文件一起提交（Git Data API 一次提交）；提交前逐文件看 diff；草稿存本地、没网也能改、重启不丢；远程有新提交时冲突提醒，不硬覆盖；删除/改名提交前单独列出确认。
-- **编辑器**：原生编辑器，行号、查找替换、自动缩进、括号配对，不套网页。Swift、Kotlin、Java、C、C++、C#、Python、JavaScript、TypeScript、Go、Rust、PHP、Ruby、HTML、CSS、Vue、Dart、Shell、YAML、JSON、Markdown、SQL 等常见语言全语法高亮；小众语言退回纯文本，照样可编辑。
-- **预览**：Markdown 渲染、HTML 网页预览、图片查看、JSON 树状折叠；代码在预览/代码/编辑之间切换。
+- **编辑器**：原生编辑器，行号、查找替换（正则/区分大小写/全词、匹配计数、上下一个、替换一处或全部并报处数）、代码折叠（大括号与缩进块，点行号槽箭头或全部折叠/展开）、键盘上方快捷符号栏（{} () [] 等触摸直达、配对自动补闭合）、自动缩进、括号配对，不套网页。Swift、Kotlin、Java、C、C++、C#、Python、JavaScript、TypeScript、Go、Rust、PHP、Ruby、HTML、CSS、Vue、Dart、Shell、YAML、JSON、Markdown、SQL 等常见语言全语法高亮；小众语言退回纯文本，照样可编辑。
+- **预览**：Markdown 渲染（表格、任务列表、代码块一键复制、相对路径图片按仓库位置解析、私有仓库图片也能看、点图全屏缩放）、HTML 网页预览、图片捏合/双击缩放拖动、JSON 树状折叠（全部展开/收起、长按复制子树）；代码在预览/代码/编辑之间切换。
 - **Actions 全套**：工作流列表；手动触发并按 workflow 的 inputs 自动生成参数表单；运行进度与每步状态，失败标红；日志查看、搜索、一键复制错误段落；重新运行、只重跑失败、取消运行。
 - **下载**：产物和 Release 文件都能选择保存路径（文件 App / iCloud Drive），带进度、暂停/继续和下载记录；Actions 产物 zip 自动解压、只保存 IPA，下载后可分享给 SideStore 装真机。
 - **提交与文件历史**：分支提交历史、单次提交改动详情；文件历史与 Blame，逐行看是谁在哪次提交改的。
-- **Issues / PR**：Issue 与 Pull Request 列表（开/关筛选）、详情、评论；PR 可关闭、合并与提交审查意见。
-- **星标、通知与发现**：星标/取消星标仓库；通知收件箱（未读筛选、标为已读、全部已读）；全局搜索 GitHub 任意仓库并打开，也可直接新建仓库。
+- **Issues / PR**：Issue 与 Pull Request 列表（开/关筛选）、详情、评论；PR 可合并与提交审查意见，行内评论按线程查看/回复，检查状态（check runs + commit statuses）汇总展示；Issue/PR 可锁定/解锁讨论（置顶只能去 GitHub 网页，App 内如实说明）。
+- **星标、通知与发现**：星标/取消星标仓库；最近访问仓库置顶；通知收件箱（未读筛选、提及/指派/审查请求分类、标为已读、全部已读）；全局搜索 GitHub 任意仓库并打开，也可直接新建仓库。
 - **分支与代码搜索**：分支新建/删除；仓库内代码搜索，输入关键词搜函数名、字符串与注释。
 - **Release 管理**：Release 列表、详情与新建，附件选路径下载（与 Actions 产物同一套下载流程）。
-- **Workflow 管理**：工作流启用/停用；Actions 变量查看、新建、修改与删除；Secrets 名单查看与删除（新建/更新 Secret 需要在 GitHub 网页完成，App 内如实提示，不假装能建）。
-- **个人主页与 Gist**：个人主页（资料、贡献与仓库）；Gist 列表、查看、新建、编辑与删除。
+- **Workflow 管理**：工作流启用/停用；Actions 变量查看、新建、修改与删除；Secrets 名单查看、新建、更新与删除（值在本机用仓库公钥 sealed box 加密后上传，明文不出设备）。
+- **讨论区与活动动态**：仓库讨论区列表（分类筛选）、详情、评论与回复、新建讨论（仓库没开启讨论区时如实说明）；仓库活动动态（推送/PR/Issue/星标/Fork/Release 等，GitHub 只保留最近 90 天）。
+- **个人主页与 Gist**：个人主页（资料、近一年贡献图格子与连续天数统计、仓库）；Gist 列表、查看、新建、编辑与删除。
 - **仓库设置与洞察**：仓库设置、标签与里程碑管理；仓库洞察（语言构成、贡献者等）。
-- **编辑器增强**：多标签页打开多个文件、最近文件快速重开；符号大纲列出类/结构体/函数等声明，点选跳到该行。
+- **仓库管理**：邀请/移除协作者与待接受邀请、分支保护规则查看、Webhook 列表与测试 ping、部署记录与状态（多数需要仓库管理员权限，没权限如实提示）。
+- **编辑器增强**：多标签页打开多个文件、最近文件快速重开；符号大纲列出类/结构体/函数等声明，点选跳到该行；编辑自动存草稿并显示状态，底部显示行数/字符/字节统计。
 - **设置**：编辑器字号（11–20 pt，滑杆+步进+实时预览）、主题（跟随系统/浅色/深色）、语言（跟随系统/中文/English），切换立即生效并持久保存。
 - **界面**：完全液态玻璃（Liquid Glass），对标 Apple 自家 App 体验；中英文双语与黑白双主题默认跟随系统，也可在设置里手动切换；列表加载用骨架屏、失败可一键重试；默认空状态，不带假数据。
 
@@ -43,18 +45,20 @@
 - **Sign in**: tap "Sign in with GitHub", enter the one-time code on GitHub's official page and confirm (Device Flow). Your password is only entered on GitHub's page; credentials stay in the iPhone Keychain; sign out in Settings. Anyone can sign in with their own account.
 - **Repositories**: list, search, sort by last update; branch picker, file tree, file search; any repository can be opened and edited.
 - **Full editing**: create files/folders, delete, rename, copy; commit many files at once (Git Data API); per-file diff before committing; drafts stored locally for offline editing; conflict warning when the remote moved, never force-overwrites; deletions/renames confirmed separately before committing.
-- **Editor**: native editor with line numbers, find & replace, auto-indent and bracket matching — no web wrapper. Syntax highlighting for Swift, Kotlin, Java, C, C++, C#, Python, JavaScript, TypeScript, Go, Rust, PHP, Ruby, HTML, CSS, Vue, Dart, Shell, YAML, JSON, Markdown, SQL and more; unknown languages fall back to editable plain text.
-- **Previews**: rendered Markdown, HTML web preview, images, collapsible JSON tree; switch between Preview / Code / Edit.
+- **Editor**: native editor with line numbers, find & replace (regex / case-sensitive / whole-word, match counts, previous/next, replace one or all with a count), code folding (brace and indent blocks, tap the gutter chevron or fold/unfold all), a symbol bar above the keyboard ({} () [] and more, pairs auto-close), auto-indent and bracket matching — no web wrapper. Syntax highlighting for Swift, Kotlin, Java, C, C++, C#, Python, JavaScript, TypeScript, Go, Rust, PHP, Ruby, HTML, CSS, Vue, Dart, Shell, YAML, JSON, Markdown, SQL and more; unknown languages fall back to editable plain text.
+- **Previews**: rendered Markdown (tables, task lists, one-tap code-block copy, relative image paths resolved against the repository — private-repo images included — and tap-to-zoom images), HTML web preview, pinch/double-tap image zoom with panning, and a collapsible JSON tree (expand/collapse all, long-press to copy a subtree); switch between Preview / Code / Edit.
 - **Actions**: workflow list; manual dispatch with an auto-generated form from the workflow's inputs; run progress and per-step status with failures in red; log viewing, search and one-tap error-excerpt copy; re-run, re-run failed jobs, cancel.
 - **Downloads**: artifacts and Release assets save to a folder you choose (Files / iCloud Drive), with progress, pause/resume and history; Actions artifact zips are auto-extracted keeping only the IPA, ready to share to SideStore.
 - **Commits & file history**: branch commit history and per-commit change details; file history and Blame to see who changed each line in which commit.
-- **Issues / PRs**: Issue and Pull Request lists (open/closed filters), details and comments; PRs can be closed, merged and reviewed.
+- **Issues / PRs**: Issue and Pull Request lists (open/closed filters), details and comments; PRs can be merged and reviewed, review comments are shown as threads you can reply to, and check status (check runs + commit statuses) is summarized; issues/PRs can be locked/unlocked (pinning is website-only, explained honestly in the app).
 - **Stars, notifications & explore**: star/unstar repositories; notification inbox (unread filter, mark read, mark all read); search any GitHub repository globally and open it, or create a new repository.
 - **Branches & code search**: create/delete branches; in-repository code search across function names, strings and comments.
 - **Releases**: release list, details and creation, with assets downloadable to a chosen folder (same download flow as Actions artifacts).
-- **Workflow management**: enable/disable workflows; view, create, edit and delete Actions variables; view and delete Secrets (creating/updating a Secret must be done on the GitHub website — the app says so instead of pretending).
-- **Profile & Gists**: profile page (bio, contributions, repositories); Gist list, view, create, edit and delete.
+- **Workflow management**: enable/disable workflows; view, create, edit and delete Actions variables; view, create, update and delete Secrets (values are sealed-box encrypted on-device with the repository public key before upload; plaintext never leaves the device).
+- **Discussions & activity**: repository discussions with category filters, details, comments and replies, and creating discussions (with an honest notice when Discussions are not enabled); repository activity feed (pushes, PRs, issues, stars, forks, releases and more; GitHub only keeps the last 90 days).
+- **Profile & Gists**: profile page (bio, last-year contribution graph with streak stats, repositories); Gist list, view, create, edit and delete.
 - **Repository settings & insights**: repository settings, labels and milestones; repository insights (language breakdown, contributors, and more).
+- **Repository administration**: invite/remove collaborators and manage pending invitations, view branch protection rules, list webhooks and send test pings, and browse deployments with their statuses (most of these need repository admin access, with an honest notice when you don't have it).
 - **Editor extras**: multi-tab editing and recent files; symbol outline listing classes, structs, functions and other declarations — tap to jump to the line.
 - **Settings**: editor font size (11–20 pt, slider + stepper + live preview), theme (System/Light/Dark) and language (System/中文/English), applied immediately and persisted.
 - **UI**: full Liquid Glass, on par with Apple's own apps; Chinese/English and dark/light follow the system by default and can be switched manually in Settings; skeleton loading and one-tap retry on failure; empty states by default, no fake data.

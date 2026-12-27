@@ -150,6 +150,7 @@ struct RepoDetailView: View {
             Text("分支删掉后，上面独有的提交可能找不回来。")
         }
         .task {
+            RecentReposStore.shared.record(fullName: repo.fullName)
             await loadBranches()
             do {
                 isStarred = try await GitHubAPI.shared.isStarred(repo: repo)

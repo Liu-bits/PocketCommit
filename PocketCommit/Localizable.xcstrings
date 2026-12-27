@@ -1,6 +1,182 @@
 {
   "sourceLanguage": "zh-Hans",
   "strings": {
+    "%@ Fork 了仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ forked the repository"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Fork 了仓库"
+          }
+        }
+      }
+    },
+    "%@ Fork 了仓库到 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ forked the repository to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Fork 了仓库到 %@"
+          }
+        }
+      }
+    },
+    "%@ 关闭了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ closed issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 关闭了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 关闭了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ closed PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 关闭了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 创建了 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ created %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 创建了 %@"
+          }
+        }
+      }
+    },
+    "%@ 创建了仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ created the repository"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 创建了仓库"
+          }
+        }
+      }
+    },
+    "%@ 创建了分支 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ created branch %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 创建了分支 %@"
+          }
+        }
+      }
+    },
+    "%@ 创建了标签 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ created tag %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 创建了标签 %@"
+          }
+        }
+      }
+    },
+    "%@ 删除了 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 删除了 %@"
+          }
+        }
+      }
+    },
+    "%@ 删除了分支 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted branch %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 删除了分支 %@"
+          }
+        }
+      }
+    },
+    "%@ 删除了标签 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted tag %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 删除了标签 %@"
+          }
+        }
+      }
+    },
     "%@ 加入 GitHub": {
       "localizations": {
         "en": {
@@ -17,6 +193,502 @@
         }
       }
     },
+    "%@ 发布了 Release": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ published a release"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发布了 Release"
+          }
+        }
+      }
+    },
+    "%@ 发布了 Release %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ published release %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发布了 Release %@"
+          }
+        }
+      }
+    },
+    "%@ 发表了评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ commented"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 发表了评论"
+          }
+        }
+      }
+    },
+    "%@ 变更了协作者": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ changed collaborators"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 变更了协作者"
+          }
+        }
+      }
+    },
+    "%@ 合并了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ merged PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 合并了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 向 %@ 推送了 %lld 个提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ pushed %3$lld commits to %2$@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 向 %@ 推送了 %lld 个提交"
+          }
+        }
+      }
+    },
+    "%@ 在 PR #%lld 留了行内评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left a review comment on PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 在 PR #%lld 留了行内评论"
+          }
+        }
+      }
+    },
+    "%@ 审查了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reviewed PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 审查了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 对 PR #%lld 请求修改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ requested changes on PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 对 PR #%lld 请求修改"
+          }
+        }
+      }
+    },
+    "%@ 已是协作者，权限已更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is already a collaborator; permission updated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 已是协作者，权限已更新"
+          }
+        }
+      }
+    },
+    "%@ 打开了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ opened issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 打开了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 打开了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ opened PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 打开了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 批准了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ approved PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 批准了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 把仓库设为公开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ made the repository public"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 把仓库设为公开"
+          }
+        }
+      }
+    },
+    "%@ 指派了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ assigned issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 指派了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 推送了提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ pushed commits"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 推送了提交"
+          }
+        }
+      }
+    },
+    "%@ 星标了仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ starred the repository"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 星标了仓库"
+          }
+        }
+      }
+    },
+    "%@ 更新了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 更新了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了 PR #%lld"
+          }
+        }
+      }
+    },
+    "%@ 更新了 Wiki": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated the wiki"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了 Wiki"
+          }
+        }
+      }
+    },
+    "%@ 更新了 Wiki 页 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated wiki page %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了 Wiki 页 %@"
+          }
+        }
+      }
+    },
+    "%@ 更新了讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated a discussion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了讨论"
+          }
+        }
+      }
+    },
+    "%@ 更新了讨论 #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ updated discussion #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 更新了讨论 #%lld"
+          }
+        }
+      }
+    },
+    "%@ 添加了协作者 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ added collaborator %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 添加了协作者 %@"
+          }
+        }
+      }
+    },
+    "%@ 移除了协作者 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ removed collaborator %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 移除了协作者 %@"
+          }
+        }
+      }
+    },
+    "%@ 给 Issue #%lld 加了标签": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ labeled issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 给 Issue #%lld 加了标签"
+          }
+        }
+      }
+    },
+    "%@ 触发了 %@ 事件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ triggered a %@ event"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 触发了 %@ 事件"
+          }
+        }
+      }
+    },
+    "%@ 评论了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ commented on issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 评论了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 评论了提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ commented on a commit"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 评论了提交"
+          }
+        }
+      }
+    },
+    "%@ 重新打开了 Issue #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reopened issue #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重新打开了 Issue #%lld"
+          }
+        }
+      }
+    },
+    "%@ 重新打开了 PR #%lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reopened PR #%lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重新打开了 PR #%lld"
+          }
+        }
+      }
+    },
     "%@（已关闭）": {
       "localizations": {
         "en": {
@@ -29,6 +701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@（已关闭）"
+          }
+        }
+      }
+    },
+    "%@：%lld 次贡献": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@: %lld contributions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@：%lld 次贡献"
           }
         }
       }
@@ -81,6 +769,22 @@
         }
       }
     },
+    "%lld 个节点已展开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld nodes expanded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个节点已展开"
+          }
+        }
+      }
+    },
     "%lld 个草稿改动，查看并提交": {
       "localizations": {
         "en": {
@@ -97,6 +801,54 @@
         }
       }
     },
+    "%lld 处匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld matches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 处匹配"
+          }
+        }
+      }
+    },
+    "%lld 失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 失败"
+          }
+        }
+      }
+    },
+    "%lld 字符": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld chars"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 字符"
+          }
+        }
+      }
+    },
     "%lld 次贡献": {
       "localizations": {
         "en": {
@@ -109,6 +861,86 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 次贡献"
+          }
+        }
+      }
+    },
+    "%lld 行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 行"
+          }
+        }
+      }
+    },
+    "%lld 跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld skipped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 跳过"
+          }
+        }
+      }
+    },
+    "%lld 运行中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld running"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 运行中"
+          }
+        }
+      }
+    },
+    "%lld 通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld passed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 通过"
+          }
+        }
+      }
+    },
+    "%lld/%lld 处": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld/%lld 处"
           }
         }
       }
@@ -241,6 +1073,22 @@
         }
       }
     },
+    "CI 动态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CI activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CI 动态"
+          }
+        }
+      }
+    },
     "English": {
       "localizations": {
         "en": {
@@ -349,6 +1197,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub 删仓接口要求授权里有 delete_repo 权限。本 App 登录时申请的是 repo 和 workflow，没有 delete_repo，被拒绝时这里会显示 GitHub 的原因；那种情况请到 GitHub 网页仓库设置里删。"
+          }
+        }
+      }
+    },
+    "GitHub 只保留最近 90 天、最多 300 条动态。点一条可在浏览器打开对应页面。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub only keeps the last 90 days of activity, up to 300 events. Tap an item to open it in the browser."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 只保留最近 90 天、最多 300 条动态。点一条可在浏览器打开对应页面。"
+          }
+        }
+      }
+    },
+    "GitHub 只保留最近 90 天的仓库动态，这个仓库最近没有活动记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub only keeps the last 90 days of repository activity, and this repository has none recently."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 只保留最近 90 天的仓库动态，这个仓库最近没有活动记录。"
+          }
+        }
+      }
+    },
+    "GitHub 用户名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub username"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 用户名"
           }
         }
       }
@@ -529,6 +1425,38 @@
         }
       }
     },
+    "Webhook 会在仓库有事件时通知你的服务器。新建请到 GitHub 网页的仓库设置里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhooks notify your server when repository events happen. Create them in the repository settings on GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhook 会在仓库有事件时通知你的服务器。新建请到 GitHub 网页的仓库设置里。"
+          }
+        }
+      }
+    },
+    "Webhook 需要仓库管理员权限才能查看。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhooks require repository admin access to view."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Webhook 需要仓库管理员权限才能查看。"
+          }
+        }
+      }
+    },
     "commit %@ 已推送到 %@": {
       "localizations": {
         "en": {
@@ -561,6 +1489,22 @@
         }
       }
     },
+    "⋯ %lld 行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⋯ %lld lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "⋯ %lld 行"
+          }
+        }
+      }
+    },
     "⋯ 省略 %lld 行 ⋯": {
       "localizations": {
         "en": {
@@ -577,6 +1521,22 @@
         }
       }
     },
+    "上一个匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous match"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "上一个匹配"
+          }
+        }
+      }
+    },
     "上一级": {
       "localizations": {
         "en": {
@@ -589,6 +1549,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "上一级"
+          }
+        }
+      }
+    },
+    "下一个匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next match"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下一个匹配"
           }
         }
       }
@@ -701,6 +1677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载记录"
+          }
+        }
+      }
+    },
+    "不填原因": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No reason"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不填原因"
           }
         }
       }
@@ -849,6 +1841,38 @@
         }
       }
     },
+    "中立": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neutral"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "中立"
+          }
+        }
+      }
+    },
+    "临时密钥生成失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to generate a temporary key"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "临时密钥生成失败"
+          }
+        }
+      }
+    },
     "主页": {
       "localizations": {
         "en": {
@@ -945,6 +1969,22 @@
         }
       }
     },
+    "事件：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Events: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "事件：%@"
+          }
+        }
+      }
+    },
     "二进制文件": {
       "localizations": {
         "en": {
@@ -1037,6 +2077,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仓库"
+          }
+        }
+      }
+    },
+    "仓库公钥无法识别，无法加密密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't read the repository public key, so the secret can't be encrypted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库公钥无法识别，无法加密密钥"
           }
         }
       }
@@ -1153,6 +2209,38 @@
         }
       }
     },
+    "代码所有者必须审查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code owners must review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码所有者必须审查"
+          }
+        }
+      }
+    },
+    "代码折叠": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code folding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码折叠"
+          }
+        }
+      }
+    },
     "代码搜索": {
       "localizations": {
         "en": {
@@ -1165,6 +2253,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码搜索"
+          }
+        }
+      }
+    },
+    "任何有推送权限的人都可以直接推送、强推或删除这个分支。要加保护请到 GitHub 网页的仓库设置里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anyone with push access can push, force-push or delete this branch. Add protection in the repository settings on GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任何有推送权限的人都可以直接推送、强推或删除这个分支。要加保护请到 GitHub 网页的仓库设置里。"
           }
         }
       }
@@ -1313,6 +2417,22 @@
         }
       }
     },
+    "保存时先取仓库公钥，在本机 sealed box 加密后上传，明文不出设备。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On save, the value is sealed-box encrypted on this device with the repository public key before upload. Plaintext never leaves the device."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存时先取仓库公钥，在本机 sealed box 加密后上传，明文不出设备。"
+          }
+        }
+      }
+    },
     "保存路径": {
       "localizations": {
         "en": {
@@ -1325,6 +2445,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存路径"
+          }
+        }
+      }
+    },
+    "保护规则存在，但没有启用任何一项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A protection rule exists, but nothing is enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保护规则存在，但没有启用任何一项"
           }
         }
       }
@@ -1361,6 +2497,38 @@
         }
       }
     },
+    "偏离主题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off-topic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏离主题"
+          }
+        }
+      }
+    },
+    "允许 Fork 同步上游": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forks may sync with upstream"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许 Fork 同步上游"
+          }
+        }
+      }
+    },
     "先说清楚": {
       "localizations": {
         "en": {
@@ -1389,6 +2557,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "克隆量"
+          }
+        }
+      }
+    },
+    "全词匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole word"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全词匹配"
           }
         }
       }
@@ -1425,6 +2609,38 @@
         }
       }
     },
+    "全部仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All repositories"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部仓库"
+          }
+        }
+      }
+    },
+    "全部展开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand all"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部展开"
+          }
+        }
+      }
+    },
     "全部已读": {
       "localizations": {
         "en": {
@@ -1441,6 +2657,38 @@
         }
       }
     },
+    "全部折叠": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fold all"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部折叠"
+          }
+        }
+      }
+    },
+    "全部收起": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collapse all"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部收起"
+          }
+        }
+      }
+    },
     "全部替换": {
       "localizations": {
         "en": {
@@ -1453,6 +2701,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部替换"
+          }
+        }
+      }
+    },
+    "全部检查通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All checks passed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部检查通过"
           }
         }
       }
@@ -1569,6 +2833,22 @@
         }
       }
     },
+    "关": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关"
+          }
+        }
+      }
+    },
     "关于": {
       "localizations": {
         "en": {
@@ -1649,6 +2929,22 @@
         }
       }
     },
+    "关闭查找": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close find"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关闭查找"
+          }
+        }
+      }
+    },
     "关闭标签": {
       "localizations": {
         "en": {
@@ -1713,6 +3009,38 @@
         }
       }
     },
+    "写下想讨论的内容，支持 Markdown…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write what you want to discuss. Markdown supported…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写下想讨论的内容，支持 Markdown…"
+          }
+        }
+      }
+    },
+    "写回复…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write a reply…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写回复…"
+          }
+        }
+      }
+    },
     "写审查意见（可不填）": {
       "localizations": {
         "en": {
@@ -1741,6 +3069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "写审查意见（必填）"
+          }
+        }
+      }
+    },
+    "出错": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Error"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "出错"
           }
         }
       }
@@ -1889,6 +3233,38 @@
         }
       }
     },
+    "分支保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch protection"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支保护"
+          }
+        }
+      }
+    },
+    "分支保护规则需要仓库管理员权限才能查看。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch protection rules require repository admin access to view."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支保护规则需要仓库管理员权限才能查看。"
+          }
+        }
+      }
+    },
     "分支删掉后，上面独有的提交可能找不回来。": {
       "localizations": {
         "en": {
@@ -1917,6 +3293,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "分支名不合法：不能含空格和 ~ ^ : ? * [ \\，不能以 / 或 . 开头结尾"
+          }
+        }
+      }
+    },
+    "分支已锁定（只读）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch is locked (read-only)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支已锁定（只读）"
+          }
+        }
+      }
+    },
+    "分支必须与目标分支同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch must be up to date before merging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支必须与目标分支同步"
+          }
+        }
+      }
+    },
+    "分类": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分类"
           }
         }
       }
@@ -2385,6 +3809,22 @@
         }
       }
     },
+    "刷新检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "刷新检查"
+          }
+        }
+      }
+    },
     "加一个文件": {
       "localizations": {
         "en": {
@@ -2449,6 +3889,54 @@
         }
       }
     },
+    "加载更多评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load more comments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载更多评论"
+          }
+        }
+      }
+    },
+    "加载更多（共 %lld 条）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Load more (%lld total)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加载更多（共 %lld 条）"
+          }
+        }
+      }
+    },
+    "动态加载失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "动态加载失败"
+          }
+        }
+      }
+    },
     "包含全部分支": {
       "localizations": {
         "en": {
@@ -2461,6 +3949,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "包含全部分支"
+          }
+        }
+      }
+    },
+    "区分大小写": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Case sensitive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "区分大小写"
           }
         }
       }
@@ -2497,6 +4001,22 @@
         }
       }
     },
+    "协作者、分支保护和 Webhook 需要仓库管理员权限；没有权限时 GitHub 会拒绝，App 会显示原因。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collaborators, branch protection and webhooks need repository admin access. Without it GitHub will refuse and the app will show why."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "协作者、分支保护和 Webhook 需要仓库管理员权限；没有权限时 GitHub 会拒绝，App 会显示原因。"
+          }
+        }
+      }
+    },
     "协议": {
       "localizations": {
         "en": {
@@ -2509,6 +4029,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "协议"
+          }
+        }
+      }
+    },
+    "单日最多": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best day"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单日最多"
           }
         }
       }
@@ -2641,6 +4177,38 @@
         }
       }
     },
+    "双击或捏合放大": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Double-tap or pinch to zoom"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "双击或捏合放大"
+          }
+        }
+      }
+    },
+    "发布": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发布"
+          }
+        }
+      }
+    },
     "发布说明": {
       "localizations": {
         "en": {
@@ -2669,6 +4237,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "发现"
+          }
+        }
+      }
+    },
+    "发起人": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Started by"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发起人"
+          }
+        }
+      }
+    },
+    "发送中…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送中…"
+          }
+        }
+      }
+    },
+    "发送回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send reply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送回复"
+          }
+        }
+      }
+    },
+    "发送测试 ping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send test ping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送测试 ping"
+          }
+        }
+      }
+    },
+    "发送测试 ping 会向回调地址发一个 ping 事件，结果可在 GitHub 网页的 Recent Deliveries 里看。新建和修改 Webhook 请到网页。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending a test ping delivers a ping event to the callback URL; see Recent Deliveries on GitHub for the result. Create and edit webhooks on the website."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送测试 ping 会向回调地址发一个 ping 事件，结果可在 GitHub 网页的 Recent Deliveries 里看。新建和修改 Webhook 请到网页。"
+          }
+        }
+      }
+    },
+    "发送邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send invitation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送邀请"
           }
         }
       }
@@ -2881,6 +4545,22 @@
         }
       }
     },
+    "只有这些人可以推送": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only these actors can push"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有这些人可以推送"
+          }
+        }
+      }
+    },
     "只看命中行": {
       "localizations": {
         "en": {
@@ -3025,6 +4705,54 @@
         }
       }
     },
+    "合并前审查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reviews before merging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并前审查"
+          }
+        }
+      }
+    },
+    "合并前必须通过审查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull request reviews required before merging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并前必须通过审查"
+          }
+        }
+      }
+    },
+    "合并前状态检查必须通过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status checks must pass before merging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并前状态检查必须通过"
+          }
+        }
+      }
+    },
     "合并成功": {
       "localizations": {
         "en": {
@@ -3089,6 +4817,38 @@
         }
       }
     },
+    "否": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "否"
+          }
+        }
+      }
+    },
+    "启动失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Startup failure"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "启动失败"
+          }
+        }
+      }
+    },
     "启用": {
       "localizations": {
         "en": {
@@ -3137,6 +4897,86 @@
         }
       }
     },
+    "回复": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复"
+          }
+        }
+      }
+    },
+    "回复 @%@ 的评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replying to @%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复 @%@ 的评论"
+          }
+        }
+      }
+    },
+    "回复已发表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply posted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复已发表"
+          }
+        }
+      }
+    },
+    "回复这条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复这条"
+          }
+        }
+      }
+    },
+    "回复这条行内评论…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reply to this review comment…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回复这条行内评论…"
+          }
+        }
+      }
+    },
     "因不活跃禁用": {
       "localizations": {
         "en": {
@@ -3153,6 +4993,22 @@
         }
       }
     },
+    "图片": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片"
+          }
+        }
+      }
+    },
     "图片加载失败": {
       "localizations": {
         "en": {
@@ -3165,6 +5021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片加载失败"
+          }
+        }
+      }
+    },
+    "图片加载失败：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image failed to load: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片加载失败：%@"
           }
         }
       }
@@ -3217,34 +5089,18 @@
         }
       }
     },
-    "在 GitHub 网页新建后，下拉刷新就能在这里看到名字。": {
+    "在 GitHub 网页管理密钥": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "After creating one on the GitHub website, pull to refresh to see its name here."
+            "value": "Manage secrets on GitHub"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 GitHub 网页新建后，下拉刷新就能在这里看到名字。"
-          }
-        }
-      }
-    },
-    "在 GitHub 网页新建密钥": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Create a secret on GitHub"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在 GitHub 网页新建密钥"
+            "value": "在 GitHub 网页管理密钥"
           }
         }
       }
@@ -3277,6 +5133,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在文件里编辑并存草稿后，未提交的改动会集中出现在这里。"
+          }
+        }
+      }
+    },
+    "垃圾信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spam"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "垃圾信息"
           }
         }
       }
@@ -3341,6 +5213,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制 HTTPS 克隆地址"
+          }
+        }
+      }
+    },
+    "复制 JSON": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy JSON"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制 JSON"
           }
         }
       }
@@ -3521,6 +5409,22 @@
         }
       }
     },
+    "安全警报": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Security alert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安全警报"
+          }
+        }
+      }
+    },
     "完成": {
       "localizations": {
         "en": {
@@ -3585,6 +5489,22 @@
         }
       }
     },
+    "审查请求": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review requests"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "审查请求"
+          }
+        }
+      }
+    },
     "密码只在 GitHub 官方页输入，App 看不到。\n授权范围：仓库读写 + Actions 触发，授权页可见。\n凭据只存这台 iPhone 的钥匙串。": {
       "localizations": {
         "en": {
@@ -3597,6 +5517,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "密码只在 GitHub 官方页输入，App 看不到。\n授权范围：仓库读写 + Actions 触发，授权页可见。\n凭据只存这台 iPhone 的钥匙串。"
+          }
+        }
+      }
+    },
+    "密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥"
+          }
+        }
+      }
+    },
+    "密钥值在本机加密后上传": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secret values are encrypted on-device before upload"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥值在本机加密后上传"
+          }
+        }
+      }
+    },
+    "密钥协商失败，无法加密密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Key agreement failed, so the secret can't be encrypted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥协商失败，无法加密密钥"
           }
         }
       }
@@ -3697,6 +5665,22 @@
         }
       }
     },
+    "尚未投递": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never delivered"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未投递"
+          }
+        }
+      }
+    },
     "工作流": {
       "localizations": {
         "en": {
@@ -3757,6 +5741,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已保存"
+          }
+        }
+      }
+    },
+    "已保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Protected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保护"
+          }
+        }
+      }
+    },
+    "已停用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已停用"
           }
         }
       }
@@ -4033,6 +6049,54 @@
         }
       }
     },
+    "已向 %@ 发送测试 ping": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Test ping sent to %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向 %@ 发送测试 ping"
+          }
+        }
+      }
+    },
+    "已向 %@ 发送邀请，对方接受后成为协作者": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation sent to %@. They become a collaborator once they accept"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已向 %@ 发送邀请，对方接受后成为协作者"
+          }
+        }
+      }
+    },
+    "已启用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用"
+          }
+        }
+      }
+    },
     "已启用工作流 %@": {
       "localizations": {
         "en": {
@@ -4045,6 +6109,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已启用工作流 %@"
+          }
+        }
+      }
+    },
+    "已启用的保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enabled protections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已启用的保护"
           }
         }
       }
@@ -4093,6 +6173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制 SSH 克隆地址"
+          }
+        }
+      }
+    },
+    "已失效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inactive"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已失效"
           }
         }
       }
@@ -4209,6 +6305,38 @@
         }
       }
     },
+    "已撤销邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation cancelled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已撤销邀请"
+          }
+        }
+      }
+    },
+    "已新建密钥 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created secret %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已新建密钥 %@"
+          }
+        }
+      }
+    },
     "已星标 %@": {
       "localizations": {
         "en": {
@@ -4253,6 +6381,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "已更新变量 %@"
+          }
+        }
+      }
+    },
+    "已更新密钥 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updated secret %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已更新密钥 %@"
+          }
+        }
+      }
+    },
+    "已替换 %lld 处": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaced %lld occurrences"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已替换 %lld 处"
+          }
+        }
+      }
+    },
+    "已替换 1 处": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaced 1 occurrence"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已替换 1 处"
+          }
+        }
+      }
+    },
+    "已有答案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answered"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已有答案"
           }
         }
       }
@@ -4321,6 +6513,22 @@
         }
       }
     },
+    "已移除协作者 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed collaborator %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除协作者 %@"
+          }
+        }
+      }
+    },
     "已编辑": {
       "localizations": {
         "en": {
@@ -4333,6 +6541,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "已编辑"
+          }
+        }
+      }
+    },
+    "已自动保存 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auto-saved %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已自动保存 %@"
+          }
+        }
+      }
+    },
+    "已解决": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已解决"
           }
         }
       }
@@ -4369,6 +6609,22 @@
         }
       }
     },
+    "已跳过": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已跳过"
+          }
+        }
+      }
+    },
     "已过期": {
       "localizations": {
         "en": {
@@ -4385,6 +6641,38 @@
         }
       }
     },
+    "已锁定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定"
+          }
+        }
+      }
+    },
+    "已锁定（%@）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已锁定（%@）"
+          }
+        }
+      }
+    },
     "已验证": {
       "localizations": {
         "en": {
@@ -4397,6 +6685,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已验证"
+          }
+        }
+      }
+    },
+    "开": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开"
           }
         }
       }
@@ -4497,6 +6801,22 @@
         }
       }
     },
+    "引用": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ref"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引用"
+          }
+        }
+      }
+    },
     "归档": {
       "localizations": {
         "en": {
@@ -4577,6 +6897,38 @@
         }
       }
     },
+    "当前连续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current streak"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前连续"
+          }
+        }
+      }
+    },
+    "待接受的邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending invitations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待接受的邀请"
+          }
+        }
+      }
+    },
     "待提交": {
       "localizations": {
         "en": {
@@ -4609,6 +6961,22 @@
         }
       }
     },
+    "必须通过的状态检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required status checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "必须通过的状态检查"
+          }
+        }
+      }
+    },
     "忽略仓库": {
       "localizations": {
         "en": {
@@ -4637,6 +7005,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "成功"
+          }
+        }
+      }
+    },
+    "我创建的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Created by me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我创建的"
+          }
+        }
+      }
+    },
+    "我参与的讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussion I joined"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我参与的讨论"
           }
         }
       }
@@ -4689,6 +7089,22 @@
         }
       }
     },
+    "我订阅的仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository I watch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我订阅的仓库"
+          }
+        }
+      }
+    },
     "截止 %@": {
       "localizations": {
         "en": {
@@ -4705,6 +7121,22 @@
         }
       }
     },
+    "所有者": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Owner"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所有者"
+          }
+        }
+      }
+    },
     "手动触发": {
       "localizations": {
         "en": {
@@ -4717,6 +7149,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "手动触发"
+          }
+        }
+      }
+    },
+    "手动订阅": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manually subscribed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "手动订阅"
           }
         }
       }
@@ -4781,6 +7229,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开文件"
+          }
+        }
+      }
+    },
+    "打开环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open environment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开环境"
           }
         }
       }
@@ -4881,6 +7345,22 @@
         }
       }
     },
+    "指派": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指派"
+          }
+        }
+      }
+    },
     "指派人": {
       "localizations": {
         "en": {
@@ -4893,6 +7373,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "指派人"
+          }
+        }
+      }
+    },
+    "指派给我": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assigned to me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "指派给我"
           }
         }
       }
@@ -4957,6 +7453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "换个关键词试试，也可以用 owner/repo 精确找。"
+          }
+        }
+      }
+    },
+    "换个分类看看，或者切到「全部」范围。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another category, or switch to the All range."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换个分类看看，或者切到「全部」范围。"
           }
         }
       }
@@ -5133,6 +7645,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "提交成功"
+          }
+        }
+      }
+    },
+    "提及": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提及"
+          }
+        }
+      }
+    },
+    "提及我": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentioned me"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提及我"
+          }
+        }
+      }
+    },
+    "提及我的团队": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentioned my team"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提及我的团队"
           }
         }
       }
@@ -5325,6 +7885,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜这个仓库的代码"
+          }
+        }
+      }
+    },
+    "撤销后 %@ 就不能再用这条邀请加入仓库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will no longer be able to join with this invitation."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销后 %@ 就不能再用这条邀请加入仓库。"
+          }
+        }
+      }
+    },
+    "撤销这条邀请？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel this invitation?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销这条邀请？"
+          }
+        }
+      }
+    },
+    "撤销邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel invitation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销邀请"
           }
         }
       }
@@ -5873,34 +8481,34 @@
         }
       }
     },
-    "新建密钥请去 GitHub 网页": {
+    "新建密钥": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Create secrets on the GitHub website"
+            "value": "New secret"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建密钥请去 GitHub 网页"
+            "value": "新建密钥"
           }
         }
       }
     },
-    "新建或更新密钥要先用仓库公钥做 sealed box 加密再上传，当前版本还没接这个加密，所以这里只能看名单和删除，不假装能新建。密钥的值任何时候都读不回来，只显示名字和更新时间。": {
+    "新建或更新时，值会先用仓库公钥做 sealed box 加密再上传，明文不出这台设备。密钥的值任何时候都读不回来，这里只显示名字和更新时间。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Creating or updating a secret requires sealed box encryption with the repository public key before upload. This version does not include that encryption yet, so here you can only view names and delete. Secret values can never be read back; only names and update times are shown."
+            "value": "When you create or update a secret, the value is sealed-box encrypted with the repository public key before upload; plaintext never leaves this device. Secret values can never be read back — only names and update times are shown here."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "新建或更新密钥要先用仓库公钥做 sealed box 加密再上传，当前版本还没接这个加密，所以这里只能看名单和删除，不假装能新建。密钥的值任何时候都读不回来，只显示名字和更新时间。"
+            "value": "新建或更新时，值会先用仓库公钥做 sealed box 加密再上传，明文不出这台设备。密钥的值任何时候都读不回来，这里只显示名字和更新时间。"
           }
         }
       }
@@ -5969,6 +8577,22 @@
         }
       }
     },
+    "新建讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New discussion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新建讨论"
+          }
+        }
+      }
+    },
     "新建里程碑": {
       "localizations": {
         "en": {
@@ -6001,6 +8625,22 @@
         }
       }
     },
+    "新推送后批准失效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approvals dismissed on new pushes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新推送后批准失效"
+          }
+        }
+      }
+    },
     "新路径": {
       "localizations": {
         "en": {
@@ -6013,6 +8653,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新路径"
+          }
+        }
+      }
+    },
+    "无匹配": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无匹配"
           }
         }
       }
@@ -6065,6 +8721,38 @@
         }
       }
     },
+    "旧值读不回来，更新就是用新值覆盖，引用它的工作流下次运行会用到新值。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The old value can never be read back. Updating overwrites it, and workflows referencing it will use the new value on their next run."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧值读不回来，更新就是用新值覆盖，引用它的工作流下次运行会用到新值。"
+          }
+        }
+      }
+    },
+    "时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "时间"
+          }
+        }
+      }
+    },
     "星标": {
       "localizations": {
         "en": {
@@ -6081,6 +8769,38 @@
         }
       }
     },
+    "是": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "是"
+          }
+        }
+      }
+    },
+    "显示值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示值"
+          }
+        }
+      }
+    },
     "暂停": {
       "localizations": {
         "en": {
@@ -6093,6 +8813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "暂停"
+          }
+        }
+      }
+    },
+    "暂无动态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No activity yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无动态"
           }
         }
       }
@@ -6129,6 +8865,54 @@
         }
       }
     },
+    "更新值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新值"
+          }
+        }
+      }
+    },
+    "更新密钥": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update secret"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新密钥"
+          }
+        }
+      }
+    },
+    "替换": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换"
+          }
+        }
+      }
+    },
     "替换为": {
       "localizations": {
         "en": {
@@ -6141,6 +8925,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "替换为"
+          }
+        }
+      }
+    },
+    "最后一次推送需他人批准": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last push needs approval from someone else"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最后一次推送需他人批准"
+          }
+        }
+      }
+    },
+    "最近投递失败（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last delivery failed (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近投递失败（%lld）"
+          }
+        }
+      }
+    },
+    "最近投递成功（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last delivery succeeded (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近投递成功（%lld）"
           }
         }
       }
@@ -6161,6 +8993,22 @@
         }
       }
     },
+    "最近访问": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently visited"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最近访问"
+          }
+        }
+      }
+    },
     "最近运行": {
       "localizations": {
         "en": {
@@ -6173,6 +9021,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "最近运行"
+          }
+        }
+      }
+    },
+    "最长连续": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Longest streak"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最长连续"
           }
         }
       }
@@ -6193,6 +9057,86 @@
         }
       }
     },
+    "有未提交草稿": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncommitted draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有未提交草稿"
+          }
+        }
+      }
+    },
+    "有检查失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some checks failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有检查失败"
+          }
+        }
+      }
+    },
+    "未保存更改…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unsaved changes…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存更改…"
+          }
+        }
+      }
+    },
+    "未保护": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unprotected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保护"
+          }
+        }
+      }
+    },
+    "未命名环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unnamed environment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未命名环境"
+          }
+        }
+      }
+    },
     "未知作者": {
       "localizations": {
         "en": {
@@ -6205,6 +9149,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "未知作者"
+          }
+        }
+      }
+    },
+    "未知文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知文件"
+          }
+        }
+      }
+    },
+    "未知用户": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown user"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知用户"
           }
         }
       }
@@ -6225,6 +9201,22 @@
         }
       }
     },
+    "未设置地址": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No URL set"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未设置地址"
+          }
+        }
+      }
+    },
     "未读": {
       "localizations": {
         "en": {
@@ -6237,6 +9229,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "未读"
+          }
+        }
+      }
+    },
+    "权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "权限"
+          }
+        }
+      }
+    },
+    "权限档位只对组织仓库生效；个人仓库邀请对方接受后默认可推送。邀请需要仓库管理员权限。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission levels only apply to organization repositories; for personal repositories, invitees get push access once they accept. Inviting requires repository admin access."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "权限档位只对组织仓库生效；个人仓库邀请对方接受后默认可推送。邀请需要仓库管理员权限。"
           }
         }
       }
@@ -6321,6 +9345,22 @@
         }
       }
     },
+    "查看回调地址、事件与最近投递结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View callback URLs, events and latest deliveries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看回调地址、事件与最近投递结果"
+          }
+        }
+      }
+    },
     "查看日志": {
       "localizations": {
         "en": {
@@ -6333,6 +9373,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看日志"
+          }
+        }
+      }
+    },
+    "查看每个分支的保护规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View protection rules for each branch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看每个分支的保护规则"
+          }
+        }
+      }
+    },
+    "查看部署记录与每次部署的状态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View deployment history and statuses"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看部署记录与每次部署的状态"
           }
         }
       }
@@ -6449,6 +9521,38 @@
         }
       }
     },
+    "检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查"
+          }
+        }
+      }
+    },
+    "检查运行中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checks running"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查运行中"
+          }
+        }
+      }
+    },
     "概览": {
       "localizations": {
         "en": {
@@ -6529,6 +9633,38 @@
         }
       }
     },
+    "正则表达式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regular expression"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正则表达式"
+          }
+        }
+      }
+    },
+    "正则表达式无效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid regular expression"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正则表达式无效"
+          }
+        }
+      }
+    },
     "正在 Watch": {
       "localizations": {
         "en": {
@@ -6589,6 +9725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在关注"
+          }
+        }
+      }
+    },
+    "正在刷新检查…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refreshing checks…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在刷新检查…"
           }
         }
       }
@@ -6705,6 +9857,22 @@
         }
       }
     },
+    "正在加载分类…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading categories…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载分类…"
+          }
+        }
+      }
+    },
     "正在加载协作者…": {
       "localizations": {
         "en": {
@@ -6733,6 +9901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在加载变量…"
+          }
+        }
+      }
+    },
+    "正在加载图片…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading image…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载图片…"
           }
         }
       }
@@ -6849,6 +10033,22 @@
         }
       }
     },
+    "正在加载检查…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading checks…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载检查…"
+          }
+        }
+      }
+    },
     "正在加载步骤…": {
       "localizations": {
         "en": {
@@ -6881,6 +10081,38 @@
         }
       }
     },
+    "正在加载状态…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading statuses…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载状态…"
+          }
+        }
+      }
+    },
+    "正在加载行内评论…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading review comments…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载行内评论…"
+          }
+        }
+      }
+    },
     "正在加载评论…": {
       "localizations": {
         "en": {
@@ -6893,6 +10125,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在加载评论…"
+          }
+        }
+      }
+    },
+    "正在加载贡献图…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading contribution graph…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载贡献图…"
           }
         }
       }
@@ -6925,6 +10173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在加载通知…"
+          }
+        }
+      }
+    },
+    "正在发送…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在发送…"
           }
         }
       }
@@ -7025,6 +10289,22 @@
         }
       }
     },
+    "正在解锁…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlocking…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解锁…"
+          }
+        }
+      }
+    },
     "正在读取原文件…": {
       "localizations": {
         "en": {
@@ -7053,6 +10333,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在读取参数定义…"
+          }
+        }
+      }
+    },
+    "正在锁定…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locking…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在锁定…"
           }
         }
       }
@@ -7233,6 +10529,22 @@
         }
       }
     },
+    "没有分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No branches"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有分支"
+          }
+        }
+      }
+    },
     "没有历史记录": {
       "localizations": {
         "en": {
@@ -7281,6 +10593,38 @@
         }
       }
     },
+    "没有可用分类，仓库可能还没开启讨论区或没建分类。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No categories available. Discussions may not be enabled for this repository, or no category has been created yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可用分类，仓库可能还没开启讨论区或没建分类。"
+          }
+        }
+      }
+    },
+    "没有待接受的邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No pending invitations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有待接受的邀请"
+          }
+        }
+      }
+    },
     "没有打开的文件": {
       "localizations": {
         "en": {
@@ -7293,6 +10637,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有打开的文件"
+          }
+        }
+      }
+    },
+    "没有指定具体的检查项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No specific checks required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有指定具体的检查项"
           }
         }
       }
@@ -7329,6 +10689,38 @@
         }
       }
     },
+    "没有查看 Webhook 的权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to webhooks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有查看 Webhook 的权限"
+          }
+        }
+      }
+    },
+    "没有查看保护规则的权限": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No access to protection rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有查看保护规则的权限"
+          }
+        }
+      }
+    },
     "没有查看流量的权限": {
       "localizations": {
         "en": {
@@ -7341,6 +10733,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有查看流量的权限"
+          }
+        }
+      }
+    },
+    "没有检查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有检查"
           }
         }
       }
@@ -7421,6 +10829,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "洞察"
+          }
+        }
+      }
+    },
+    "活动动态": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activity"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活动动态"
+          }
+        }
+      }
+    },
+    "活跃天数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active days"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "活跃天数"
           }
         }
       }
@@ -7601,6 +11041,70 @@
         }
       }
     },
+    "点一个格子看那天的贡献数。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a square to see that day’s contributions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点一个格子看那天的贡献数。"
+          }
+        }
+      }
+    },
+    "点上方「新建密钥」添加，工作流里用 secrets.名字 引用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap “New secret” above to add one, then reference it in workflows as secrets.NAME."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点上方「新建密钥」添加，工作流里用 secrets.名字 引用。"
+          }
+        }
+      }
+    },
+    "点分支看保护规则详情。规则只能查看，修改请到 GitHub 网页的仓库设置里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap a branch to see its protection rules. Rules are view-only here; change them in the repository settings on GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点分支看保护规则详情。规则只能查看，修改请到 GitHub 网页的仓库设置里。"
+          }
+        }
+      }
+    },
+    "点右上角 + 发起第一条讨论。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap + in the top right to start the first discussion."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点右上角 + 发起第一条讨论。"
+          }
+        }
+      }
+    },
     "点右上角 + 打开一个文件": {
       "localizations": {
         "en": {
@@ -7729,6 +11233,38 @@
         }
       }
     },
+    "状态变化": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "State change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "状态变化"
+          }
+        }
+      }
+    },
+    "环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Environment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "环境"
+          }
+        }
+      }
+    },
     "环境名不能含斜杠。新建的是无保护规则的普通环境，审查人等保护规则请在 GitHub 网页设置。": {
       "localizations": {
         "en": {
@@ -7793,6 +11329,22 @@
         }
       }
     },
+    "生产环境": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Production"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生产环境"
+          }
+        }
+      }
+    },
     "用 %@ 方式把 %@ 合并进 %@，合并后不能撤销。": {
       "localizations": {
         "en": {
@@ -7837,6 +11389,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "用户"
+          }
+        }
+      }
+    },
+    "用户不存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "User not found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户不存在"
+          }
+        }
+      }
+    },
+    "用户名只能含字母、数字和连字符，不能以连字符开头或结尾": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usernames can only contain letters, numbers and hyphens, and cannot start or end with a hyphen"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用户名只能含字母、数字和连字符，不能以连字符开头或结尾"
           }
         }
       }
@@ -8017,6 +11601,54 @@
         }
       }
     },
+    "禁止删除分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch deletion is blocked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁止删除分支"
+          }
+        }
+      }
+    },
+    "禁止强推": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force pushes are blocked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁止强推"
+          }
+        }
+      }
+    },
+    "禁止新建匹配的分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Creating matching branches is blocked"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁止新建匹配的分支"
+          }
+        }
+      }
+    },
     "禁用": {
       "localizations": {
         "en": {
@@ -8081,6 +11713,54 @@
         }
       }
     },
+    "私有仓库贡献是否计入，取决于该用户在 GitHub 主页的显示设置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whether private contributions count depends on this user’s GitHub profile settings."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私有仓库贡献是否计入，取决于该用户在 GitHub 主页的显示设置。"
+          }
+        }
+      }
+    },
+    "移出最近": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from recent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移出最近"
+          }
+        }
+      }
+    },
+    "移出最近访问": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from recently visited"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移出最近访问"
+          }
+        }
+      }
+    },
     "移除": {
       "localizations": {
         "en": {
@@ -8097,6 +11777,22 @@
         }
       }
     },
+    "移除后 %@ 会立刻失去这个仓库的访问权。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will immediately lose access to this repository."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除后 %@ 会立刻失去这个仓库的访问权。"
+          }
+        }
+      }
+    },
     "移除这个文件": {
       "localizations": {
         "en": {
@@ -8109,6 +11805,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除这个文件"
+          }
+        }
+      }
+    },
+    "移除这位协作者？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this collaborator?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除这位协作者？"
           }
         }
       }
@@ -8161,6 +11873,22 @@
         }
       }
     },
+    "等待中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pending"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "等待中"
+          }
+        }
+      }
+    },
     "等待你在官方页确认授权…": {
       "localizations": {
         "en": {
@@ -8173,6 +11901,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "等待你在官方页确认授权…"
+          }
+        }
+      }
+    },
+    "答案": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Answer"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "答案"
           }
         }
       }
@@ -8289,6 +12033,22 @@
         }
       }
     },
+    "管理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理"
+          }
+        }
+      }
+    },
     "管理员": {
       "localizations": {
         "en": {
@@ -8301,6 +12061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "管理员"
+          }
+        }
+      }
+    },
+    "管理员也受规则约束": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Admins are bound by the rules too"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理员也受规则约束"
           }
         }
       }
@@ -8561,6 +12337,70 @@
         }
       }
     },
+    "缩进": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indent"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "缩进"
+          }
+        }
+      }
+    },
+    "置顶": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinning"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶"
+          }
+        }
+      }
+    },
+    "置顶 Issue 只能在 GitHub 网页上做：GitHub 的 REST 接口没有置顶功能（只有网页和 GraphQL 能置顶），所以 App 里没法直接置顶，不假装有这个按钮。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinning an issue can only be done on the GitHub website: the REST API has no pin endpoint (only the website and GraphQL can pin), so this app cannot pin directly and does not pretend to have that button."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶 Issue 只能在 GitHub 网页上做：GitHub 的 REST 接口没有置顶功能（只有网页和 GraphQL 能置顶），所以 App 里没法直接置顶，不假装有这个按钮。"
+          }
+        }
+      }
+    },
+    "置顶说明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About pinning"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "置顶说明"
+          }
+        }
+      }
+    },
     "自动创建 README": {
       "localizations": {
         "en": {
@@ -8689,6 +12529,38 @@
         }
       }
     },
+    "行内评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review comments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行内评论"
+          }
+        }
+      }
+    },
+    "行号与代码折叠": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line numbers and code folding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行号与代码折叠"
+          }
+        }
+      }
+    },
     "行号范围": {
       "localizations": {
         "en": {
@@ -8705,6 +12577,38 @@
         }
       }
     },
+    "要求线性提交历史": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linear history required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要求线性提交历史"
+          }
+        }
+      }
+    },
+    "规则只能查看，修改请到 GitHub 网页的仓库设置里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rules are view-only here; change them in the repository settings on GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "规则只能查看，修改请到 GitHub 网页的仓库设置里。"
+          }
+        }
+      }
+    },
     "解压失败，文件可能损坏": {
       "localizations": {
         "en": {
@@ -8717,6 +12621,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "解压失败，文件可能损坏"
+          }
+        }
+      }
+    },
+    "解锁": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁"
+          }
+        }
+      }
+    },
+    "解锁讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unlock conversation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解锁讨论"
           }
         }
       }
@@ -8785,6 +12721,150 @@
         }
       }
     },
+    "讨论不存在": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussion not found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论不存在"
+          }
+        }
+      }
+    },
+    "讨论加载失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to load discussion"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论加载失败"
+          }
+        }
+      }
+    },
+    "讨论区": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussions"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论区"
+          }
+        }
+      }
+    },
+    "讨论区未开启": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussions are not enabled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论区未开启"
+          }
+        }
+      }
+    },
+    "讨论已锁定，只有对仓库有写权限的人能评论。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This conversation is locked; only people with write access to the repository can comment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论已锁定，只有对仓库有写权限的人能评论。"
+          }
+        }
+      }
+    },
+    "讨论已锁定，回复需要对仓库有写权限。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This conversation is locked; replying needs write access to the repository."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论已锁定，回复需要对仓库有写权限。"
+          }
+        }
+      }
+    },
+    "讨论必须全部解决才能合并": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversations must be resolved before merging"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论必须全部解决才能合并"
+          }
+        }
+      }
+    },
+    "讨论标题": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussion title"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论标题"
+          }
+        }
+      }
+    },
+    "讨论过激": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Too heated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "讨论过激"
+          }
+        }
+      }
+    },
     "设为默认分支：%@": {
       "localizations": {
         "en": {
@@ -8829,6 +12909,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "评论"
+          }
+        }
+      }
+    },
+    "评论已发表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment posted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论已发表"
+          }
+        }
+      }
+    },
+    "评论（%lld）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comments (%lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论（%lld）"
           }
         }
       }
@@ -8945,6 +13057,38 @@
         }
       }
     },
+    "请求我审查": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review requested"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求我审查"
+          }
+        }
+      }
+    },
+    "请求我批准": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Approval requested"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请求我批准"
+          }
+        }
+      }
+    },
     "读不到这个工作流的参数定义，文件可能太大了": {
       "localizations": {
         "en": {
@@ -8973,6 +13117,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "读取原文件失败，二进制文件暂不支持改名/复制"
+          }
+        }
+      }
+    },
+    "贡献图": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contribution graph"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "贡献图"
           }
         }
       }
@@ -9021,6 +13181,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "起始行 %lld"
+          }
+        }
+      }
+    },
+    "超时": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timed out"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超时"
           }
         }
       }
@@ -9345,6 +13521,22 @@
         }
       }
     },
+    "过去一年共 %lld 次贡献": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld contributions in the last year"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "过去一年共 %lld 次贡献"
+          }
+        }
+      }
+    },
     "运行 #%lld": {
       "localizations": {
         "en": {
@@ -9409,6 +13601,38 @@
         }
       }
     },
+    "还原": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还原"
+          }
+        }
+      }
+    },
+    "还有 %lld 条回复未显示，可到 GitHub 网页查看": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more replies not shown; view them on the GitHub website"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 条回复未显示，可到 GitHub 网页查看"
+          }
+        }
+      }
+    },
     "还没有 Actions": {
       "localizations": {
         "en": {
@@ -9453,6 +13677,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有 Release"
+          }
+        }
+      }
+    },
+    "还没有 Webhook": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No webhooks yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有 Webhook"
           }
         }
       }
@@ -9681,6 +13921,38 @@
         }
       }
     },
+    "还没有行内评论（挂在代码行上的审查意见会出现在这里）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No review comments yet (review notes attached to code lines will show up here)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有行内评论（挂在代码行上的审查意见会出现在这里）。"
+          }
+        }
+      }
+    },
+    "还没有讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No discussions yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有讨论"
+          }
+        }
+      }
+    },
     "还没有评论": {
       "localizations": {
         "en": {
@@ -9697,6 +13969,22 @@
         }
       }
     },
+    "还没有评论，来发表第一条。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No comments yet. Be the first to comment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有评论，来发表第一条。"
+          }
+        }
+      }
+    },
     "还没有运行记录": {
       "localizations": {
         "en": {
@@ -9709,6 +13997,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有运行记录"
+          }
+        }
+      }
+    },
+    "还没有部署记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No deployments yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有部署记录"
           }
         }
       }
@@ -9921,6 +14225,22 @@
         }
       }
     },
+    "这个仓库还没有分支。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This repository has no branches yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个仓库还没有分支。"
+          }
+        }
+      }
+    },
     "这个仓库还没有发布版本。打 tag 发布后，IPA 等文件可以在这里选路径下载。": {
       "localizations": {
         "en": {
@@ -9965,6 +14285,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个仓库还没有工作流。在 .github/workflows 下加一个 YAML 文件后，这里就能触发和查看构建。"
+          }
+        }
+      }
+    },
+    "这个仓库还没有开启 GitHub 讨论区。仓库管理员可以在 GitHub 网页的仓库设置里开启 Discussions，开启后这里就能看和发讨论。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discussions are not enabled for this repository yet. A repository admin can enable Discussions in the repository settings on the GitHub website; once enabled, you can read and post discussions here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个仓库还没有开启 GitHub 讨论区。仓库管理员可以在 GitHub 网页的仓库设置里开启 Discussions，开启后这里就能看和发讨论。"
           }
         }
       }
@@ -10033,6 +14369,22 @@
         }
       }
     },
+    "这个分支没有保护规则": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This branch has no protection rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个分支没有保护规则"
+          }
+        }
+      }
+    },
     "这个分支还没有提交记录，或者仓库是空的。": {
       "localizations": {
         "en": {
@@ -10045,6 +14397,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个分支还没有提交记录，或者仓库是空的。"
+          }
+        }
+      }
+    },
+    "这个分类下没有通知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No notifications in this category"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个分类下没有通知"
+          }
+        }
+      }
+    },
+    "这个分类下还没有讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No discussions in this category yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个分类下还没有讨论"
           }
         }
       }
@@ -10077,6 +14461,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个提交没有文件改动"
+          }
+        }
+      }
+    },
+    "这个提交还没有检查（没有 CI 或第三方检查报告状态）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This commit has no checks yet (no CI or third-party check has reported a status)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个提交还没有检查（没有 CI 或第三方检查报告状态）。"
           }
         }
       }
@@ -10305,6 +14705,22 @@
         }
       }
     },
+    "这次部署还没有状态记录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This deployment has no status records yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这次部署还没有状态记录"
+          }
+        }
+      }
+    },
     "这里暂时是空的。": {
       "localizations": {
         "en": {
@@ -10433,6 +14849,102 @@
         }
       }
     },
+    "通过 GitHub 部署 API 或 Actions 环境部署后，这里会显示记录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deployments made through the GitHub Deployments API or Actions environments will show up here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 GitHub 部署 API 或 Actions 环境部署后，这里会显示记录。"
+          }
+        }
+      }
+    },
+    "邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invitation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请"
+          }
+        }
+      }
+    },
+    "邀请、移除协作者，查看待接受的邀请": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite and remove collaborators, view pending invitations"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请、移除协作者，查看待接受的邀请"
+          }
+        }
+      }
+    },
+    "邀请协作者": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invite collaborator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "邀请协作者"
+          }
+        }
+      }
+    },
+    "部署": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deployments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部署"
+          }
+        }
+      }
+    },
+    "部署中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deploying"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部署中"
+          }
+        }
+      }
+    },
     "部署到这个环境时，工作流可以用 vars.名字 读取。点右上角 + 新建。": {
       "localizations": {
         "en": {
@@ -10513,6 +15025,22 @@
         }
       }
     },
+    "重新加载": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reload"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新加载"
+          }
+        }
+      }
+    },
     "重新运行": {
       "localizations": {
         "en": {
@@ -10545,6 +15073,102 @@
         }
       }
     },
+    "锁定": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定"
+          }
+        }
+      }
+    },
+    "锁定与置顶": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock & pin"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定与置顶"
+          }
+        }
+      }
+    },
+    "锁定原因": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock reason"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定原因"
+          }
+        }
+      }
+    },
+    "锁定后只有对仓库有写权限的人能评论。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After locking, only people with write access to the repository can comment."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定后只有对仓库有写权限的人能评论。"
+          }
+        }
+      }
+    },
+    "锁定后只有对仓库有写权限的人能评论。锁定和解锁需要对仓库有写权限，没权限时 GitHub 会拒绝并在这里显示原因。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "After locking, only people with write access to the repository can comment. Locking and unlocking need write access; without it GitHub will refuse and the reason will be shown here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定后只有对仓库有写权限的人能评论。锁定和解锁需要对仓库有写权限，没权限时 GitHub 会拒绝并在这里显示原因。"
+          }
+        }
+      }
+    },
+    "锁定讨论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock conversation"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁定讨论"
+          }
+        }
+      }
+    },
     "长按任意仓库点「星标」，就会出现在这里": {
       "localizations": {
         "en": {
@@ -10561,6 +15185,38 @@
         }
       }
     },
+    "限制谁可以推送": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Push access is restricted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "限制谁可以推送"
+          }
+        }
+      }
+    },
+    "隐藏值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide value"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏值"
+          }
+        }
+      }
+    },
     "需要你对这个仓库有管理员（admin）权限。转给个人时，对方接受邀请后才完成；转给组织时，你要在该组织有创建仓库的权限。权限不够 GitHub 会拒绝，这里会把原因显示出来。": {
       "localizations": {
         "en": {
@@ -10573,6 +15229,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "需要你对这个仓库有管理员（admin）权限。转给个人时，对方接受邀请后才完成；转给组织时，你要在该组织有创建仓库的权限。权限不够 GitHub 会拒绝，这里会把原因显示出来。"
+          }
+        }
+      }
+    },
+    "需要处理": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Action required"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要处理"
+          }
+        }
+      }
+    },
+    "需要的批准数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Required approvals"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "需要的批准数"
           }
         }
       }

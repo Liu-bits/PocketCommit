@@ -98,17 +98,17 @@ enum SymbolOutline {
                 let name = nsLine.substring(with: match.range(at: pattern.nameGroup))
                 guard !controlWords.contains(name) else { continue }
 
-                let kind: SymbolItem.Kind?
+                let resolvedKind: SymbolItem.Kind?
                 if let fixed = pattern.fixedKind {
-                    kind = fixed
+                    resolvedKind = fixed
                 } else if pattern.kindGroup > 0,
                           match.range(at: pattern.kindGroup).location != NSNotFound {
-                    kind = kind(forKeyword: nsLine.substring(
+                    resolvedKind = kind(forKeyword: nsLine.substring(
                         with: match.range(at: pattern.kindGroup)))
                 } else {
-                    kind = nil
+                    resolvedKind = nil
                 }
-                guard let kind else { continue }
+                guard let kind = resolvedKind else { continue }
 
                 let symbol = SymbolItem(name: name, kind: kind, line: index + 1)
                 if seen.insert(symbol.id).inserted {

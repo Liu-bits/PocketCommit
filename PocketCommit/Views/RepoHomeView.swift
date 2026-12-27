@@ -7,6 +7,7 @@ struct RepoHomeView: View {
 
     @State private var slices: [LanguageSlice] = []
     @State private var readmeText: String?
+    @State private var readmePath = "README.md"
     @State private var readmeMissing = false
     @State private var loading = true
     @State private var errorMessage: String?
@@ -17,6 +18,7 @@ struct RepoHomeView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 headerCard
+                entryCard
                 if !slices.isEmpty {
                     languageCard
                 }
@@ -92,6 +94,28 @@ struct RepoHomeView: View {
         .cardStyle()
     }
 
+    /// 讨论区 / 活动动态入口（页签已满 6 个，放概览卡里不挤）
+    private var entryCard: some View {
+        HStack(spacing: 12) {
+            NavigationLink {
+                DiscussionsView(repo: repo)
+            } label: {
+                Label("讨论区", systemImage: "bubble.left.and.bubble.right")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+            NavigationLink {
+                RepoActivityView(repo: repo)
+            } label: {
+                Label("活动动态", systemImage: "bolt")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+    }
+
     private var languageCard: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text("语言占比")
@@ -135,7 +159,11 @@ struct RepoHomeView: View {
             if loading && readmeText == nil && !readmeMissing {
                 ProgressView()
             } else if let readmeText {
-                MarkdownText(text: readmeText)
+                MarkdownPreview(text: readmeText,
+                                imageContext: MarkdownImageContext(
+                                    repo: repo, branch: branch,
+                                    filePath: readmePath),
+                                embedded: true)
             } else if readmeMissing {
                 Text("这个仓库在当前分支没有 README。")
                     .font(.subheadline)
@@ -174,6 +202,7 @@ struct RepoHomeView: View {
         do {
             let readme = try await GitHubAPI.shared.readme(repo: repo, branch: branch)
             readmeText = readme.decodedText
+            readmePath = readme.path
             // 有 README 但太大读不到内容 != 没有 README
             readmeMissing = false
             if readmeText == nil {

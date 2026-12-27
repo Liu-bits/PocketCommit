@@ -1,9 +1,11 @@
 import SwiftUI
 
-/// 通知收件箱：未读标记、标为已读、全部已读，点开进对应仓库。
+/// 通知收件箱：未读/全部范围 + 按原因分类（提及/指派/审查请求），
+/// 未读标记、标为已读、全部已读，点开进对应仓库。分类是本地过滤已加载列表。
 struct NotificationsView: View {
     @State private var notifications: [GitHubNotification] = []
     @State private var showAll = false       // false = 只看未读，true = 全部
+    @State private var filter: NotificationFilter = .all
     @State private var loading = true
     @State private var errorMessage: String?
     @State private var notice: String?
@@ -11,6 +13,7 @@ struct NotificationsView: View {
     @State private var markingIDs: Set<String> = []
 
     private var unreadCount: Int { notifications.filter(\.unread).count }
+    private var filtered: [GitHubNotification] { filter.apply(to: notifications) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -21,6 +24,8 @@ struct NotificationsView: View {
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
+
+            filterChips
 
             if let notice {
                 Text(notice)
@@ -61,10 +66,14 @@ struct NotificationsView: View {
             ErrorRetryView(message: errorMessage) {
                 Task { await load() }
             }
-        } else if notifications.isEmpty {
+        } else if filtered.isEmpty {
             EmptyStateView(icon: "bell.slash",
-                           title: showAll ? "没有通知" : "没有未读通知",
-                           message: "Issue、PR、Release 有新动态时会通知到这里。")
+                           title: notifications.isEmpty
+                               ? (showAll ? "没有通知" : "没有未读通知")
+                               : "这个分类下没有通知",
+                           message: notifications.isEmpty
+                               ? "Issue、PR、Release 有新动态时会通知到这里。"
+                               : "换个分类看看，或者切到「全部」范围。")
         } else {
             List {
                 if let errorMessage {
@@ -72,7 +81,7 @@ struct NotificationsView: View {
                         Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                     }
                 }
-                ForEach(notifications) { item in
+                ForEach(filtered) { item in
                     NavigationLink {
                         RepoDetailView(repo: item.repository)
                     } label: {
@@ -103,6 +112,43 @@ struct NotificationsView: View {
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
+        }
+    }
+
+    /// 分类 chips：带各自计数，选中态用 accent 填充
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(NotificationFilter.allCases) { candidate in
+                    let count = candidate.count(in: notifications)
+                    Button {
+                        filter = candidate
+                    } label: {
+                        HStack(spacing: 5) {
+                            Text(verbatim: candidate.label)
+                            Text(verbatim: "\(count)")
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 5)
+                                .padding(.vertical, 1)
+                                .background(
+                                    filter == candidate
+                                        ? Color.white.opacity(0.25)
+                                        : Theme.surface,
+                                    in: Capsule())
+                        }
+                        .font(.subheadline.weight(filter == candidate ? .semibold : .regular))
+                        .foregroundStyle(filter == candidate ? Color.white : Theme.textPrimary)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 7)
+                        .background(
+                            filter == candidate ? Theme.accent : Theme.surface,
+                            in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 16)
+            .padding(.bottom, 10)
         }
     }
 
@@ -195,6 +241,7 @@ struct NotificationRow: View {
                 HStack(spacing: 6) {
                     StatusBadge(text: LocalizedStringKey(item.typeText),
                                 color: Theme.accent)
+                    Text(verbatim: item.reasonText)
                     Text(item.repository.fullName)
                         .lineLimit(1)
                     Text("·")
