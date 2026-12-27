@@ -4,6 +4,7 @@ struct FileBrowserView: View {
     let repo: Repository
     let branch: String
     @EnvironmentObject var drafts: DraftStore
+    @ObservedObject private var recentFiles = RecentFilesStore.shared
 
     @State private var entries: [TreeEntry] = []
     @State private var headSHA = ""
@@ -24,6 +25,14 @@ struct FileBrowserView: View {
     enum FileAction { case rename, copy, delete }
 
     private var draftCount: Int { drafts.count(repo: repo.fullName, branch: branch) }
+
+    private var recentItems: [RecentFile] {
+        recentFiles.items(repoFullName: repo.fullName, branch: branch)
+    }
+
+    private var allFilePaths: [String] {
+        entries.filter { !$0.isDirectory }.map(\.path)
+    }
 
     /// 当前目录下的直接子项（文件夹在前）
     private var visibleEntries: [TreeEntry] {
@@ -97,21 +106,72 @@ struct FileBrowserView: View {
                                    title: search.isEmpty ? "空目录" : "没搜到文件",
                                    message: search.isEmpty ? "点右上角 + 新建文件" : "换个关键词试试")
                 } else {
-                    List(visibleEntries) { entry in
-                        row(for: entry)
-                            .contextMenu {
-                                if !entry.isDirectory {
-                                    Button { startAction(.rename, entry) } label: {
-                                        Label("改名", systemImage: "pencil")
+                    List {
+                        if search.isEmpty && currentPath.isEmpty && !recentItems.isEmpty {
+                            Section {
+                                ForEach(recentItems.prefix(5)) { item in
+                                    NavigationLink {
+                                        EditorTabsView(repo: repo, branch: branch,
+                                                       initialPath: item.path,
+                                                       headSHA: headSHA,
+                                                       allPaths: allFilePaths)
+                                    } label: {
+                                        HStack(spacing: 12) {
+                                            Image(systemName: "clock")
+                                                .foregroundStyle(Theme.accent)
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(item.fileName)
+                                                    .foregroundStyle(Theme.textPrimary)
+                                                    .lineLimit(1)
+                                                Text(item.path)
+                                                    .font(.caption.monospaced())
+                                                    .foregroundStyle(Theme.textSecondary)
+                                                    .lineLimit(1)
+                                            }
+                                            Spacer()
+                                            Text(item.openedAt, style: .relative)
+                                                .font(.caption2)
+                                                .foregroundStyle(Theme.textSecondary)
+                                        }
                                     }
-                                    Button { startAction(.copy, entry) } label: {
-                                        Label("复制", systemImage: "doc.on.doc")
+                                    .swipeActions(edge: .trailing) {
+                                        Button(role: .destructive) {
+                                            recentFiles.remove(item)
+                                        } label: {
+                                            Label("移除", systemImage: "trash")
+                                        }
                                     }
                                 }
-                                Button(role: .destructive) { startAction(.delete, entry) } label: {
-                                    Label("删除", systemImage: "trash")
+                            } header: {
+                                HStack {
+                                    Text("最近文件")
+                                    Spacer()
+                                    Button("清空") {
+                                        recentFiles.clear(repoFullName: repo.fullName,
+                                                          branch: branch)
+                                    }
+                                    .font(.caption)
                                 }
                             }
+                        }
+                        Section {
+                            ForEach(visibleEntries) { entry in
+                                row(for: entry)
+                                    .contextMenu {
+                                        if !entry.isDirectory {
+                                            Button { startAction(.rename, entry) } label: {
+                                                Label("改名", systemImage: "pencil")
+                                            }
+                                            Button { startAction(.copy, entry) } label: {
+                                                Label("复制", systemImage: "doc.on.doc")
+                                            }
+                                        }
+                                        Button(role: .destructive) { startAction(.delete, entry) } label: {
+                                            Label("删除", systemImage: "trash")
+                                        }
+                                    }
+                            }
+                        }
                     }
                     .listStyle(.plain)
                     .scrollContentBackground(.hidden)
@@ -218,7 +278,8 @@ struct FileBrowserView: View {
             }
         } else {
             NavigationLink {
-                FileView(repo: repo, branch: branch, path: entry.path, headSHA: headSHA)
+                EditorTabsView(repo: repo, branch: branch, initialPath: entry.path,
+                               headSHA: headSHA, allPaths: allFilePaths)
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: fileIcon(entry.path))

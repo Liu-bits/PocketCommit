@@ -13,6 +13,7 @@ struct RepoDetailView: View {
     @State private var newBranchName = ""
     @State private var branchToDelete: Branch?
     @State private var showCodeSearch = false
+    @State private var showSettings = false
     @State private var notice: String?
     @State private var errorMessage: String?
 
@@ -70,6 +71,11 @@ struct RepoDetailView: View {
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 Button {
+                    showSettings = true
+                } label: {
+                    Image(systemName: "gearshape")
+                }
+                Button {
                     showCodeSearch = true
                 } label: {
                     Image(systemName: "magnifyingglass")
@@ -87,6 +93,9 @@ struct RepoDetailView: View {
                 .disabled(starring || isStarred == nil)
                 branchMenu
             }
+        }
+        .sheet(isPresented: $showSettings) {
+            NavigationStack { RepoSettingsView(repo: repo) }
         }
         .sheet(isPresented: $showCodeSearch) {
             CodeSearchView(repo: repo, branch: branch)

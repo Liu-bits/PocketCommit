@@ -135,3 +135,61 @@ final class FeatureModelDecodingTests: XCTestCase {
         XCTAssertEqual(release.targetCommitish, "main")
     }
 }
+
+final class GistSettingsTests: XCTestCase {
+    private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601
+        return try d.decode(type, from: Data(json.utf8))
+    }
+
+    func testGistDecoding() throws {
+        let gist = try decode(Gist.self, """
+        {"id":"abc123","description":"demo","public":false,
+         "files":{"a.swift":{"filename":"a.swift","language":"Swift","size":10,"content":"let x=1","truncated":false}},
+         "owner":null,"html_url":"https://gist.github.com/abc123",
+         "created_at":"2026-12-28T00:00:00Z","updated_at":"2026-12-28T01:00:00Z","comments":2}
+        """)
+        XCTAssertFalse(gist.isPublic)
+        XCTAssertEqual(gist.sortedFiles.first?.content, "let x=1")
+        XCTAssertEqual(gist.title, "demo")
+    }
+
+    func testMilestoneDecodingAndProgress() throws {
+        let m = try decode(Milestone.self, """
+        {"id":1,"number":3,"title":"v1.0","description":null,"state":"open",
+         "open_issues":1,"closed_issues":3,"due_on":null,"html_url":null}
+        """)
+        XCTAssertTrue(m.isOpen)
+        XCTAssertEqual(m.progress, 0.75, accuracy: 0.001)
+    }
+
+    func testLabelDecoding() throws {
+        let label = try decode(IssueLabel.self, """
+        {"id":9,"name":"bug","color":"d73a4a","description":"broken","default":true}
+        """)
+        XCTAssertEqual(label.isDefault, true)
+        XCTAssertEqual(label.description, "broken")
+    }
+
+    func testTopicValidation() {
+        XCTAssertTrue(InputValidation.isValidTopic("swift"))
+        XCTAssertTrue(InputValidation.isValidTopic("ios-26"))
+        XCTAssertFalse(InputValidation.isValidTopic("Swift"))
+        XCTAssertFalse(InputValidation.isValidTopic("-swift"))
+        XCTAssertFalse(InputValidation.isValidTopic("has space"))
+        XCTAssertFalse(InputValidation.isValidTopic(""))
+    }
+
+    func testHexColorNormalization() {
+        XCTAssertEqual(InputValidation.normalizedHexColor("#0E8A16"), "0e8a16")
+        XCTAssertEqual(InputValidation.normalizedHexColor("d73a4a"), "d73a4a")
+        XCTAssertNil(InputValidation.normalizedHexColor("red"))
+        XCTAssertNil(InputValidation.normalizedHexColor("#12345"))
+    }
+
+    func testGistFilenameValidation() {
+        XCTAssertTrue(InputValidation.isValidGistFilename("notes.md"))
+        XCTAssertFalse(InputValidation.isValidGistFilename(""))
+        XCTAssertFalse(InputValidation.isValidGistFilename("a/b.swift"))
+    }
+}

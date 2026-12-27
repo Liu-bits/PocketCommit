@@ -12,6 +12,7 @@ struct ActionsView: View {
     @State private var notice: String?
     @State private var togglingWorkflowID: Int?
     @State private var showVariables = false
+    @State private var showSecrets = false
 
     var body: some View {
         Group {
@@ -81,6 +82,11 @@ struct ActionsView: View {
                         } label: {
                             Label("Actions 变量", systemImage: "slider.horizontal.3")
                         }
+                        Button {
+                            showSecrets = true
+                        } label: {
+                            Label("Actions 密钥", systemImage: "lock.shield")
+                        }
                     }
                     Section("最近运行") {
                         if runs.isEmpty {
@@ -100,7 +106,12 @@ struct ActionsView: View {
             }
         }
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    showSecrets = true
+                } label: {
+                    Image(systemName: "lock.shield")
+                }
                 Button {
                     showVariables = true
                 } label: {
@@ -112,6 +123,9 @@ struct ActionsView: View {
         .task(id: branch) { await load() }
         .sheet(isPresented: $showVariables) {
             VariablesView(repo: repo)
+        }
+        .sheet(isPresented: $showSecrets) {
+            SecretsView(repo: repo)
         }
         .sheet(item: $dispatchTarget) { workflow in
             DispatchView(repo: repo, workflow: workflow, branch: branch) {

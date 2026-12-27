@@ -454,6 +454,12 @@ struct PullRequestDetailView: View {
     @State private var mergeMethod = "merge"
     @State private var merging = false
     @State private var showMergeConfirm = false
+    @State private var reviews: [PullRequestReview] = []
+    @State private var reviewsLoading = true
+    @State private var reviewError: String?
+    @State private var reviewEvent: ReviewEvent = .approve
+    @State private var reviewBody = ""
+    @State private var submittingReview = false
 
     init(repo: Repository, pullRequest: PullRequest,
          onChanged: @escaping () -> Void = {}) {
@@ -543,6 +549,66 @@ struct PullRequestDetailView: View {
                 }
             }
 
+            Section("审查") {
+                if reviewsLoading {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("正在加载审查…").foregroundStyle(Theme.textSecondary)
+                    }
+                } else if reviews.isEmpty {
+                    Text("还没有人审查")
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(reviews) { review in
+                        ReviewRow(review: review)
+                    }
+                }
+                if let reviewError {
+                    Text(reviewError).foregroundStyle(Theme.red).font(.subheadline)
+                }
+                if pullRequest.isOpen {
+                    Picker("审查结论", selection: $reviewEvent) {
+                        ForEach(ReviewEvent.allCases) { event in
+                            Text(LocalizedStringKey(event.label)).tag(event)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    TextField(reviewEvent.requiresBody
+                              ? "写审查意见（必填）" : "写审查意见（可不填）",
+                              text: $reviewBody, axis: .vertical)
+                        .lineLimit(1...5)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .cardStyle(cornerRadius: 14)
+                    if reviewEvent.requiresBody
+                        && reviewBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        Text("请求修改和仅评论必须写意见，不然 GitHub 会拒绝。")
+                            .font(.caption)
+                            .foregroundStyle(Theme.orange)
+                    }
+                    Button {
+                        Task { await submitReview() }
+                    } label: {
+                        if submittingReview {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("正在提交审查…")
+                            }
+                        } else {
+                            Label("提交审查", systemImage: "checkmark.seal")
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(reviewEvent == .requestChanges ? Theme.orange : Theme.green)
+                    .disabled(submittingReview
+                              || (reviewEvent.requiresBody
+                                  && reviewBody.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty))
+                    Text("不能批准或请求修改自己的 PR，GitHub 会拒绝并在这里显示原因。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+
             Section("改动的文件") {
                 if loading {
                     HStack(spacing: 10) {
@@ -609,6 +675,44 @@ struct PullRequestDetailView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+        await loadReviews()
+    }
+
+    private func loadReviews() async {
+        reviewsLoading = true
+        defer { reviewsLoading = false }
+        do {
+            reviews = try await GitHubAPI.shared.pullRequestReviews(
+                repo: repo, number: pullRequest.number)
+            reviewError = nil
+        } catch {
+            reviewError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func submitReview() async {
+        guard !submittingReview else { return }
+        let body = reviewBody.trimmingCharacters(in: .whitespacesAndNewlines)
+        if reviewEvent.requiresBody && body.isEmpty {
+            reviewError = NSLocalizedString("请求修改和仅评论必须写意见，不然 GitHub 会拒绝。", comment: "")
+            return
+        }
+        submittingReview = true
+        defer { submittingReview = false }
+        do {
+            let created = try await GitHubAPI.shared.submitReview(
+                repo: repo, number: pullRequest.number,
+                event: reviewEvent, body: body)
+            reviews.append(created)
+            reviewBody = ""
+            reviewError = nil
+            notice = NSLocalizedString("审查已提交", comment: "")
+            onChanged()
+        } catch {
+            reviewError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
     }
 
     private func merge() async {
@@ -643,6 +747,51 @@ struct PullRequestDetailView: View {
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
+        }
+    }
+}
+
+
+struct ReviewRow: View {
+    let review: PullRequestReview
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                AsyncImage(url: review.user?.avatarUrl) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Image(systemName: "person.circle.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(width: 24, height: 24)
+                .clipShape(Circle())
+                Text(review.user?.login
+                     ?? NSLocalizedString("未知作者", comment: ""))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                StatusBadge(text: LocalizedStringKey(review.stateText), color: stateColor)
+                Spacer()
+                if let submitted = review.submittedAt {
+                    Text(submitted, style: .relative)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            if let body = review.body, !body.isEmpty {
+                MarkdownText(text: body)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private var stateColor: Color {
+        switch review.state {
+        case "APPROVED": return Theme.green
+        case "CHANGES_REQUESTED": return Theme.red
+        case "COMMENTED": return Theme.accent
+        case "PENDING": return Theme.orange
+        default: return Theme.textSecondary
         }
     }
 }

@@ -139,7 +139,11 @@ struct FileView: View {
                 }
             }
         }
-        .task { await load() }
+        .task {
+            RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                           branch: branch, path: path)
+            await load()
+        }
         .onDisappear {
             // 离开编辑页自动存草稿，防丢
             if mode == .edit && isDirty { saveDraft() }

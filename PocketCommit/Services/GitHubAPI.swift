@@ -684,6 +684,190 @@ final class GitHubAPI {
               let yaml = file.decodedText else { return [] }
         return WorkflowYAMLParser.parseDispatchInputs(yaml)
     }
+
+    // MARK: - Gist
+
+    func gists() async throws -> [Gist] {
+        try await send(makeRequest("gists", query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func gist(id: String) async throws -> Gist {
+        try await send(makeRequest("gists/\(enc(id))"))
+    }
+
+    func createGist(description: String, isPublic: Bool,
+                    files: [(name: String, content: String)]) async throws -> Gist {
+        var fileMap: [String: Any] = [:]
+        for f in files { fileMap[f.name] = ["content": f.content] }
+        let body: [String: Any] = ["description": description, "public": isPublic, "files": fileMap]
+        return try await send(makeRequest("gists", method: "POST", body: try jsonBody(body)))
+    }
+
+    /// 编辑 Gist：files 里 content 为 nil 表示删除该文件；改名用 newName。
+    func updateGist(id: String, description: String,
+                    files: [(name: String, newName: String?, content: String?)]) async throws -> Gist {
+        var fileMap: [String: Any] = [:]
+        for f in files {
+            if let content = f.content {
+                var entry: [String: Any] = ["content": content]
+                if let newName = f.newName, newName != f.name { entry["filename"] = newName }
+                fileMap[f.name] = entry
+            } else {
+                fileMap[f.name] = NSNull()
+            }
+        }
+        let body: [String: Any] = ["description": description, "files": fileMap]
+        return try await send(makeRequest("gists/\(enc(id))", method: "PATCH", body: try jsonBody(body)))
+    }
+
+    func deleteGist(id: String) async throws {
+        try await sendNoContent(makeRequest("gists/\(enc(id))", method: "DELETE"))
+    }
+
+    // MARK: - 仓库设置
+
+    func updateRepository(repo: Repository, description: String?, homepage: String?,
+                          isPrivate: Bool?, archived: Bool?) async throws -> Repository {
+        var body: [String: Any] = [:]
+        if let description { body["description"] = description }
+        if let homepage { body["homepage"] = homepage }
+        if let isPrivate { body["private"] = isPrivate }
+        if let archived { body["archived"] = archived }
+        return try await send(makeRequest("repos/\(repo.fullName)", method: "PATCH",
+                                          body: try jsonBody(body)))
+    }
+
+    func repositoryTopics(repo: Repository) async throws -> [String] {
+        struct Topics: Decodable { let names: [String] }
+        let result: Topics = try await send(makeRequest("repos/\(repo.fullName)/topics"))
+        return result.names
+    }
+
+    func setRepositoryTopics(repo: Repository, topics: [String]) async throws -> [String] {
+        struct Topics: Decodable { let names: [String] }
+        let result: Topics = try await send(makeRequest(
+            "repos/\(repo.fullName)/topics", method: "PUT",
+            body: try jsonBody(["names": topics])))
+        return result.names
+    }
+
+    // MARK: - 标签管理
+
+    func labels(repo: Repository) async throws -> [IssueLabel] {
+        try await send(makeRequest("repos/\(repo.fullName)/labels",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func createLabel(repo: Repository, name: String, color: String,
+                     description: String) async throws -> IssueLabel {
+        try await send(makeRequest("repos/\(repo.fullName)/labels", method: "POST",
+                                   body: try jsonBody(["name": name, "color": color,
+                                                       "description": description])))
+    }
+
+    func updateLabel(repo: Repository, currentName: String, newName: String,
+                     color: String, description: String) async throws -> IssueLabel {
+        try await send(makeRequest("repos/\(repo.fullName)/labels/\(enc(currentName))",
+                                   method: "PATCH",
+                                   body: try jsonBody(["new_name": newName, "color": color,
+                                                       "description": description])))
+    }
+
+    func deleteLabel(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest("repos/\(repo.fullName)/labels/\(enc(name))",
+                                            method: "DELETE"))
+    }
+
+    // MARK: - 里程碑
+
+    func milestones(repo: Repository, state: String = "all") async throws -> [Milestone] {
+        try await send(makeRequest("repos/\(repo.fullName)/milestones", query: [
+            URLQueryItem(name: "state", value: state),
+            URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func createMilestone(repo: Repository, title: String,
+                         description: String) async throws -> Milestone {
+        try await send(makeRequest("repos/\(repo.fullName)/milestones", method: "POST",
+                                   body: try jsonBody(["title": title,
+                                                       "description": description])))
+    }
+
+    func setMilestoneState(repo: Repository, number: Int, state: String) async throws -> Milestone {
+        try await send(makeRequest("repos/\(repo.fullName)/milestones/\(number)",
+                                   method: "PATCH", body: try jsonBody(["state": state])))
+    }
+
+    // MARK: - PR 审查
+
+    /// GET /repos/{owner}/{repo}/pulls/{pull_number}/reviews
+    func pullRequestReviews(repo: Repository, number: Int) async throws -> [PullRequestReview] {
+        try await send(makeRequest("repos/\(repo.fullName)/pulls/\(number)/reviews",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// POST /repos/{owner}/{repo}/pulls/{pull_number}/reviews
+    /// event: APPROVE / REQUEST_CHANGES / COMMENT。后两者 GitHub 要求 body 非空；
+    /// 不能批准/请求修改自己的 PR，GitHub 返回 422，错误原样抛给界面。
+    @discardableResult
+    func submitReview(repo: Repository, number: Int, event: ReviewEvent,
+                      body: String) async throws -> PullRequestReview {
+        var payload: [String: Any] = ["event": event.rawValue]
+        let trimmed = body.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { payload["body"] = trimmed }
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/reviews",
+            method: "POST", body: try jsonBody(payload)))
+    }
+
+    // MARK: - Actions Secrets（列表/删除真接通；新建需 sealed box 加密，见 SecretsView 说明）
+
+    /// GET /repos/{owner}/{repo}/actions/secrets（只回名字与时间，值永不回读）
+    func secrets(repo: Repository) async throws -> [ActionsSecret] {
+        let resp: ActionsSecretsResponse = try await send(
+            makeRequest("repos/\(repo.fullName)/actions/secrets",
+                        query: [URLQueryItem(name: "per_page", value: "100")]))
+        return resp.secrets
+    }
+
+    /// DELETE /repos/{owner}/{repo}/actions/secrets/{name}
+    func deleteSecret(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/secrets/\(enc(name))", method: "DELETE"))
+    }
+
+    // MARK: - 洞察：协作者 / 贡献者 / 流量
+
+    /// GET /repos/{owner}/{repo}/collaborators
+    func collaborators(repo: Repository) async throws -> [Collaborator] {
+        try await send(makeRequest("repos/\(repo.fullName)/collaborators",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/contributors（按贡献数降序，GitHub 默认序）
+    /// 空仓库 GitHub 返回 204 无内容，按空列表处理而不是解码失败。
+    func contributors(repo: Repository) async throws -> [Contributor] {
+        let request = try makeRequest("repos/\(repo.fullName)/contributors",
+                                      query: [URLQueryItem(name: "per_page", value: "100")])
+        let (data, response) = try await session.data(for: request)
+        if (response as? HTTPURLResponse)?.statusCode == 204 { return [] }
+        try check(response: response, data: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do { return try decoder.decode([Contributor].self, from: data) }
+        catch { throw GitHubError.invalidResponse }
+    }
+
+    /// GET /repos/{owner}/{repo}/traffic/views（近 14 天，需 push 权限，否则 403）
+    func trafficViews(repo: Repository) async throws -> TrafficViews {
+        try await send(makeRequest("repos/\(repo.fullName)/traffic/views"))
+    }
+
+    /// GET /repos/{owner}/{repo}/traffic/clones（近 14 天，需 push 权限，否则 403）
+    func trafficClones(repo: Repository) async throws -> TrafficClones {
+        try await send(makeRequest("repos/\(repo.fullName)/traffic/clones"))
+    }
+
 }
 
 enum WorkflowYAMLParser {

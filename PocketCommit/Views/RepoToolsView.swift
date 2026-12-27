@@ -39,8 +39,8 @@ struct CodeSearchView: View {
                         }
                         ForEach(results) { item in
                             NavigationLink {
-                                FileView(repo: repo, branch: branch,
-                                         path: item.path, headSHA: "")
+                                EditorTabsView(repo: repo, branch: branch,
+                                               initialPath: item.path, headSHA: "")
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(item.path)

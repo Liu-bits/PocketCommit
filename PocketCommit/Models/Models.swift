@@ -37,6 +37,9 @@ struct Repository: Codable, Identifiable, Hashable {
     let defaultBranch: String
     let updatedAt: Date
     let htmlUrl: URL?
+    let homepage: String?
+    let topics: [String]?
+    let archived: Bool?
 
     struct Owner: Codable, Hashable {
         let login: String
@@ -52,6 +55,7 @@ struct Repository: Codable, Identifiable, Hashable {
         case defaultBranch = "default_branch"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
+        case homepage, topics, archived
     }
 
     var ownerLogin: String { owner.login }
@@ -349,6 +353,12 @@ struct IssueLabel: Codable, Identifiable, Hashable {
     let id: Int
     let name: String
     let color: String             // 6 位十六进制，不带 #
+    let description: String?
+    let isDefault: Bool?
+    enum CodingKeys: String, CodingKey {
+        case id, name, color, description
+        case isDefault = "default"
+    }
 }
 
 struct Issue: Codable, Identifiable, Hashable {
@@ -593,5 +603,350 @@ enum InputValidation {
     /// Release tag：与分支名同一套 ref 规则
     static func isValidTagName(_ name: String) -> Bool {
         isValidBranchName(name)
+    }
+
+    /// 仓库主题标签：小写字母/数字/连字符，≤50，不能以连字符开头
+    static func isValidTopic(_ topic: String) -> Bool {
+        let t = topic.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty, t.count <= 50, !t.hasPrefix("-") else { return false }
+        return t.allSatisfy { $0.isASCII && (($0.isLetter && $0.isLowercase) || $0.isNumber || $0 == "-") }
+    }
+
+    /// 标签颜色：6 位十六进制，可带 #
+    static func normalizedHexColor(_ raw: String) -> String? {
+        var hex = raw.trimmingCharacters(in: .whitespaces)
+        if hex.hasPrefix("#") { hex.removeFirst() }
+        guard hex.count == 6, hex.allSatisfy({ $0.isHexDigit }) else { return nil }
+        return hex.lowercased()
+    }
+
+    /// Gist 文件名：非空、不含路径分隔符
+    static func isValidGistFilename(_ name: String) -> Bool {
+        let t = name.trimmingCharacters(in: .whitespaces)
+        return !t.isEmpty && t.count <= 255 && !t.contains("/") && !t.contains("\\")
+    }
+}
+
+
+// MARK: - Gist / 里程碑
+
+struct Gist: Codable, Identifiable, Hashable {
+    let id: String
+    let description: String?
+    let isPublic: Bool
+    let files: [String: GistFile]
+    let owner: GitHubUser?
+    let htmlUrl: URL?
+    let createdAt: Date
+    let updatedAt: Date
+    let comments: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case id, description, files, owner, comments
+        case isPublic = "public"
+        case htmlUrl = "html_url"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+    var sortedFiles: [GistFile] { files.values.sorted { $0.filename < $1.filename } }
+    var title: String {
+        if let d = description, !d.isEmpty { return d }
+        return sortedFiles.first?.filename ?? id
+    }
+}
+
+struct GistFile: Codable, Identifiable, Hashable {
+    var id: String { filename }
+    let filename: String
+    let language: String?
+    let size: Int?
+    let content: String?          // 列表接口不带，详情带
+    let truncated: Bool?
+}
+
+struct Milestone: Codable, Identifiable, Hashable {
+    let id: Int
+    let number: Int
+    let title: String
+    let description: String?
+    let state: String             // open / closed
+    let openIssues: Int
+    let closedIssues: Int
+    let dueOn: Date?
+    let htmlUrl: URL?
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, title, description, state
+        case openIssues = "open_issues"
+        case closedIssues = "closed_issues"
+        case dueOn = "due_on"
+        case htmlUrl = "html_url"
+    }
+    var isOpen: Bool { state == "open" }
+    var progress: Double {
+        let total = openIssues + closedIssues
+        return total == 0 ? 0 : Double(closedIssues) / Double(total)
+    }
+}
+
+// MARK: - PR 审查
+
+/// POST /pulls/{n}/reviews 的 event 取值。
+enum ReviewEvent: String, CaseIterable, Identifiable {
+    case approve = "APPROVE"
+    case requestChanges = "REQUEST_CHANGES"
+    case comment = "COMMENT"
+
+    var id: String { rawValue }
+    var label: String {
+        switch self {
+        case .approve: return NSLocalizedString("批准", comment: "")
+        case .requestChanges: return NSLocalizedString("请求修改", comment: "")
+        case .comment: return NSLocalizedString("仅评论", comment: "")
+        }
+    }
+    /// GitHub 要求 REQUEST_CHANGES / COMMENT 必须带正文，APPROVE 可空。
+    var requiresBody: Bool { self != .approve }
+}
+
+struct PullRequestReview: Codable, Identifiable, Hashable {
+    let id: Int
+    let user: GitHubUser?
+    let body: String?
+    let state: String             // APPROVED / CHANGES_REQUESTED / COMMENTED / DISMISSED / PENDING
+    let submittedAt: Date?
+    let htmlUrl: URL?
+    let commitId: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, user, body, state
+        case submittedAt = "submitted_at"
+        case htmlUrl = "html_url"
+        case commitId = "commit_id"
+    }
+
+    var stateText: String {
+        switch state {
+        case "APPROVED": return NSLocalizedString("已批准", comment: "")
+        case "CHANGES_REQUESTED": return NSLocalizedString("请求修改", comment: "")
+        case "COMMENTED": return NSLocalizedString("已评论", comment: "")
+        case "DISMISSED": return NSLocalizedString("已撤销", comment: "")
+        case "PENDING": return NSLocalizedString("待提交", comment: "")
+        default: return state
+        }
+    }
+}
+
+// MARK: - Actions Secrets（只列名与时间，值永不回读）
+
+struct ActionsSecret: Codable, Identifiable, Hashable {
+    let name: String
+    let createdAt: Date?
+    let updatedAt: Date?
+    var id: String { name }
+    enum CodingKeys: String, CodingKey {
+        case name
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+}
+
+struct ActionsSecretsResponse: Codable {
+    let totalCount: Int
+    let secrets: [ActionsSecret]
+    enum CodingKeys: String, CodingKey {
+        case secrets
+        case totalCount = "total_count"
+    }
+}
+
+// MARK: - 协作者 / 贡献者 / 流量（洞察）
+
+struct Collaborator: Codable, Identifiable, Hashable {
+    let id: Int
+    let login: String
+    let avatarUrl: URL?
+    let htmlUrl: URL?
+    let permissions: Permissions?
+    let roleName: String?
+
+    struct Permissions: Codable, Hashable {
+        let pull: Bool?
+        let triage: Bool?
+        let push: Bool?
+        let maintain: Bool?
+        let admin: Bool?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, login, permissions
+        case avatarUrl = "avatar_url"
+        case htmlUrl = "html_url"
+        case roleName = "role_name"
+    }
+
+    /// 最高权限档位文案，优先用 role_name 兜底。
+    var permissionText: String {
+        if permissions?.admin == true { return NSLocalizedString("管理员", comment: "") }
+        if permissions?.maintain == true { return NSLocalizedString("维护者", comment: "") }
+        if permissions?.push == true { return NSLocalizedString("可推送", comment: "") }
+        if permissions?.triage == true { return NSLocalizedString("可分诊", comment: "") }
+        if permissions?.pull == true { return NSLocalizedString("只读", comment: "") }
+        return roleName ?? NSLocalizedString("只读", comment: "")
+    }
+}
+
+struct Contributor: Codable, Identifiable, Hashable {
+    let login: String?
+    let avatarUrl: URL?
+    let htmlUrl: URL?
+    let contributions: Int
+    let type: String?
+    let name: String?             // 匿名贡献者才有
+    let email: String?
+
+    enum CodingKeys: String, CodingKey {
+        case login, contributions, type, name, email
+        case avatarUrl = "avatar_url"
+        case htmlUrl = "html_url"
+    }
+
+    var id: String { login ?? email ?? name ?? "anon-\(contributions)" }
+    var displayName: String {
+        login ?? name ?? NSLocalizedString("匿名贡献者", comment: "")
+    }
+}
+
+struct TrafficDay: Codable, Identifiable, Hashable {
+    let timestamp: Date
+    let count: Int
+    let uniques: Int
+    var id: Date { timestamp }
+}
+
+struct TrafficViews: Codable, Hashable {
+    let count: Int
+    let uniques: Int
+    let views: [TrafficDay]
+}
+
+struct TrafficClones: Codable, Hashable {
+    let count: Int
+    let uniques: Int
+    let clones: [TrafficDay]
+}
+
+// MARK: - 最近文件（本地持久化）
+
+struct RecentFile: Codable, Identifiable, Hashable {
+    let repoFullName: String
+    let branch: String
+    let path: String
+    var openedAt: Date = Date()
+
+    var id: String { repoFullName + "|" + branch + "|" + path }
+    var fileName: String { (path as NSString).lastPathComponent }
+}
+
+/// 纯逻辑：去重、置顶、截断，方便单测。
+enum RecentFilesLogic {
+    static let limit = 30
+
+    static func recording(_ item: RecentFile, into list: [RecentFile],
+                          limit: Int = limit) -> [RecentFile] {
+        var result = list.filter { $0.id != item.id }
+        result.insert(item, at: 0)
+        return Array(result.prefix(max(limit, 0)))
+    }
+
+    static func removing(id: String, from list: [RecentFile]) -> [RecentFile] {
+        list.filter { $0.id != id }
+    }
+
+    static func filtered(_ list: [RecentFile], repoFullName: String,
+                         branch: String) -> [RecentFile] {
+        list.filter { $0.repoFullName == repoFullName && $0.branch == branch }
+    }
+}
+
+@MainActor
+final class RecentFilesStore: ObservableObject {
+    static let shared = RecentFilesStore()
+    @Published private(set) var items: [RecentFile] = []
+
+    private let defaults: UserDefaults
+    private let key = "recentFiles.v1"
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        if let data = defaults.data(forKey: key),
+           let decoded = try? JSONDecoder().decode([RecentFile].self, from: data) {
+            items = decoded
+        }
+    }
+
+    func record(repoFullName: String, branch: String, path: String) {
+        items = RecentFilesLogic.recording(
+            RecentFile(repoFullName: repoFullName, branch: branch, path: path),
+            into: items)
+        save()
+    }
+
+    func remove(_ item: RecentFile) {
+        items = RecentFilesLogic.removing(id: item.id, from: items)
+        save()
+    }
+
+    func clear(repoFullName: String, branch: String) {
+        items.removeAll { $0.repoFullName == repoFullName && $0.branch == branch }
+        save()
+    }
+
+    func items(repoFullName: String, branch: String) -> [RecentFile] {
+        RecentFilesLogic.filtered(items, repoFullName: repoFullName, branch: branch)
+    }
+
+    private func save() {
+        if let data = try? JSONEncoder().encode(items) {
+            defaults.set(data, forKey: key)
+        }
+    }
+}
+
+// MARK: - 编辑器多标签页（纯逻辑，可测）
+
+struct EditorTabsState: Equatable {
+    private(set) var paths: [String] = []
+    private(set) var selected: String?
+
+    init(initialPath: String) {
+        paths = [initialPath]
+        selected = initialPath
+    }
+
+    /// 打开：已开则只切换，不重复加标签。
+    mutating func open(_ path: String) {
+        if !paths.contains(path) { paths.append(path) }
+        selected = path
+    }
+
+    mutating func select(_ path: String) {
+        guard paths.contains(path) else { return }
+        selected = path
+    }
+
+    /// 关闭：关的是当前标签时选相邻（优先右侧，其次左侧）；关完为空返回 true 表示应退出编辑器。
+    @discardableResult
+    mutating func close(_ path: String) -> Bool {
+        guard let idx = paths.firstIndex(of: path) else { return paths.isEmpty }
+        paths.remove(at: idx)
+        if selected == path {
+            if idx < paths.count {
+                selected = paths[idx]
+            } else {
+                selected = paths.last
+            }
+        }
+        return paths.isEmpty
     }
 }

@@ -13,6 +13,8 @@ struct RootView: View {
                         .tabItem { Label("仓库", systemImage: "folder.fill") }
                     NavigationStack { NotificationsView() }
                         .tabItem { Label("通知", systemImage: "bell.fill") }
+                    NavigationStack { GistsView() }
+                        .tabItem { Label("Gist", systemImage: "doc.text.fill") }
                     NavigationStack { DownloadsView() }
                         .tabItem { Label("下载", systemImage: "arrow.down.circle.fill") }
                     NavigationStack { ProfileView() }

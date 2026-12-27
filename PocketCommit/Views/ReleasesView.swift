@@ -239,7 +239,7 @@ struct ReleaseEditorView: View {
     @Environment(\.dismiss) var dismiss
     @State private var tag: String
     @State private var name: String
-    @State private var body: String
+    @State private var releaseBody: String
     @State private var targetBranch: String
     @State private var draft: Bool
     @State private var prerelease: Bool
@@ -253,7 +253,7 @@ struct ReleaseEditorView: View {
         self.onSaved = onSaved
         _tag = State(initialValue: existing?.tagName ?? "")
         _name = State(initialValue: existing?.name ?? "")
-        _body = State(initialValue: existing?.body ?? "")
+        _releaseBody = State(initialValue: existing?.body ?? "")
         _targetBranch = State(initialValue: existing?.targetCommitish
                               ?? repo.defaultBranch)
         _draft = State(initialValue: existing?.draft ?? false)
@@ -282,7 +282,7 @@ struct ReleaseEditorView: View {
                     }
                 }
                 Section("发布说明") {
-                    TextEditor(text: $body)
+                    TextEditor(text: $releaseBody)
                         .frame(minHeight: 120)
                 }
                 Section("选项") {
@@ -326,10 +326,10 @@ struct ReleaseEditorView: View {
             if let existing {
                 saved = try await GitHubAPI.shared.updateRelease(
                     repo: repo, releaseID: existing.id, tag: trimmedTag,
-                    name: name, body: body, draft: draft, prerelease: prerelease)
+                    name: name, body: releaseBody, draft: draft, prerelease: prerelease)
             } else {
                 saved = try await GitHubAPI.shared.createRelease(
-                    repo: repo, tag: trimmedTag, name: name, body: body,
+                    repo: repo, tag: trimmedTag, name: name, body: releaseBody,
                     targetBranch: targetBranch.trimmingCharacters(in: .whitespaces),
                     draft: draft, prerelease: prerelease)
             }
