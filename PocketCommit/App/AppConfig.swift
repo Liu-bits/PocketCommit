@@ -4,7 +4,7 @@ enum AppConfig {
     /// 在 GitHub 注册 OAuth App 后，把 Client ID 填到这里。
     /// 注册步骤见 README「OAuth 注册」。Device Flow 只需要 Client ID，
     /// 不需要也不应该把 Client Secret 打进公开分发的 App。
-    static let gitHubClientID = "YOUR_GITHUB_OAUTH_CLIENT_ID"
+    static let gitHubClientID = "Ov23lihgSxcu5aA3HBCw"
 
     /// 授权范围：repo（读写仓库、提交、下载产物）+ workflow（触发 Actions）。
     /// 授权页上用户能看到这两项。
