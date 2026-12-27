@@ -130,7 +130,7 @@ final class AuthService: ObservableObject {
                 url: "https://github.com/login/oauth/access_token",
                 params: ["client_id": AppConfig.gitHubClientID,
                          "device_code": deviceCode,
-                         "grant_type": "urn:ietf:params:oauth:grant-type:device-code"])
+                         "grant_type": "urn:ietf:params:oauth:grant-type:device_code"])
             guard let resp = try? JSONDecoder().decode(TokenResponse.self, from: data) else { continue }
             if let token = resp.accessToken { return token }
             switch resp.error {
