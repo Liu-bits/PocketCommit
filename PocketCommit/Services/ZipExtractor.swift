@@ -13,14 +13,21 @@ enum ZipExtractor {
         case invalid
         case unsupportedMethod(UInt16)
         case inflateFailed
+        case tooLarge
+        case encrypted
         var errorDescription: String? {
             switch self {
             case .invalid: return NSLocalizedString("压缩包格式无法识别", comment: "")
             case .unsupportedMethod(let m): return String(format: NSLocalizedString("不支持的压缩方式（%lld）", comment: ""), Int(m))
             case .inflateFailed: return NSLocalizedString("解压失败，文件可能损坏", comment: "")
+            case .tooLarge: return NSLocalizedString("压缩包太大了（ZIP64 或单文件过大），暂不支持解压", comment: "")
+            case .encrypted: return NSLocalizedString("压缩包已加密，暂不支持解压", comment: "")
             }
         }
     }
+
+    /// 单文件解压后上限：防损坏/恶意包头声明天文数字把内存撑爆。
+    static let maxEntryBytes = 1_500_000_000
 
     static func extractAll(from zipData: Data) throws -> [Entry] {
         let bytes = [UInt8](zipData)
@@ -31,28 +38,44 @@ enum ZipExtractor {
         let minPos = max(0, bytes.count - 22 - 65536)
         var i = bytes.count - 22
         while i >= minPos {
-            if readU32(bytes, i) == 0x0605_4b50 { eocd = i; break }
+            if readU32(bytes, i) == 0x0605_4b50 {
+                // 注释长度必须正好对上剩余字节，免得把注释里伪造的签名当真
+                let commentLen = Int(readU16(bytes, i + 20))
+                if i + 22 + commentLen == bytes.count { eocd = i; break }
+            }
             i -= 1
         }
         guard eocd >= 0 else { throw ZipError.invalid }
         let total = Int(readU16(bytes, eocd + 10))
         var offset = Int(readU32(bytes, eocd + 16))
+        // ZIP64 的哨兵值：条数/偏移超出普通格式，如实报错而不是读错位
+        if total == 0xFFFF || offset == 0xFFFF_FFFF { throw ZipError.tooLarge }
 
         var entries: [Entry] = []
         for _ in 0..<total {
             guard offset + 46 <= bytes.count, readU32(bytes, offset) == 0x0201_4b50 else {
                 throw ZipError.invalid
             }
+            let flags = readU16(bytes, offset + 8)
+            if flags & 0x1 != 0 { throw ZipError.encrypted }
             let method = readU16(bytes, offset + 10)
             let compressedSize = Int(readU32(bytes, offset + 20))
             let uncompressedSize = Int(readU32(bytes, offset + 24))
+            if compressedSize == 0xFFFF_FFFF || uncompressedSize == 0xFFFF_FFFF
+                || uncompressedSize > maxEntryBytes {
+                throw ZipError.tooLarge
+            }
             let nameLen = Int(readU16(bytes, offset + 28))
             let extraLen = Int(readU16(bytes, offset + 30))
             let commentLen = Int(readU16(bytes, offset + 32))
             let localOffset = Int(readU32(bytes, offset + 42))
+            if localOffset == 0xFFFF_FFFF { throw ZipError.tooLarge }
             let nameStart = offset + 46
             guard nameStart + nameLen <= bytes.count else { throw ZipError.invalid }
-            let name = String(bytes: bytes[nameStart..<(nameStart + nameLen)], encoding: .utf8) ?? ""
+            let nameBytes = Array(bytes[nameStart..<(nameStart + nameLen)])
+            // 非 UTF-8 文件名退回 Latin-1，至少名字不为空、IPA 还能认出来
+            let name = String(bytes: nameBytes, encoding: .utf8)
+                ?? String(bytes: nameBytes, encoding: .isoLatin1) ?? ""
             offset = nameStart + nameLen + extraLen + commentLen
 
             if name.hasSuffix("/") { continue }  // 目录

@@ -3,12 +3,16 @@ import SwiftUI
 struct RepoDetailView: View {
     let repo: Repository
     @EnvironmentObject var drafts: DraftStore
+    @EnvironmentObject var downloads: DownloadManager
     @State private var branch: String
     @State private var branches: [Branch] = []
     @State private var tab = 0
 
     @State private var isStarred: Bool?
     @State private var starring = false
+    @State private var subscription: WatchSubscription?
+    @State private var subscriptionLoaded = false
+    @State private var watchingBusy = false
     @State private var showNewBranch = false
     @State private var newBranchName = ""
     @State private var branchToDelete: Branch?
@@ -16,20 +20,23 @@ struct RepoDetailView: View {
     @State private var showSettings = false
     @State private var notice: String?
     @State private var errorMessage: String?
+    @State private var branchBusy = false
 
-    init(repo: Repository) {
+    init(repo: Repository, initialBranch: String? = nil, initialTab: Int = 0) {
         self.repo = repo
-        _branch = State(initialValue: repo.defaultBranch)
+        _branch = State(initialValue: initialBranch ?? repo.defaultBranch)
+        _tab = State(initialValue: initialTab)
     }
 
     var body: some View {
         VStack(spacing: 0) {
             Picker("页签", selection: $tab) {
-                Text("文件").tag(0)
-                Text("提交").tag(1)
-                Text("Issues").tag(2)
-                Text("Actions").tag(3)
-                Text("Release").tag(4)
+                Text("概览").tag(0)
+                Text("文件").tag(1)
+                Text("提交").tag(2)
+                Text("Issues").tag(3)
+                Text("Actions").tag(4)
+                Text("Release").tag(5)
             }
             .pickerStyle(.segmented)
             .padding(.horizontal, 16)
@@ -54,12 +61,14 @@ struct RepoDetailView: View {
 
             switch tab {
             case 0:
-                FileBrowserView(repo: repo, branch: branch)
+                RepoHomeView(repo: repo, branch: branch)
             case 1:
-                CommitsView(repo: repo, branch: branch)
+                FileBrowserView(repo: repo, branch: branch)
             case 2:
-                IssuesView(repo: repo)
+                CommitsView(repo: repo, branch: branch)
             case 3:
+                IssuesView(repo: repo)
+            case 4:
                 ActionsView(repo: repo, branch: branch)
             default:
                 ReleasesView(repo: repo)
@@ -91,6 +100,17 @@ struct RepoDetailView: View {
                     }
                 }
                 .disabled(starring || isStarred == nil)
+                Menu {
+                    Button {
+                        downloadZip()
+                    } label: {
+                        Label("下载源码 ZIP", systemImage: "archivebox")
+                    }
+                    RepoShareMenuItems(repo: repo)
+                } label: {
+                    Image(systemName: "square.and.arrow.up")
+                }
+                watchMenu
                 branchMenu
             }
         }
@@ -131,7 +151,100 @@ struct RepoDetailView: View {
         }
         .task {
             await loadBranches()
-            isStarred = (try? await GitHubAPI.shared.isStarred(repo: repo)) ?? false
+            do {
+                isStarred = try await GitHubAPI.shared.isStarred(repo: repo)
+            } catch {
+                if !error.isCancellationError {
+                    // 查不到星标状态就保持未知（按钮禁用），不能假装没星标
+                    errorMessage = (error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription
+                }
+            }
+            do {
+                subscription = try await GitHubAPI.shared.subscription(repo: repo)
+                subscriptionLoaded = true
+            } catch {
+                if !error.isCancellationError {
+                    errorMessage = (error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription
+                    subscriptionLoaded = true
+                }
+            }
+        }
+    }
+
+    private var watchMenu: some View {
+        Menu {
+            Button {
+                Task { await setWatch(subscribed: true, ignored: false) }
+            } label: {
+                Label(subscription?.isWatching == true ? "正在 Watch" : "Watch 仓库",
+                      systemImage: subscription?.isWatching == true
+                          ? "checkmark" : "eye")
+            }
+            Button {
+                Task { await setWatch(subscribed: false, ignored: true) }
+            } label: {
+                Label(subscription?.ignored == true ? "正在忽略" : "忽略仓库",
+                      systemImage: subscription?.ignored == true
+                          ? "checkmark" : "eye.slash")
+            }
+            if subscription != nil {
+                Divider()
+                Button(role: .destructive) {
+                    Task { await clearWatch() }
+                } label: {
+                    Label("取消 Watch", systemImage: "bell.slash")
+                }
+            }
+        } label: {
+            if watchingBusy {
+                ProgressView().controlSize(.small)
+            } else {
+                Image(systemName: subscription?.isWatching == true
+                      ? "eye.fill"
+                      : (subscription?.ignored == true ? "eye.slash" : "eye"))
+                    .foregroundStyle(subscription?.isWatching == true
+                                     ? Theme.accent : Theme.textPrimary)
+            }
+        }
+        .disabled(watchingBusy || !subscriptionLoaded)
+    }
+
+    private func setWatch(subscribed: Bool, ignored: Bool) async {
+        guard !watchingBusy else { return }
+        watchingBusy = true
+        defer { watchingBusy = false }
+        do {
+            subscription = try await GitHubAPI.shared.setSubscription(
+                repo: repo, subscribed: subscribed, ignored: ignored)
+            notice = ignored
+                ? String(format: NSLocalizedString("已忽略 %@，不再收它的通知",
+                                                   comment: ""), repo.fullName)
+                : String(format: NSLocalizedString("已 Watch %@，有动态会通知你",
+                                                   comment: ""), repo.fullName)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func clearWatch() async {
+        guard !watchingBusy else { return }
+        watchingBusy = true
+        defer { watchingBusy = false }
+        do {
+            try await GitHubAPI.shared.deleteSubscription(repo: repo)
+            subscription = nil
+            notice = String(format: NSLocalizedString("已取消 Watch %@",
+                                                       comment: ""), repo.fullName)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 
@@ -155,6 +268,7 @@ struct RepoDetailView: View {
             } label: {
                 Label("新建分支", systemImage: "plus")
             }
+            .disabled(branchBusy)
             Menu {
                 ForEach(branches.filter {
                     $0.name != branch && $0.name != repo.defaultBranch
@@ -164,6 +278,7 @@ struct RepoDetailView: View {
                     } label: {
                         Label(b.name, systemImage: "trash")
                     }
+                    .disabled(branchBusy)
                 }
             } label: {
                 Label("删除分支", systemImage: "trash")
@@ -175,10 +290,35 @@ struct RepoDetailView: View {
     }
 
     private func loadBranches() async {
-        branches = (try? await GitHubAPI.shared.branches(repo: repo)) ?? []
+        do {
+            branches = try await GitHubAPI.shared.branches(repo: repo)
+        } catch {
+            if !error.isCancellationError {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+            return
+        }
         if !branches.contains(where: { $0.name == branch }),
            let first = branches.first {
             branch = first.name
+        }
+    }
+
+    /// 下载当前分支源码 ZIP：走下载管理器（选路径/进度/暂停），完成后在下载页解压查看。
+    private func downloadZip() {
+        do {
+            let request = try GitHubAPI.shared.repoZipDownloadRequest(repo: repo, branch: branch)
+            downloads.start(
+                request: request,
+                fileName: "\(repo.name)-\(branch.replacingOccurrences(of: "/", with: "-")).zip",
+                source: String(format: NSLocalizedString("源码 ZIP · %@ · %@", comment: ""),
+                               repo.fullName, branch),
+                extractIPA: false)
+            notice = NSLocalizedString("开始下载源码 ZIP，到「下载」页看进度，完成后点记录解压查看", comment: "")
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
@@ -200,12 +340,16 @@ struct RepoDetailView: View {
             }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
     private func createBranch() async {
+        guard !branchBusy else { return }
+        branchBusy = true
+        defer { branchBusy = false }
         let name = newBranchName.trimmingCharacters(in: .whitespaces)
         newBranchName = ""
         guard InputValidation.isValidBranchName(name) else {
@@ -225,18 +369,23 @@ struct RepoDetailView: View {
             notice = String(format: NSLocalizedString("已创建并切换到分支 %@", comment: ""), name)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
     private func deleteBranch(_ target: Branch) async {
+        guard !branchBusy else { return }
+        branchBusy = true
+        defer { branchBusy = false }
         do {
             try await GitHubAPI.shared.deleteBranch(repo: repo, name: target.name)
             await loadBranches()
             notice = String(format: NSLocalizedString("已删除分支 %@", comment: ""), target.name)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

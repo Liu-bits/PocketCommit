@@ -4,6 +4,7 @@ import SwiftUI
 struct DownloadsView: View {
     @EnvironmentObject var downloads: DownloadManager
     @State private var showFolderPicker = false
+    @State private var confirmClear = false
 
     var body: some View {
         List {
@@ -37,14 +38,32 @@ struct DownloadsView: View {
                         .foregroundStyle(Theme.textSecondary)
                 }
                 ForEach(downloads.records) { record in
-                    RecordRow(record: record)
+                    Group {
+                        if record.fileName.lowercased().hasSuffix(".zip"),
+                           FileManager.default.fileExists(atPath: record.savedPath) {
+                            NavigationLink {
+                                ZipBrowseView(record: record)
+                            } label: {
+                                RecordRow(record: record)
+                            }
+                        } else {
+                            RecordRow(record: record)
+                        }
+                    }
+                    .swipeActions(edge: .trailing) {
+                        Button(role: .destructive) {
+                            downloads.removeRecord(record)
+                        } label: {
+                            Label("删除记录", systemImage: "trash")
+                        }
+                    }
                 }
             } header: {
                 HStack {
                     Text("下载记录")
                     Spacer()
                     if !downloads.records.isEmpty {
-                        Button("清空记录") { downloads.clearRecords() }
+                        Button("清空记录") { confirmClear = true }
                             .font(.caption)
                     }
                 }
@@ -55,6 +74,13 @@ struct DownloadsView: View {
         .navigationTitle("下载")
         .sheet(isPresented: $showFolderPicker) {
             FolderPicker { url in downloads.setDestination(url) }
+        }
+        .confirmationDialog("清空下载记录？", isPresented: $confirmClear,
+                            titleVisibility: .visible) {
+            Button("清空记录", role: .destructive) { downloads.clearRecords() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只删记录列表，已经下载的文件还在原处。")
         }
     }
 }
@@ -158,5 +184,160 @@ private struct RecordRow: View {
             }
         }
         .padding(.vertical, 2)
+    }
+}
+
+/// ZIP 解压查看：列出包内文件，点文本文件预览内容，可分享单个文件。
+struct ZipBrowseView: View {
+    let record: DownloadRecord
+    @State private var entries: [ZipExtractor.Entry] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+    @State private var preview: ZipExtractor.Entry?
+
+    private var displayNames: [String: String] {
+        ZipBrowse.displayNames(for: entries.map(\.name))
+    }
+
+    var body: some View {
+        Group {
+            if loading {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if let errorMessage {
+                ErrorRetryView(message: errorMessage) { Task { await load() } }
+            } else if entries.isEmpty {
+                EmptyStateView(icon: "archivebox", title: "压缩包是空的",
+                               message: "这个 ZIP 里没有文件。")
+            } else {
+                List(Array(entries.enumerated()), id: \.offset) { _, entry in
+                    Button {
+                        preview = entry
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "doc")
+                                .foregroundStyle(Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(verbatim: displayNames[entry.name] ?? entry.name)
+                                    .font(.subheadline)
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                Text(formatBytes(Int64(entry.data.count)))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .appBackground()
+        .navigationTitle(record.fileName)
+        .navigationBarTitleDisplayMode(.inline)
+        .task { await load() }
+        .sheet(item: $preview) { entry in
+            ZipEntryPreviewView(entry: entry)
+        }
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        let path = record.savedPath
+        do {
+            entries = try await Task.detached(priority: .userInitiated) {
+                let data = try Data(contentsOf: URL(fileURLWithPath: path))
+                return try ZipExtractor.extractAll(from: data)
+                    .sorted { $0.name < $1.name }
+            }.value
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+}
+
+extension ZipExtractor.Entry: Identifiable {
+    public var id: String { name }
+}
+
+/// ZIP 查看纯逻辑（可测）：去掉 GitHub zipball 的顶层目录前缀显示。
+enum ZipBrowse {
+    static func displayName(_ name: String) -> String {
+        let parts = name.split(separator: "/", maxSplits: 1)
+        return parts.count == 2 ? String(parts[1]) : name
+    }
+
+    /// 只有全部文件共享同一顶层目录（GitHub zipball）时才剥掉它；
+    /// 否则原样显示，避免把 a/b.txt 和 c.txt 显示成同层。
+    static func displayNames(for names: [String]) -> [String: String] {
+        let tops = Set(names.compactMap { name -> String? in
+            let parts = name.split(separator: "/", maxSplits: 1)
+            return parts.count == 2 ? String(parts[0]) : nil
+        })
+        guard tops.count == 1, names.allSatisfy({ $0.contains("/") }) else {
+            return Dictionary(uniqueKeysWithValues: names.map { ($0, $0) })
+        }
+        return Dictionary(uniqueKeysWithValues: names.map { ($0, displayName($0)) })
+    }
+    static func isProbablyText(_ data: Data) -> Bool {
+        !data.prefix(8192).contains(0)
+    }
+}
+
+struct ZipEntryPreviewView: View {
+    let entry: ZipExtractor.Entry
+    @Environment(\.dismiss) private var dismiss
+
+    /// 写临时文件供分享（保留原文件名）
+    private var tempFileURL: URL? {
+        let name = (ZipBrowse.displayName(entry.name) as NSString).lastPathComponent
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(name.isEmpty ? "file" : name)
+        do { try entry.data.write(to: url, options: [.atomic]); return url }
+        catch { return nil }
+    }
+
+    var body: some View {
+        NavigationStack {
+            Group {
+                if ZipBrowse.isProbablyText(entry.data),
+                   let text = String(data: entry.data, encoding: .utf8) {
+                    ScrollView([.vertical, .horizontal]) {
+                        Text(verbatim: text)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Theme.textPrimary)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(16)
+                    }
+                } else {
+                    EmptyStateView(icon: "doc.badge.ellipsis", title: "二进制文件",
+                                   message: "这个文件不是文本，分享出去用其他 App 打开。")
+                }
+            }
+            .appBackground()
+            .navigationTitle(ZipBrowse.displayName(entry.name))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { dismiss() }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    if let url = tempFileURL {
+                        ShareLink(item: url) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                    }
+                }
+            }
+        }
     }
 }

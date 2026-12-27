@@ -80,11 +80,13 @@ struct CommitReviewView: View {
                 }
             }
             .appBackground()
+            .interactiveDismissDisabled(committing)
             .navigationTitle("提交到 \(branch)")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭") { dismiss() }
+                        .disabled(committing)
                 }
                 if successSHA == nil && !changes.isEmpty {
                     ToolbarItem(placement: .confirmationAction) {
@@ -106,6 +108,7 @@ struct CommitReviewView: View {
     }
 
     private func commit() async {
+        guard !committing, !changes.isEmpty else { return }
         committing = true
         errorMessage = nil
         defer { committing = false }
@@ -118,6 +121,7 @@ struct CommitReviewView: View {
             drafts.clear(repo: repo.fullName, branch: branch)
             successSHA = result.sha
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -134,9 +138,13 @@ struct ChangeRow: View {
     let change: DraftChange
     @EnvironmentObject var drafts: DraftStore
     @State private var expanded = false
+    /// diff 统计只算一次：body 每次重渲染都跑 LCS，大文件会卡
+    @State private var stats: (added: Int, removed: Int)
 
-    private var stats: (added: Int, removed: Int) {
-        DiffEngine.stats(original: change.originalContent, new: change.content)
+    init(change: DraftChange) {
+        self.change = change
+        _stats = State(initialValue: DiffEngine.stats(
+            original: change.originalContent, new: change.content))
     }
 
     var body: some View {
@@ -175,7 +183,13 @@ struct ChangeRow: View {
                 let lines = DiffEngine.diff(original: change.originalContent,
                                             new: change.content)
                 if lines.isEmpty {
-                    Text("内容无变化").font(.caption).foregroundStyle(Theme.textSecondary)
+                    // 删除/改名常常没有内容 diff，别误报「内容无变化」
+                    Text(change.kind == .delete
+                         ? "将删除这个文件"
+                         : change.kind == .rename
+                             ? "只改路径，内容不变"
+                             : "内容无变化")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
                 } else {
                     ScrollView(.horizontal, showsIndicators: false) {
                         VStack(alignment: .leading, spacing: 1) {

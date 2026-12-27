@@ -7,6 +7,11 @@ enum GitHubError: LocalizedError {
     case invalidResponse
     case message(String)
 
+    var isNotFound: Bool {
+        if case .http(let code, _) = self { return code == 404 }
+        return false
+    }
+
     var errorDescription: String? {
         switch self {
         case .notLoggedIn: return NSLocalizedString("还没有登录 GitHub", comment: "")
@@ -20,7 +25,7 @@ enum GitHubError: LocalizedError {
 
 final class GitHubAPI {
     static let shared = GitHubAPI()
-    private let base = URL(string: "https://api.github.com")!
+    private let base = "https://api.github.com"
     private let session: URLSession
 
     private init() {
@@ -39,9 +44,12 @@ final class GitHubAPI {
                              accept: String = "application/vnd.github+json") throws -> URLRequest {
         guard let token else { throw GitHubError.notLoggedIn }
         // path 已逐段编码，用字符串拼接避免 appendingPathComponent 二次编码 %
-        var components = URLComponents(string: base.absoluteString + "/" + path)!
+        guard var components = URLComponents(string: base + "/" + path) else {
+            throw GitHubError.invalidResponse
+        }
         if !query.isEmpty { components.queryItems = query }
-        var request = URLRequest(url: components.url!)
+        guard let url = components.url else { throw GitHubError.invalidResponse }
+        var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue(accept, forHTTPHeaderField: "Accept")
@@ -84,8 +92,11 @@ final class GitHubAPI {
         try JSONSerialization.data(withJSONObject: object)
     }
 
+    /// 单个路径段编码：urlPathAllowed 含 /，标签名里的斜杠不编码会把路径拆成两段。
     private func enc(_ s: String) -> String {
-        s.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? s
+        var allowed = CharacterSet.urlPathAllowed
+        allowed.remove(charactersIn: "/")
+        return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
     }
 
     /// 路径逐段编码，保留斜杠
@@ -142,8 +153,15 @@ final class GitHubAPI {
     /// 不会硬覆盖；调用前还会先比对 baseHeadSHA 做冲突提醒。
     func commit(repo: Repository, branch: String, message: String,
                 changes: [DraftChange]) async throws -> CreatedCommit {
+        guard !changes.isEmpty else {
+            throw GitHubError.message(NSLocalizedString("没有要提交的改动", comment: ""))
+        }
         let currentHead = try await branchHeadSHA(repo: repo, branch: branch)
-        if let base = changes.first?.baseHeadSHA, !base.isEmpty, base != currentHead {
+        // 每条草稿的基准都要查：不同时间存的草稿基准可能不一样，只查第一条会漏
+        let staleBase = changes.contains {
+            !$0.baseHeadSHA.isEmpty && $0.baseHeadSHA != currentHead
+        }
+        if staleBase {
             throw GitHubError.conflict(NSLocalizedString("远程分支已经有新提交了，你的草稿基于旧版本。为避免覆盖别人的改动，已停止提交：请先刷新仓库、对照最新内容再重新编辑。", comment: ""))
         }
 
@@ -157,7 +175,7 @@ final class GitHubAPI {
                 treeEntries.append(["path": change.path, "mode": "100644",
                                     "type": "blob", "sha": NSNull()])
             case .rename:
-                if let original = change.originalPath {
+                if let original = change.originalPath, original != change.path {
                     treeEntries.append(["path": original, "mode": "100644",
                                         "type": "blob", "sha": NSNull()])
                 }
@@ -222,6 +240,11 @@ final class GitHubAPI {
         return resp.workflowRuns
     }
 
+    /// GET /repos/{owner}/{repo}/actions/runs/{run_id}（刷新单个运行状态）
+    func run(repo: Repository, runID: Int) async throws -> WorkflowRun {
+        try await send(makeRequest("repos/\(repo.fullName)/actions/runs/\(runID)"))
+    }
+
     func jobs(repo: Repository, runID: Int) async throws -> [WorkflowJob] {
         let resp: JobsResponse = try await send(
             makeRequest("repos/\(repo.fullName)/actions/runs/\(runID)/jobs",
@@ -280,6 +303,12 @@ final class GitHubAPI {
     func releases(repo: Repository) async throws -> [Release] {
         try await send(makeRequest("repos/\(repo.fullName)/releases",
                                    query: [URLQueryItem(name: "per_page", value: "30")]))
+    }
+
+    /// 仓库源码 ZIP（当前分支）：GET /repos/{owner}/{repo}/zipball/{ref}，302 到 codeload
+    func repoZipDownloadRequest(repo: Repository, branch: String) throws -> URLRequest {
+        try makeRequest("repos/\(repo.fullName)/zipball/\(encPath(branch))",
+                        accept: "application/vnd.github+json")
     }
 
     func releaseAssetDownloadRequest(repo: Repository, assetID: Int) throws -> URLRequest {
@@ -385,7 +414,7 @@ final class GitHubAPI {
 
     /// PATCH /notifications/threads/{thread_id}
     func markNotificationRead(id: String) async throws {
-        try await sendNoContent(makeRequest("notifications/threads/\(id)", method: "PATCH"))
+        try await sendNoContent(makeRequest("notifications/threads/\(enc(id))", method: "PATCH"))
     }
 
     /// PUT /notifications，last_read_at 为 ISO8601 时间。
@@ -679,9 +708,13 @@ final class GitHubAPI {
 
     /// 解析 workflow YAML 里的 workflow_dispatch inputs，生成动态表单。
     /// 这是轻量解析，只处理常见写法；解析不到就按无参数触发。
-    func dispatchInputs(repo: Repository, workflow: Workflow, branch: String) async -> [DispatchInput] {
-        guard let file = try? await fileContent(repo: repo, path: workflow.path, branch: branch),
-              let yaml = file.decodedText else { return [] }
+    /// 读不到 workflow 文件时抛错让界面提示，而不是假装没有参数直接触发。
+    func dispatchInputs(repo: Repository, workflow: Workflow, branch: String) async throws -> [DispatchInput] {
+        let file = try await fileContent(repo: repo, path: workflow.path, branch: branch)
+        guard let yaml = file.decodedText else {
+            throw GitHubError.message(NSLocalizedString(
+                "读不到这个工作流的参数定义，文件可能太大了", comment: ""))
+        }
         return WorkflowYAMLParser.parseDispatchInputs(yaml)
     }
 
@@ -868,7 +901,316 @@ final class GitHubAPI {
         try await send(makeRequest("repos/\(repo.fullName)/traffic/clones"))
     }
 
+    // MARK: - Fork / 模板生成
+
+    /// POST /repos/{owner}/{repo}/forks {name?, default_branch_only}
+    /// 返回新仓库（GitHub 异步复制，可能稍后才完整）。
+    func forkRepository(repo: Repository, name: String,
+                        defaultBranchOnly: Bool) async throws -> Repository {
+        var payload: [String: Any] = ["default_branch_only": defaultBranchOnly]
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        if !trimmed.isEmpty { payload["name"] = trimmed }
+        return try await send(makeRequest("repos/\(repo.fullName)/forks",
+                                          method: "POST", body: jsonBody(payload)))
+    }
+
+    /// POST /repos/{template_owner}/{template_repo}/generate
+    /// {name, description?, private, include_all_branches}
+    func generateFromTemplate(template: Repository, name: String,
+                              description: String, isPrivate: Bool,
+                              includeAllBranches: Bool) async throws -> Repository {
+        var payload: [String: Any] = [
+            "name": name.trimmingCharacters(in: .whitespaces),
+            "private": isPrivate,
+            "include_all_branches": includeAllBranches
+        ]
+        if !description.isEmpty { payload["description"] = description }
+        return try await send(makeRequest("repos/\(template.fullName)/generate",
+                                          method: "POST", body: jsonBody(payload)))
+    }
+
+    // MARK: - Issue / PR 新建
+
+    /// GET /repos/{owner}/{repo}/assignees，可被指派的用户
+    func assignees(repo: Repository) async throws -> [GitHubUser] {
+        try await send(makeRequest("repos/\(repo.fullName)/assignees", query: [
+            URLQueryItem(name: "per_page", value: "100")
+        ]))
+    }
+
+    /// POST /repos/{owner}/{repo}/issues {title, body?, labels?, assignees?}
+    func createIssue(repo: Repository, title: String, body: String,
+                     labels: [String], assignees: [String]) async throws -> Issue {
+        var payload: [String: Any] = ["title": title]
+        if !body.isEmpty { payload["body"] = body }
+        if !labels.isEmpty { payload["labels"] = labels }
+        if !assignees.isEmpty { payload["assignees"] = assignees }
+        return try await send(makeRequest("repos/\(repo.fullName)/issues",
+                                          method: "POST", body: jsonBody(payload)))
+    }
+
+    /// POST /repos/{owner}/{repo}/pulls {title, body?, head, base, draft}
+    /// head 为同仓库分支名；跨 fork 需 "owner:branch" 形式，本界面只选同仓库分支。
+    func createPullRequest(repo: Repository, title: String, body: String,
+                           head: String, base: String,
+                           draft: Bool) async throws -> PullRequest {
+        var payload: [String: Any] = [
+            "title": title, "head": head, "base": base, "draft": draft
+        ]
+        if !body.isEmpty { payload["body"] = body }
+        return try await send(makeRequest("repos/\(repo.fullName)/pulls",
+                                          method: "POST", body: jsonBody(payload)))
+    }
+
+    // MARK: - 仓库概览
+
+    /// GET /repos/{owner}/{repo}/languages → {语言: 字节数}
+    func languages(repo: Repository) async throws -> [String: Int] {
+        try await send(makeRequest("repos/\(repo.fullName)/languages"))
+    }
+
+    /// GET /repos/{owner}/{repo}/readme?ref=<branch>，无 README 时抛 404 错误
+    func readme(repo: Repository, branch: String) async throws -> FileContentResponse {
+        try await send(makeRequest("repos/\(repo.fullName)/readme", query: [
+            URLQueryItem(name: "ref", value: branch)
+        ]))
+    }
+
+    // MARK: - Watch 订阅
+
+    /// GET /repos/{owner}/{repo}/subscription：404 表示未订阅，返回 nil。
+    func subscription(repo: Repository) async throws -> WatchSubscription? {
+        let request = try makeRequest("repos/\(repo.fullName)/subscription")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw GitHubError.invalidResponse
+        }
+        if http.statusCode == 404 { return nil }
+        try check(response: response, data: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do { return try decoder.decode(WatchSubscription.self, from: data) }
+        catch { throw GitHubError.invalidResponse }
+    }
+
+    /// PUT /repos/{owner}/{repo}/subscription {subscribed, ignored}
+    /// Watch: subscribed=true, ignored=false；忽略: subscribed=false, ignored=true。
+    @discardableResult
+    func setSubscription(repo: Repository, subscribed: Bool,
+                         ignored: Bool) async throws -> WatchSubscription {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/subscription", method: "PUT",
+            body: jsonBody(["subscribed": subscribed, "ignored": ignored])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/subscription：取消 Watch（回到默认）。
+    func deleteSubscription(repo: Repository) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/subscription", method: "DELETE"))
+    }
+
+    // MARK: - Issue/PR 指派、标签、里程碑编辑
+
+    /// PATCH /repos/{owner}/{repo}/issues/{number}
+    /// labels/assignees 传完整新集合（空数组=清空）；milestone 传编号，
+    /// clearMilestone=true 时传 null 清除。PR 同样走 issues 接口改这三项。
+    @discardableResult
+    func updateIssueMeta(repo: Repository, number: Int,
+                         labels: [String]?, assignees: [String]?,
+                         milestone: Int?, clearMilestone: Bool) async throws -> Issue {
+        var payload: [String: Any] = [:]
+        if let labels { payload["labels"] = labels }
+        if let assignees { payload["assignees"] = assignees }
+        if clearMilestone {
+            payload["milestone"] = NSNull()
+        } else if let milestone {
+            payload["milestone"] = milestone
+        }
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/issues/\(number)", method: "PATCH",
+            body: jsonBody(payload)))
+    }
+
+    // MARK: - 评论编辑 / 删除
+
+    /// PATCH /repos/{owner}/{repo}/issues/comments/{comment_id} {body}
+    /// 只能改自己的评论（仓库管理员除外），否则 GitHub 返回 403/404。
+    @discardableResult
+    func updateIssueComment(repo: Repository, commentID: Int,
+                            body: String) async throws -> IssueComment {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/issues/comments/\(commentID)",
+            method: "PATCH", body: jsonBody(["body": body])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/issues/comments/{comment_id}
+    func deleteIssueComment(repo: Repository, commentID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/issues/comments/\(commentID)",
+            method: "DELETE"))
+    }
+
+    // MARK: - 组织
+
+    /// GET /user/orgs：当前用户所属组织。
+    func organizations() async throws -> [Organization] {
+        try await send(makeRequest("user/orgs", query: [
+            URLQueryItem(name: "per_page", value: "100")
+        ]))
+    }
+
+    /// GET /orgs/{org}：组织详情（描述/地点/公开仓库数等）。
+    func organization(login: String) async throws -> Organization {
+        try await send(makeRequest("orgs/\(enc(login))"))
+    }
+
+    /// GET /orgs/{org}/repos：组织仓库（私有仓库需成员权限，接口按 token 权限过滤）。
+    func organizationRepositories(login: String) async throws -> [Repository] {
+        var all: [Repository] = []
+        for page in 1...3 {
+            let items: [Repository] = try await send(makeRequest(
+                "orgs/\(enc(login))/repos", query: [
+                    URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "page", value: "\(page)"),
+                    URLQueryItem(name: "sort", value: "updated")
+                ]))
+            all.append(contentsOf: items)
+            if items.count < 100 { break }
+        }
+        return all.sorted { $0.updatedAt > $1.updatedAt }
+    }
+
+    /// GET /repos/{owner}/{repo}：按全名取仓库（全局搜索点开 Issue/PR 时用）。
+    func repository(fullName: String) async throws -> Repository {
+        try await send(makeRequest("repos/\(encPath(fullName))"))
+    }
+
+    /// GET /repos/{owner}/{repo}/pulls/{pull_number}
+    func pullRequest(repo: Repository, number: Int) async throws -> PullRequest {
+        try await send(makeRequest("repos/\(repo.fullName)/pulls/\(number)"))
+    }
+
+    // MARK: - 仓库删除 / 转让（危险操作）
+
+    /// DELETE /repos/{owner}/{repo}。注意：OAuth token 还需 delete_repo scope，
+    /// 本 App 登录 scope 是 repo+workflow，没有 delete_repo 时 GitHub 会拒绝，
+    /// 错误原样抛给界面显示，不假装成功。
+    func deleteRepository(repo: Repository) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)", method: "DELETE"))
+    }
+
+    /// POST /repos/{owner}/{repo}/transfer {new_owner}
+    /// 需要对仓库有 admin 权限；转给个人时对方要接受邀请才完成，
+    /// 转给组织时操作者需在该组织有建仓权限。返回转让后的仓库。
+    @discardableResult
+    func transferRepository(repo: Repository, newOwner: String) async throws -> Repository {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/transfer", method: "POST",
+            body: jsonBody(["new_owner": newOwner])))
+    }
+
+    // MARK: - Actions 环境与环境变量
+
+    /// 环境名进路径段时严格编码（空格/特殊字符），斜杠已在校验层拒绝。
+    private func encSegment(_ s: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
+    }
+
+    /// GET /repos/{owner}/{repo}/environments
+    func environments(repo: Repository) async throws -> [ActionsEnvironment] {
+        let resp: ActionsEnvironmentsResponse = try await send(makeRequest(
+            "repos/\(repo.fullName)/environments",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+        return resp.environments
+    }
+
+    /// PUT /repos/{owner}/{repo}/environments/{environment_name}
+    /// 新建或更新环境；空 body = 无保护规则的普通环境。
+    @discardableResult
+    func createEnvironment(repo: Repository, name: String) async throws -> ActionsEnvironment {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(name))",
+            method: "PUT", body: jsonBody([:])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/environments/{environment_name}
+    func deleteEnvironment(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(name))",
+            method: "DELETE"))
+    }
+
+    /// GET /repos/{owner}/{repo}/environments/{environment_name}/variables
+    func environmentVariables(repo: Repository,
+                              environment: String) async throws -> [ActionsVariable] {
+        let resp: ActionsVariablesResponse = try await send(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(environment))/variables",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+        return resp.variables
+    }
+
+    /// POST /repos/{owner}/{repo}/environments/{environment_name}/variables
+    func createEnvironmentVariable(repo: Repository, environment: String,
+                                   name: String, value: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(environment))/variables",
+            method: "POST", body: jsonBody(["name": name, "value": value])))
+    }
+
+    /// PATCH /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}
+    func updateEnvironmentVariable(repo: Repository, environment: String,
+                                   name: String, value: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(environment))/variables/\(enc(name))",
+            method: "PATCH", body: jsonBody(["name": name, "value": value])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/environments/{environment_name}/variables/{name}
+    func deleteEnvironmentVariable(repo: Repository, environment: String,
+                                   name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/environments/\(encSegment(environment))/variables/\(enc(name))",
+            method: "DELETE"))
+    }
+
+    // MARK: - 全局搜索增强
+
+    /// GET /search/users?q=
+    func searchUsers(query: String) async throws -> [GitHubUser] {
+        let resp: SearchUsersResponse = try await send(makeRequest(
+            "search/users", query: [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "per_page", value: "30")
+            ]))
+        return resp.items
+    }
+
+    /// GET /search/issues?q=（Issue 和 PR 都在里面，pull_request 字段区分）
+    func searchIssues(query: String) async throws -> [GlobalIssueSearchItem] {
+        let resp: SearchIssuesResponse = try await send(makeRequest(
+            "search/issues", query: [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "per_page", value: "30"),
+                URLQueryItem(name: "sort", value: "updated"),
+                URLQueryItem(name: "order", value: "desc")
+            ]))
+        return resp.items
+    }
+
+    /// GET /search/code?q=（跨仓库，带 text-match 片段；只搜默认分支）
+    func searchCodeGlobal(query: String) async throws -> [CodeSearchItem] {
+        let resp: CodeSearchResponse = try await send(makeRequest(
+            "search/code", query: [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "per_page", value: "30")
+            ], accept: "application/vnd.github.text-match+json"))
+        return resp.items
+    }
 }
+
 
 enum WorkflowYAMLParser {
     static func parseDispatchInputs(_ yaml: String) -> [DispatchInput] {
@@ -877,6 +1219,7 @@ enum WorkflowYAMLParser {
         var inDispatch = false
         var inInputs = false
         var inputsIndent = 0
+        var nameIndent: Int? = nil   // inputs 子项的实际缩进（2/4 空格都认）
         var current: DispatchInput?
         var inOptions = false
 
@@ -886,6 +1229,15 @@ enum WorkflowYAMLParser {
         func flush() {
             if let c = current { inputs.append(c); current = nil }
         }
+        func unquote(_ value: String) -> String {
+            var v = value.trimmingCharacters(in: .whitespaces)
+            if v.count >= 2,
+               (v.hasPrefix("\"") && v.hasSuffix("\""))
+                || (v.hasPrefix("'") && v.hasSuffix("'")) {
+                v = String(v.dropFirst().dropLast())
+            }
+            return v
+        }
 
         for raw in lines {
             let line = raw.replacingOccurrences(of: "\t", with: "  ")
@@ -893,7 +1245,12 @@ enum WorkflowYAMLParser {
             if trimmed.isEmpty || trimmed.hasPrefix("#") { continue }
             let ind = indent(of: line)
 
-            if trimmed.hasPrefix("workflow_dispatch") { inDispatch = true; continue }
+            if trimmed.hasPrefix("workflow_dispatch") {
+                inDispatch = true
+                // workflow_dispatch: { inputs: ... } 这种内联写法解析不了，
+                // 按无参数处理，触发时 GitHub 会报错说明缺参数
+                continue
+            }
             guard inDispatch else { continue }
 
             if !inInputs {
@@ -905,33 +1262,85 @@ enum WorkflowYAMLParser {
             if ind <= inputsIndent && !trimmed.hasPrefix("-") { break }
 
             if inOptions && trimmed.hasPrefix("-") {
-                let opt = trimmed.dropFirst().trimmingCharacters(in: CharacterSet(charactersIn: " \"'"))
-                current?.options.append(opt)
+                let opt = unquote(String(trimmed.dropFirst()))
+                if !opt.isEmpty { current?.options.append(opt) }
                 continue
             }
             inOptions = false
 
-            // 输入名：inputs 下一层、冒号结尾、无空格
-            if ind == inputsIndent + 2, trimmed.hasSuffix(":"),
-               !trimmed.contains(" ") {
+            // 输入名：inputs 的直接子层、冒号结尾、无空格（可带引号）
+            let nameCandidate = unquote(String(trimmed.dropLast()))
+            if trimmed.hasSuffix(":"), !trimmed.contains(" "),
+               nameIndent == nil || ind == nameIndent {
+                if nameIndent == nil { nameIndent = ind }
                 flush()
-                current = DispatchInput(name: String(trimmed.dropLast()))
+                current = DispatchInput(name: nameCandidate)
                 continue
             }
             guard current != nil, let colon = trimmed.firstIndex(of: ":") else { continue }
             let key = String(trimmed[..<colon])
-            let value = trimmed[trimmed.index(after: colon)...]
-                .trimmingCharacters(in: CharacterSet(charactersIn: " \"'"))
+            let value = unquote(String(trimmed[trimmed.index(after: colon)...]))
             switch key {
             case "description": current?.description = value
             case "required": current?.required = (value == "true")
             case "default": current?.defaultValue = value
             case "type": current?.type = value
-            case "options": inOptions = true
+            case "options":
+                if value.hasPrefix("["), value.hasSuffix("]") {
+                    // 内联选项：options: [a, b, c]
+                    current?.options = value.dropFirst().dropLast()
+                        .split(separator: ",")
+                        .map { unquote(String($0)) }
+                        .filter { !$0.isEmpty }
+                } else {
+                    inOptions = true
+                }
             default: break
             }
         }
         flush()
         return inputs
+    }
+}
+
+/// 手动触发表单的纯逻辑：初始值与校验，可单测。
+enum DispatchFormLogic {
+    /// choice 没写 default 时选第一项、boolean 没写 default 时为 false，
+    /// 免得界面显示一个值、实际提交时却把参数过滤掉。
+    static func initialValues(for inputs: [DispatchInput]) -> [String: String] {
+        var values: [String: String] = [:]
+        for input in inputs {
+            switch input.type {
+            case "boolean":
+                values[input.name] = input.defaultValue.isEmpty
+                    ? "false" : input.defaultValue
+            case "choice":
+                values[input.name] = input.defaultValue.isEmpty
+                    ? (input.options.first ?? "") : input.defaultValue
+            default:
+                values[input.name] = input.defaultValue
+            }
+        }
+        return values
+    }
+
+    /// 返回第一个校验不过的参数名与原因 key；全过返回 nil。
+    static func firstInvalid(inputs: [DispatchInput],
+                             values: [String: String]) -> (name: String, reason: String)? {
+        for input in inputs {
+            let value = (values[input.name] ?? "")
+                .trimmingCharacters(in: .whitespaces)
+            if input.required && value.isEmpty {
+                return (input.name, "required")
+            }
+            if input.type == "number", !value.isEmpty, Double(value) == nil {
+                return (input.name, "number")
+            }
+            if input.type == "choice", !value.isEmpty,
+               !input.options.isEmpty, !input.options.contains(value) {
+                return (input.name, "choice")
+            }
+        }
+        return nil
     }
 }

@@ -6,8 +6,11 @@ struct FileView: View {
     let branch: String
     let path: String
     let headSHA: String
+    /// 外层（多标签页）传入的编辑器字号；不传时读设置
+    var editorFontSize: CGFloat? = nil
 
     @EnvironmentObject var drafts: DraftStore
+    @EnvironmentObject var settings: AppSettings
     @State private var originalText: String?
     @State private var imageData: Data?
     @State private var editedText = ""
@@ -18,6 +21,12 @@ struct FileView: View {
     @State private var findText = ""
     @State private var replaceText = ""
     @State private var savedFlash = false
+    @State private var showOutline = false
+    @State private var outlineSymbols: [SymbolItem] = []
+    @State private var scrollToLine: Int?
+    @State private var showSnippetShare = false
+    @State private var showFileExporter = false
+    @State private var exportError: String?
 
     enum Mode: CaseIterable {
         case preview, code, edit
@@ -39,6 +48,9 @@ struct FileView: View {
         drafts.changes(repo: repo.fullName, branch: branch).first { $0.path == path }
     }
     private var isDirty: Bool { editedText != (originalText ?? "") }
+    private var fontSize: CGFloat {
+        editorFontSize ?? CGFloat(settings.editorFontSize)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -67,6 +79,7 @@ struct FileView: View {
                             editedText = editedText.replacingOccurrences(of: findText, with: replaceText)
                         }
                         .font(.subheadline)
+                        .disabled(findText.isEmpty)
                     }
                     Button {
                         showFind = false
@@ -86,8 +99,10 @@ struct FileView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage {
-                    EmptyStateView(icon: "exclamationmark.triangle",
-                                   title: "打不开", message: LocalizedStringKey(errorMessage))
+                    ErrorRetryView(message: errorMessage, title: "打不开",
+                                   icon: "exclamationmark.triangle") {
+                        Task { await load() }
+                    }
                 } else if isImage {
                     imagePreview
                 } else {
@@ -96,10 +111,12 @@ struct FileView: View {
                         previewView
                     case .code:
                         CodeEditorView(text: .constant(editedText), language: language,
-                                       isEditable: false, searchTerm: findText)
+                                       isEditable: false, searchTerm: findText,
+                                       fontSize: fontSize, scrollToLine: $scrollToLine)
                     case .edit:
                         CodeEditorView(text: $editedText, language: language,
-                                       isEditable: true, searchTerm: findText)
+                                       isEditable: true, searchTerm: findText,
+                                       fontSize: fontSize, scrollToLine: $scrollToLine)
                     }
                 }
             }
@@ -120,10 +137,42 @@ struct FileView: View {
                     } label: {
                         Label("Blame", systemImage: "person.text.rectangle")
                     }
+                    if !isImage {
+                        Button {
+                            showSnippetShare = true
+                        } label: {
+                            Label("分享代码片段", systemImage: "text.quote")
+                        }
+                    }
+                    Button {
+                        showFileExporter = true
+                    } label: {
+                        Label("下载此文件", systemImage: "arrow.down.doc")
+                    }
+                    .disabled(fileData == nil)
+                    if let tempURL = tempFileURL() {
+                        ShareLink(item: tempURL) {
+                            Label("分享此文件", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    if let url = ShareTools.filePermalink(
+                        repoFullName: repo.fullName, branch: branch, path: path) {
+                        Link(destination: url) {
+                            Label("在 GitHub 网页打开", systemImage: "safari")
+                        }
+                    }
+                    Divider()
+                    RepoShareMenuItems(repo: repo)
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
                 if !isImage {
+                    Button {
+                        outlineSymbols = SymbolOutline.parse(
+                            source: editedText, language: language)
+                        showOutline = true
+                    } label: { Image(systemName: "list.bullet.indent") }
+                        .accessibilityLabel("大纲")
                     Button {
                         showFind.toggle()
                     } label: { Image(systemName: "magnifyingglass") }
@@ -139,14 +188,90 @@ struct FileView: View {
                 }
             }
         }
-        .task {
-            RecentFilesStore.shared.record(repoFullName: repo.fullName,
-                                           branch: branch, path: path)
-            await load()
+        .task { await load() }
+        .sheet(isPresented: $showOutline) {
+            outlineSheet
+        }
+        .sheet(isPresented: $showSnippetShare) {
+            SnippetShareView(repo: repo, branch: branch, path: path, source: editedText)
+        }
+        .fileExporter(isPresented: $showFileExporter,
+                      document: RawFileDocument(data: fileData ?? Data()),
+                      contentType: .data,
+                      defaultFilename: (path as NSString).lastPathComponent) { result in
+            if case .failure(let error) = result {
+                exportError = error.localizedDescription
+            }
+        }
+        .alert("保存文件失败", isPresented: Binding(
+            get: { exportError != nil },
+            set: { if !$0 { exportError = nil } })) {
+            Button("好", role: .cancel) { exportError = nil }
+        } message: {
+            Text(exportError ?? "")
         }
         .onDisappear {
-            // 离开编辑页自动存草稿，防丢
-            if mode == .edit && isDirty { saveDraft() }
+            // 离开页面自动存草稿防丢：切到预览/代码页再离开也一样，
+            // 不能只认编辑模式（loading/加载失败时 isDirty 为 false，不会误存）
+            if !loading && errorMessage == nil && isDirty { saveDraft() }
+        }
+    }
+
+    /// 符号大纲：按 kind 图标列出声明，点选跳到该行
+    private var outlineSheet: some View {
+        NavigationStack {
+            Group {
+                if outlineSymbols.isEmpty {
+                    EmptyStateView(
+                        icon: "list.bullet.indent",
+                        title: "没有识别到符号",
+                        message: "这个文件里没有识别到类、函数等声明，或者这种语言暂不支持大纲。")
+                } else {
+                    List(outlineSymbols) { symbol in
+                        Button {
+                            jump(to: symbol)
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: symbol.kind.systemImage)
+                                    .foregroundStyle(Theme.accent)
+                                    .frame(width: 24)
+                                Text(verbatim: symbol.name)
+                                    .font(.subheadline.monospaced())
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                Spacer()
+                                Text(symbol.kind.label)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                Text(String(format: NSLocalizedString("第 %lld 行", comment: ""),
+                                            symbol.line))
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+                    .listStyle(.plain)
+                    .scrollContentBackground(.hidden)
+                }
+            }
+            .appBackground()
+            .navigationTitle("符号大纲")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("关闭") { showOutline = false }
+                }
+            }
+        }
+    }
+
+    private func jump(to symbol: SymbolItem) {
+        showOutline = false
+        // 预览页没有行概念，先切到代码页再滚
+        if mode == .preview { mode = .code }
+        // 等 sheet 收起、编辑器挂载后再下发滚动目标
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            scrollToLine = symbol.line
         }
     }
 
@@ -176,42 +301,87 @@ struct FileView: View {
         case "json":
             JSONPreview(text: editedText)
         default:
-            CodeEditorView(text: .constant(editedText), language: language, isEditable: false)
+            CodeEditorView(text: .constant(editedText), language: language,
+                           isEditable: false, fontSize: fontSize,
+                           scrollToLine: $scrollToLine)
+        }
+    }
+
+    /// 当前文件字节（图片用原图数据，文本用编辑后内容）。
+    private var fileData: Data? {
+        if isImage { return imageData }
+        return editedText.isEmpty && originalText == nil ? nil : Data(editedText.utf8)
+    }
+
+    /// 分享用临时文件（文件名与仓库内一致）。
+    private func tempFileURL() -> URL? {
+        guard let data = fileData else { return nil }
+        // 按仓库+路径分子目录：不同仓库同名文件分享时不互相覆盖
+        let dir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("pc-share-\(abs((repo.fullName + "/" + path).hashValue))")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent((path as NSString).lastPathComponent)
+        do {
+            try data.write(to: url, options: [.atomic])
+            return url
+        } catch {
+            return nil
         }
     }
 
     private func load() async {
         loading = true
+        errorMessage = nil
         defer { loading = false }
         // 新建草稿文件：远程还不存在
         if let draft = existingDraft, draft.kind == .create {
             originalText = nil
             editedText = draft.content ?? ""
             mode = .edit
+            RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                           branch: branch, path: path)
             return
         }
         do {
             let file = try await GitHubAPI.shared.fileContent(repo: repo, path: path, branch: branch)
             if isImage {
                 imageData = file.decodedData
+                if imageData != nil {
+                    RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                                   branch: branch, path: path)
+                }
                 return
             }
             guard let text = file.decodedText else {
-                errorMessage = NSLocalizedString("这是二进制文件，暂不支持在手机上查看和编辑", comment: "")
+                // contents 接口对 >1MB 文件不回内容（encoding 为 none），
+                // 和二进制区分开，别误导用户
+                errorMessage = (file.encoding == "none" || file.size > 1_000_000)
+                    ? NSLocalizedString("文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑", comment: "")
+                    : NSLocalizedString("这是二进制文件，暂不支持在手机上查看和编辑", comment: "")
                 return
             }
             originalText = text
             editedText = existingDraft?.content ?? text
             mode = hasPreview ? .preview : .code
+            RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                           branch: branch, path: path)
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
     private func saveDraft() {
-        let kind: DraftChange.Kind = (existingDraft?.kind == .create) ? .create : .modify
+        let existing = existingDraft
+        let kind: DraftChange.Kind = switch existing?.kind {
+        case .create: .create
+        case .rename: .rename
+        case .copy: .copy
+        default: .modify
+        }
         drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
                                   baseHeadSHA: headSHA, kind: kind, path: path,
+                                  originalPath: existing?.originalPath,
                                   content: editedText, originalContent: originalText))
         savedFlash = true
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { savedFlash = false }
@@ -325,6 +495,10 @@ struct MarkdownPreview: View {
 
 struct HTMLPreview: UIViewRepresentable {
     let html: String
+
+    final class Coordinator { var loadedHTML: String? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
     func makeUIView(context: Context) -> WKWebView {
         let webView = WKWebView()
         webView.isOpaque = false
@@ -332,6 +506,9 @@ struct HTMLPreview: UIViewRepresentable {
         return webView
     }
     func updateUIView(_ webView: WKWebView, context: Context) {
+        // 父视图每次重渲染都 loadHTMLString 会闪屏并丢滚动位置，内容没变不重载
+        guard context.coordinator.loadedHTML != html else { return }
+        context.coordinator.loadedHTML = html
         webView.loadHTMLString(html, baseURL: nil)
     }
 }
@@ -371,12 +548,18 @@ indirect enum JSONNode {
         return convert(object)
     }
 
-    private static func convert(_ value: Any) -> JSONNode {
+    /// 嵌套太深时截断显示，避免递归把栈撑爆（恶意/损坏的 JSON）
+    private static let maxDepth = 64
+
+    private static func convert(_ value: Any, depth: Int = 0) -> JSONNode {
+        if depth > maxDepth { return .string("…") }
         switch value {
         case let dict as [String: Any]:
-            return .object(dict.keys.sorted().map { ($0, convert(dict[$0]!)) })
+            return .object(dict.keys.sorted().compactMap { key in
+                dict[key].map { (key, convert($0, depth: depth + 1)) }
+            })
         case let array as [Any]:
-            return .array(array.map(convert))
+            return .array(array.map { convert($0, depth: depth + 1) })
         case let string as String:
             return .string(string)
         case let number as NSNumber:

@@ -55,22 +55,54 @@ final class DraftStore: ObservableObject {
         changes(repo: repo, branch: branch).count
     }
 
+    /// 同一路径两条草稿合并成一条（纯逻辑，可测）。返回 nil 表示互相抵消。
+    /// 关键是别丢源路径：改名后又编辑仍是改名、改名后删新路径等于删源文件，
+    /// 否则提交时旧文件会留在仓库里。
+    nonisolated static func merged(existing: DraftChange, incoming: DraftChange) -> DraftChange? {
+        if existing.kind == .create && incoming.kind == .delete { return nil }
+        var merged = incoming
+        merged.id = existing.id
+        if merged.originalContent == nil {
+            merged.originalContent = existing.originalContent
+        }
+        if merged.baseHeadSHA.isEmpty { merged.baseHeadSHA = existing.baseHeadSHA }
+        switch (existing.kind, incoming.kind) {
+        case (.create, .modify), (.create, .copy):
+            merged.kind = .create
+            merged.originalPath = nil
+            merged.originalContent = nil
+        case (.rename, .modify), (.rename, .copy):
+            merged.kind = .rename
+            merged.originalPath = existing.originalPath
+        case (.copy, .modify):
+            merged.kind = .copy
+            merged.originalPath = existing.originalPath
+        case (.rename, .delete):
+            // 删掉改名后的新路径 = 源文件最终不存在
+            merged.kind = .delete
+            merged.path = existing.originalPath ?? existing.path
+            merged.originalPath = nil
+            merged.content = nil
+        case (.delete, .create), (.delete, .modify), (.delete, .copy):
+            // 删了又在同路径写回内容 = 修改原文件
+            merged.kind = .modify
+            merged.originalPath = nil
+        default:
+            break
+        }
+        return merged
+    }
+
     /// 同一文件重复编辑只保留最新一条；新建后又删除直接抵消。
     func upsert(_ change: DraftChange) {
         if let idx = changes.firstIndex(where: {
             $0.repoFullName == change.repoFullName && $0.branch == change.branch && $0.path == change.path
         }) {
-            let existing = changes[idx]
-            if existing.kind == .create && change.kind == .delete {
+            if let merged = Self.merged(existing: changes[idx], incoming: change) {
+                changes[idx] = merged
+            } else {
                 changes.remove(at: idx)
-                save()
-                return
             }
-            var merged = change
-            merged.id = existing.id
-            if merged.originalContent == nil { merged.originalContent = existing.originalContent }
-            if existing.kind == .create && change.kind == .modify { merged.kind = .create }
-            changes[idx] = merged
         } else {
             changes.append(change)
         }

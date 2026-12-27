@@ -43,6 +43,15 @@ struct ProfileView: View {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                         }
                     }
+                    if isSelf {
+                        Section {
+                            NavigationLink {
+                                OrganizationsView()
+                            } label: {
+                                Label("我的组织", systemImage: "building.2")
+                            }
+                        }
+                    }
                     Section("仓库") {
                         if repos.isEmpty {
                             Text("还没有公开仓库")
@@ -60,11 +69,15 @@ struct ProfileView: View {
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
+            } else if let errorMessage {
+                ErrorRetryView(message: errorMessage, title: "主页加载失败",
+                               icon: "person.crop.circle.badge.exclamationmark") {
+                    Task { await load() }
+                }
             } else {
-                EmptyStateView(icon: "person.crop.circle.badge.exclamationmark",
-                               title: "主页加载失败",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("下拉刷新重试。", comment: "")))
+                EmptyStateView(icon: "person.crop.circle",
+                               title: "正在加载主页…",
+                               message: "下拉刷新重试。")
             }
         }
         .appBackground()
@@ -88,7 +101,7 @@ struct ProfileView: View {
                 .clipShape(Circle())
 
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(profile.name ?? profile.login)
+                    Text(profile.name.flatMap { $0.isEmpty ? nil : $0 } ?? profile.login)
                         .font(.title3.bold())
                         .foregroundStyle(Theme.textPrimary)
                     Text("@\(profile.login)")
@@ -172,18 +185,34 @@ struct ProfileView: View {
             return
         }
         loading = true
+        errorMessage = nil
         defer { loading = false }
         do {
             async let fetchedProfile = GitHubAPI.shared.userProfile(login: targetLogin)
             async let fetchedRepos = GitHubAPI.shared.userRepositories(login: targetLogin)
             profile = try await fetchedProfile
-            repos = (try? await fetchedRepos) ?? []
-            errorMessage = nil
+            do {
+                repos = try await fetchedRepos
+            } catch {
+                if error.isCancellationError { return }
+                // 仓库拉取失败不能显示成「还没有公开仓库」
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
             if !isSelf {
-                isFollowing = (try? await GitHubAPI.shared.isFollowing(
-                    login: targetLogin)) ?? false
+                do {
+                    isFollowing = try await GitHubAPI.shared.isFollowing(
+                        login: targetLogin)
+                } catch {
+                    if error.isCancellationError { return }
+                    // 查不到关注状态保持未知（按钮禁用），不能假装没关注
+                    isFollowing = nil
+                    errorMessage = (error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription
+                }
             }
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -205,6 +234,7 @@ struct ProfileView: View {
             }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -235,11 +265,14 @@ struct UserListView: View {
                     Text("正在加载…").foregroundStyle(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if users.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else if users.isEmpty {
                 EmptyStateView(icon: "person.2",
                                title: kind == .followers ? "还没有关注者" : "还没有关注任何人",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这里暂时是空的。", comment: "")))
+                               message: "这里暂时是空的。")
             } else {
                 List(users) { user in
                     NavigationLink {
@@ -254,7 +287,7 @@ struct UserListView: View {
                             .frame(width: 40, height: 40)
                             .clipShape(Circle())
                             VStack(alignment: .leading, spacing: 2) {
-                                Text(user.name ?? user.login)
+                                Text(user.name.flatMap { $0.isEmpty ? nil : $0 } ?? user.login)
                                     .foregroundStyle(Theme.textPrimary)
                                 Text("@\(user.login)")
                                     .font(.caption)
@@ -284,6 +317,7 @@ struct UserListView: View {
                 : try await GitHubAPI.shared.following(login: login)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

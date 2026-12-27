@@ -152,7 +152,7 @@ struct RepoInsightsView: View {
             } else if contributors.isEmpty {
                 Text("这个仓库还没有贡献者").foregroundStyle(Theme.textSecondary)
             } else {
-                ForEach(Array(contributors.enumerated()), id: \.element.id) { index, person in
+                ForEach(Array(contributors.enumerated()), id: \.offset) { index, person in
                     HStack(spacing: 12) {
                         Text("\(index + 1)")
                             .font(.caption.weight(.semibold))
@@ -211,6 +211,7 @@ struct RepoInsightsView: View {
             trafficError = nil
             trafficForbidden = false
         } catch {
+            if error.isCancellationError { return }
             views = nil
             clones = nil
             if case GitHubError.http(let code, _) = error, code == 403 || code == 404 {
@@ -229,6 +230,7 @@ struct RepoInsightsView: View {
             collaborators = try await GitHubAPI.shared.collaborators(repo: repo)
             collaboratorsError = nil
         } catch {
+            if error.isCancellationError { return }
             collaboratorsError = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -239,6 +241,7 @@ struct RepoInsightsView: View {
             contributors = try await GitHubAPI.shared.contributors(repo: repo)
             contributorsError = nil
         } catch {
+            if error.isCancellationError { return }
             contributorsError = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

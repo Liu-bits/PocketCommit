@@ -7,8 +7,8 @@
 - 版本 / Version: **0.0.1 beta**
 - 系统要求 / Requirements: **iOS 26+**（液态玻璃 Liquid Glass 界面）
 - 协议 / License: **AGPL-3.0**（见 [LICENSE](LICENSE)）
-- 语言 / Languages: 中文 / English（自动跟随系统语言 / follows system language）
-- 主题 / Theme: 黑色 / 白色自动跟随系统深色/浅色模式（dark/light follows system）
+- 语言 / Languages: 中文 / English（默认跟随系统，可在设置里手动切换 / follows system by default, switchable in Settings）
+- 主题 / Theme: 黑色 / 白色默认跟随系统深色/浅色模式，可在设置里手动固定（dark/light follows system by default, can be pinned in Settings）
 
 ## 截图 / Screenshots
 
@@ -27,7 +27,17 @@
 - **预览**：Markdown 渲染、HTML 网页预览、图片查看、JSON 树状折叠；代码在预览/代码/编辑之间切换。
 - **Actions 全套**：工作流列表；手动触发并按 workflow 的 inputs 自动生成参数表单；运行进度与每步状态，失败标红；日志查看、搜索、一键复制错误段落；重新运行、只重跑失败、取消运行。
 - **下载**：产物和 Release 文件都能选择保存路径（文件 App / iCloud Drive），带进度、暂停/继续和下载记录；Actions 产物 zip 自动解压、只保存 IPA，下载后可分享给 SideStore 装真机。
-- **界面**：完全液态玻璃（Liquid Glass），对标 Apple 自家 App 体验；中英文双语跟随系统语言，黑白双主题跟随系统外观；默认空状态，不带假数据。
+- **提交与文件历史**：分支提交历史、单次提交改动详情；文件历史与 Blame，逐行看是谁在哪次提交改的。
+- **Issues / PR**：Issue 与 Pull Request 列表（开/关筛选）、详情、评论；PR 可关闭、合并与提交审查意见。
+- **星标、通知与发现**：星标/取消星标仓库；通知收件箱（未读筛选、标为已读、全部已读）；全局搜索 GitHub 任意仓库并打开，也可直接新建仓库。
+- **分支与代码搜索**：分支新建/删除；仓库内代码搜索，输入关键词搜函数名、字符串与注释。
+- **Release 管理**：Release 列表、详情与新建，附件选路径下载（与 Actions 产物同一套下载流程）。
+- **Workflow 管理**：工作流启用/停用；Actions 变量查看、新建、修改与删除；Secrets 名单查看与删除（新建/更新 Secret 需要在 GitHub 网页完成，App 内如实提示，不假装能建）。
+- **个人主页与 Gist**：个人主页（资料、贡献与仓库）；Gist 列表、查看、新建、编辑与删除。
+- **仓库设置与洞察**：仓库设置、标签与里程碑管理；仓库洞察（语言构成、贡献者等）。
+- **编辑器增强**：多标签页打开多个文件、最近文件快速重开；符号大纲列出类/结构体/函数等声明，点选跳到该行。
+- **设置**：编辑器字号（11–20 pt，滑杆+步进+实时预览）、主题（跟随系统/浅色/深色）、语言（跟随系统/中文/English），切换立即生效并持久保存。
+- **界面**：完全液态玻璃（Liquid Glass），对标 Apple 自家 App 体验；中英文双语与黑白双主题默认跟随系统，也可在设置里手动切换；列表加载用骨架屏、失败可一键重试；默认空状态，不带假数据。
 
 ### English
 - **Sign in**: tap "Sign in with GitHub", enter the one-time code on GitHub's official page and confirm (Device Flow). Your password is only entered on GitHub's page; credentials stay in the iPhone Keychain; sign out in Settings. Anyone can sign in with their own account.
@@ -37,7 +47,17 @@
 - **Previews**: rendered Markdown, HTML web preview, images, collapsible JSON tree; switch between Preview / Code / Edit.
 - **Actions**: workflow list; manual dispatch with an auto-generated form from the workflow's inputs; run progress and per-step status with failures in red; log viewing, search and one-tap error-excerpt copy; re-run, re-run failed jobs, cancel.
 - **Downloads**: artifacts and Release assets save to a folder you choose (Files / iCloud Drive), with progress, pause/resume and history; Actions artifact zips are auto-extracted keeping only the IPA, ready to share to SideStore.
-- **UI**: full Liquid Glass, on par with Apple's own apps; Chinese/English following the system language; dark/light following the system appearance; empty states by default, no fake data.
+- **Commits & file history**: branch commit history and per-commit change details; file history and Blame to see who changed each line in which commit.
+- **Issues / PRs**: Issue and Pull Request lists (open/closed filters), details and comments; PRs can be closed, merged and reviewed.
+- **Stars, notifications & explore**: star/unstar repositories; notification inbox (unread filter, mark read, mark all read); search any GitHub repository globally and open it, or create a new repository.
+- **Branches & code search**: create/delete branches; in-repository code search across function names, strings and comments.
+- **Releases**: release list, details and creation, with assets downloadable to a chosen folder (same download flow as Actions artifacts).
+- **Workflow management**: enable/disable workflows; view, create, edit and delete Actions variables; view and delete Secrets (creating/updating a Secret must be done on the GitHub website — the app says so instead of pretending).
+- **Profile & Gists**: profile page (bio, contributions, repositories); Gist list, view, create, edit and delete.
+- **Repository settings & insights**: repository settings, labels and milestones; repository insights (language breakdown, contributors, and more).
+- **Editor extras**: multi-tab editing and recent files; symbol outline listing classes, structs, functions and other declarations — tap to jump to the line.
+- **Settings**: editor font size (11–20 pt, slider + stepper + live preview), theme (System/Light/Dark) and language (System/中文/English), applied immediately and persisted.
+- **UI**: full Liquid Glass, on par with Apple's own apps; Chinese/English and dark/light follow the system by default and can be switched manually in Settings; skeleton loading and one-tap retry on failure; empty states by default, no fake data.
 
 ## OAuth 注册（开发者必做一次）/ OAuth setup (one-time, for the developer)
 

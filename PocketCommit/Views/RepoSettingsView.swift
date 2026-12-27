@@ -40,21 +40,38 @@ struct RepoBasicSettingsView: View {
     @State private var confirmVisibility = false
     @State private var notice: String?
     @State private var errorMessage: String?
+    @State private var showTransfer = false
+    @State private var showDelete = false
+    @State private var deleted = false
 
     init(repo: Repository) {
         self.repo = repo
         _isPrivate = State(initialValue: repo.isPrivate)
         _archived = State(initialValue: repo.archived ?? false)
+        _description = State(initialValue: repo.description ?? "")
+        _homepage = State(initialValue: repo.homepage ?? "")
+        _topicsText = State(initialValue: (repo.topics ?? []).joined(separator: ", "))
     }
 
     private var topics: [String] {
-        topicsText.split(separator: ",")
+        var seen = Set<String>()
+        return topicsText.split(separator: ",")
             .map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
-            .filter { !$0.isEmpty }
+            .filter { !$0.isEmpty && seen.insert($0).inserted }
     }
     private var topicsValid: Bool { topics.allSatisfy(InputValidation.isValidTopic) && topics.count <= 20 }
 
     var body: some View {
+        if deleted {
+            EmptyStateView(icon: "trash",
+                           title: "仓库已删除",
+                           message: "这个仓库已经从 GitHub 删除，关掉设置页返回即可。")
+        } else {
+            settingsForm
+        }
+    }
+
+    private var settingsForm: some View {
         Form {
             Section("基本信息") {
                 TextField("描述", text: $description)
@@ -67,7 +84,7 @@ struct RepoBasicSettingsView: View {
                         .font(.caption).foregroundStyle(Theme.red)
                 }
                 Button(saving ? "保存中…" : "保存基本信息") { Task { await saveBasic() } }
-                    .disabled(saving || !topicsValid)
+                    .disabled(saving || !topicsValid || !loaded)
             }
             Section("可见性") {
                 HStack {
@@ -97,6 +114,14 @@ struct RepoBasicSettingsView: View {
                 }
                 .disabled(saving)
             }
+            Section("危险区") {
+                Text("转让和删除都不可轻易撤销，操作前请确认。")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                Button("转让仓库…") { showTransfer = true }
+                    .disabled(saving)
+                Button("删除仓库…", role: .destructive) { showDelete = true }
+                    .disabled(saving)
+            }
             if let notice {
                 Section { Text(notice).foregroundStyle(Theme.green) }
             }
@@ -117,21 +142,41 @@ struct RepoBasicSettingsView: View {
                  ? "公开后任何人都能看到全部代码和历史。"
                  : "改私有后，星标和关注会清零，别人将看不到这个仓库。")
         }
+        .sheet(isPresented: $showTransfer) {
+            TransferRepositoryView(repo: repo) { newFullName in
+                notice = String(format: NSLocalizedString(
+                    "转让已提交，新地址 %@（转给个人时对方接受后才完成）", comment: ""),
+                    newFullName)
+                errorMessage = nil
+            }
+        }
+        .sheet(isPresented: $showDelete) {
+            DeleteRepositoryView(repo: repo) {
+                deleted = true
+            }
+        }
         .task { await load() }
     }
 
     private func load() async {
         guard !loaded else { return }
-        loaded = true
-        description = repo.description ?? ""
-        homepage = repo.homepage ?? ""
-        topicsText = (repo.topics ?? []).joined(separator: ", ")
-        if let fetched = try? await GitHubAPI.shared.repositoryTopics(repo: repo) {
-            topicsText = fetched.joined(separator: ", ")
+        let initialTopics = topicsText
+        do {
+            let fetched = try await GitHubAPI.shared.repositoryTopics(repo: repo)
+            // 拉取期间用户已经改了输入框就不覆盖
+            if topicsText == initialTopics {
+                topicsText = fetched.joined(separator: ", ")
+            }
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
+        loaded = true
     }
 
     private func saveBasic() async {
+        guard !saving else { return }
         saving = true; defer { saving = false }
         do {
             _ = try await GitHubAPI.shared.updateRepository(
@@ -139,10 +184,11 @@ struct RepoBasicSettingsView: View {
                 isPrivate: nil, archived: nil)
             _ = try await GitHubAPI.shared.setRepositoryTopics(repo: repo, topics: topics)
             notice = NSLocalizedString("已保存", comment: ""); errorMessage = nil
-        } catch { fail(error) }
+        } catch { if !error.isCancellationError { fail(error) } }
     }
 
     private func toggleVisibility() async {
+        guard !saving else { return }
         saving = true; defer { saving = false }
         do {
             let updated = try await GitHubAPI.shared.updateRepository(
@@ -150,10 +196,11 @@ struct RepoBasicSettingsView: View {
                 isPrivate: !isPrivate, archived: nil)
             isPrivate = updated.isPrivate
             notice = NSLocalizedString("可见性已更新", comment: ""); errorMessage = nil
-        } catch { fail(error) }
+        } catch { if !error.isCancellationError { fail(error) } }
     }
 
     private func toggleArchive() async {
+        guard !saving else { return }
         saving = true; defer { saving = false }
         do {
             let updated = try await GitHubAPI.shared.updateRepository(
@@ -161,7 +208,7 @@ struct RepoBasicSettingsView: View {
                 isPrivate: nil, archived: !archived)
             archived = updated.archived ?? !archived
             notice = NSLocalizedString("归档状态已更新", comment: ""); errorMessage = nil
-        } catch { fail(error) }
+        } catch { if !error.isCancellationError { fail(error) } }
     }
 
     private func fail(_ error: Error) {
@@ -178,11 +225,14 @@ struct LabelsView: View {
     @State private var showNew = false
     @State private var toDelete: IssueLabel?
     @State private var errorMessage: String?
+    @State private var deletingID: Int?
 
     var body: some View {
         Group {
             if loading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if labels.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) { Task { await load() } }
             } else if labels.isEmpty {
                 EmptyStateView(icon: "tag", title: "还没有标签",
                                message: "点右上角加号新建标签。")
@@ -210,6 +260,7 @@ struct LabelsView: View {
                             Button(role: .destructive) { toDelete = label } label: {
                                 Label("删除", systemImage: "trash")
                             }
+                            .disabled(deletingID == label.id)
                         }
                     }
                 }
@@ -244,13 +295,16 @@ struct LabelsView: View {
 
     private func load() async {
         do { labels = try await GitHubAPI.shared.labels(repo: repo); errorMessage = nil }
-        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
     }
 
     private func delete(_ label: IssueLabel) async {
+        guard deletingID == nil else { return }
+        deletingID = label.id
+        defer { deletingID = nil }
         do { try await GitHubAPI.shared.deleteLabel(repo: repo, name: label.name); await load() }
-        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
     }
 }
 
@@ -311,6 +365,7 @@ struct LabelEditorView: View {
             }
             .navigationTitle(existing == nil ? "新建标签" : "编辑标签")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(saving)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -338,20 +393,23 @@ struct LabelEditorView: View {
     }
 
     private func save() async {
-        guard let color = InputValidation.normalizedHexColor(colorHex) else { return }
+        guard let color = InputValidation.normalizedHexColor(colorHex),
+              !saving else { return }
         saving = true; defer { saving = false }
+        let trimmedName = name.trimmingCharacters(in: .whitespaces)
         do {
             if let existing {
                 _ = try await GitHubAPI.shared.updateLabel(
-                    repo: repo, currentName: existing.name, newName: name,
+                    repo: repo, currentName: existing.name, newName: trimmedName,
                     color: color, description: labelDescription)
             } else {
                 _ = try await GitHubAPI.shared.createLabel(
-                    repo: repo, name: name, color: color,
+                    repo: repo, name: trimmedName, color: color,
                     description: labelDescription)
             }
             await onSaved(); dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -363,11 +421,14 @@ struct MilestonesView: View {
     @State private var loading = true
     @State private var showNew = false
     @State private var errorMessage: String?
+    @State private var togglingID: Int?
 
     var body: some View {
         Group {
             if loading {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if milestones.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) { Task { await load() } }
             } else if milestones.isEmpty {
                 EmptyStateView(icon: "flag", title: "还没有里程碑",
                                message: "点右上角加号新建里程碑。")
@@ -404,6 +465,7 @@ struct MilestonesView: View {
                                 Label(m.isOpen ? "关闭" : "重开",
                                       systemImage: m.isOpen ? "flag.slash" : "flag")
                             }
+                            .disabled(togglingID == m.id)
                         }
                     }
                 }
@@ -426,16 +488,20 @@ struct MilestonesView: View {
 
     private func load() async {
         do { milestones = try await GitHubAPI.shared.milestones(repo: repo); errorMessage = nil }
-        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
     }
 
     private func toggle(_ m: Milestone) async {
+        guard togglingID == nil else { return }
+        togglingID = m.id
+        defer { togglingID = nil }
         do {
             _ = try await GitHubAPI.shared.setMilestoneState(
                 repo: repo, number: m.number, state: m.isOpen ? "closed" : "open")
             await load()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -476,13 +542,203 @@ struct MilestoneEditorView: View {
     }
 
     private func save() async {
+        guard !saving,
+              !title.trimmingCharacters(in: .whitespaces).isEmpty else { return }
         saving = true; defer { saving = false }
         do {
             _ = try await GitHubAPI.shared.createMilestone(
-                repo: repo, title: title, description: milestoneDescription)
+                repo: repo,
+                title: title.trimmingCharacters(in: .whitespaces),
+                description: milestoneDescription)
             await onSaved(); dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+}
+
+
+/// 转让仓库：POST /repos/{owner}/{repo}/transfer。
+/// 如实说明权限：需要仓库 admin 权限；转给个人对方要接受邀请；
+/// 转给组织需在该组织有建仓权限。权限不够时 GitHub 的报错原样显示。
+struct TransferRepositoryView: View {
+    let repo: Repository
+    let onTransferred: (String) -> Void
+
+    @Environment(\.dismiss) var dismiss
+    @State private var newOwner = ""
+    @State private var confirm = false
+    @State private var busy = false
+    @State private var errorMessage: String?
+
+    private var ownerValid: Bool {
+        DangerZoneLogic.isValidTransferOwner(newOwner)
+            && newOwner.trimmingCharacters(in: .whitespaces) != repo.ownerLogin
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("转让到") {
+                    TextField("新所有者用户名或组织名", text: $newOwner)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                    if !newOwner.isEmpty && !ownerValid {
+                        Text("填 GitHub 用户名或组织名，不能和现在的所有者相同")
+                            .font(.caption).foregroundStyle(Theme.red)
+                    }
+                }
+                Section("先说清楚") {
+                    Text("需要你对这个仓库有管理员（admin）权限。转给个人时，对方接受邀请后才完成；转给组织时，你要在该组织有创建仓库的权限。权限不够 GitHub 会拒绝，这里会把原因显示出来。")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                    Text("转让后仓库地址变成新所有者名下，旧地址会自动跳转一段时间。")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                }
+                if let errorMessage {
+                    Section { Text(errorMessage).foregroundStyle(Theme.red) }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle("转让仓库")
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(busy)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("转让…", role: .destructive) { confirm = true }
+                        .disabled(!ownerValid || busy)
+                }
+            }
+            .confirmationDialog(
+                String(format: NSLocalizedString("把 %@ 转让给 %@？", comment: ""),
+                       repo.fullName,
+                       newOwner.trimmingCharacters(in: .whitespaces)),
+                isPresented: $confirm, titleVisibility: .visible) {
+                Button("确认转让", role: .destructive) {
+                    Task { await transfer() }
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("转让后你可能失去这个仓库的管理权。")
+            }
+        }
+    }
+
+    private func transfer() async {
+        guard ownerValid, !busy else { return }
+        busy = true
+        defer { busy = false }
+        errorMessage = nil
+        do {
+            let updated = try await GitHubAPI.shared.transferRepository(
+                repo: repo,
+                newOwner: newOwner.trimmingCharacters(in: .whitespaces))
+            onTransferred(updated.fullName)
+            dismiss()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+}
+
+/// 删除仓库：手输完整 owner/repo + 二次确认。
+/// 如实说明：删仓接口还要求 token 有 delete_repo 权限，
+/// 本 App 登录权限是 repo+workflow，没有 delete_repo 时会被 GitHub 拒绝。
+struct DeleteRepositoryView: View {
+    let repo: Repository
+    let onDeleted: () -> Void
+
+    @Environment(\.dismiss) var dismiss
+    @State private var typed = ""
+    @State private var confirm = false
+    @State private var busy = false
+    @State private var errorMessage: String?
+
+    private var matched: Bool {
+        DangerZoneLogic.isDeleteConfirmed(input: typed, fullName: repo.fullName)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Label(String(format: NSLocalizedString(
+                        "删除 %@ 后，代码、Issue、PR、Release 全部消失，不能恢复。", comment: ""),
+                        repo.fullName),
+                          systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(Theme.red)
+                }
+                Section("输入仓库全名确认") {
+                    Text(repo.fullName)
+                        .font(.subheadline.monospaced())
+                        .foregroundStyle(Theme.textSecondary)
+                    TextField("owner/repo", text: $typed)
+                        .autocapitalization(.none)
+                        .autocorrectionDisabled()
+                    if !typed.isEmpty && !matched {
+                        Text("和仓库全名不一致，删除按钮不会启用")
+                            .font(.caption).foregroundStyle(Theme.red)
+                    }
+                }
+                Section("权限说明") {
+                    Text("GitHub 删仓接口要求授权里有 delete_repo 权限。本 App 登录时申请的是 repo 和 workflow，没有 delete_repo，被拒绝时这里会显示 GitHub 的原因；那种情况请到 GitHub 网页仓库设置里删。")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                }
+                if let errorMessage {
+                    Section { Text(errorMessage).foregroundStyle(Theme.red) }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle("删除仓库")
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(busy)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        confirm = true
+                    } label: {
+                        if busy { ProgressView() } else { Text("删除").bold() }
+                    }
+                    .foregroundStyle(Theme.red)
+                    .disabled(!matched || busy)
+                }
+            }
+            .confirmationDialog(
+                String(format: NSLocalizedString("真的删除 %@？", comment: ""), repo.fullName),
+                isPresented: $confirm, titleVisibility: .visible) {
+                Button("永久删除", role: .destructive) {
+                    Task { await delete() }
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("这一步不能撤销。")
+            }
+        }
+    }
+
+    private func delete() async {
+        guard matched, !busy else { return }
+        busy = true
+        defer { busy = false }
+        errorMessage = nil
+        do {
+            try await GitHubAPI.shared.deleteRepository(repo: repo)
+            onDeleted()
+            dismiss()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 }

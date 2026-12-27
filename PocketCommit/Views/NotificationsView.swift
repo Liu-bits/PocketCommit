@@ -8,6 +8,7 @@ struct NotificationsView: View {
     @State private var errorMessage: String?
     @State private var notice: String?
     @State private var markingAll = false
+    @State private var markingIDs: Set<String> = []
 
     private var unreadCount: Int { notifications.filter(\.unread).count }
 
@@ -55,16 +56,15 @@ struct NotificationsView: View {
     @ViewBuilder
     private var content: some View {
         if loading && notifications.isEmpty {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("正在加载通知…").foregroundStyle(Theme.textSecondary)
+            SkeletonListView()
+        } else if notifications.isEmpty, let errorMessage {
+            ErrorRetryView(message: errorMessage) {
+                Task { await load() }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else if notifications.isEmpty {
             EmptyStateView(icon: "bell.slash",
                            title: showAll ? "没有通知" : "没有未读通知",
-                           message: LocalizedStringKey(errorMessage
-                               ?? NSLocalizedString("Issue、PR、Release 有新动态时会通知到这里。", comment: "")))
+                           message: "Issue、PR、Release 有新动态时会通知到这里。")
         } else {
             List {
                 if let errorMessage {
@@ -86,6 +86,7 @@ struct NotificationsView: View {
                                 Label("标为已读", systemImage: "checkmark.circle.fill")
                             }
                             .tint(Theme.green)
+                            .disabled(markingIDs.contains(item.id))
                         }
                     }
                     .contextMenu {
@@ -95,6 +96,7 @@ struct NotificationsView: View {
                             } label: {
                                 Label("标为已读", systemImage: "checkmark.circle")
                             }
+                            .disabled(markingIDs.contains(item.id))
                         }
                     }
                 }
@@ -111,12 +113,16 @@ struct NotificationsView: View {
             notifications = try await GitHubAPI.shared.notifications(all: showAll)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
     private func markRead(_ item: GitHubNotification) async {
+        guard !markingIDs.contains(item.id) else { return }
+        markingIDs.insert(item.id)
+        defer { markingIDs.remove(item.id) }
         do {
             try await GitHubAPI.shared.markNotificationRead(id: item.id)
             if showAll {
@@ -133,6 +139,7 @@ struct NotificationsView: View {
             notice = NSLocalizedString("已标为已读", comment: "")
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -156,6 +163,7 @@ struct NotificationsView: View {
             notice = NSLocalizedString("全部通知已标为已读", comment: "")
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

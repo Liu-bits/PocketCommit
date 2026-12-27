@@ -1,5 +1,26 @@
 import SwiftUI
 
+/// 常用工作流收藏：按仓库存工作流 id，UserDefaults 持久化，置顶显示。
+enum WorkflowFavorites {
+    private static func key(_ repoFullName: String) -> String {
+        "workflow-favorites-" + repoFullName
+    }
+    static func ids(repoFullName: String) -> Set<Int> {
+        Set(UserDefaults.standard.array(forKey: key(repoFullName)) as? [Int] ?? [])
+    }
+    static func toggle(repoFullName: String, workflowID: Int) -> Set<Int> {
+        var set = ids(repoFullName: repoFullName)
+        if set.contains(workflowID) { set.remove(workflowID) } else { set.insert(workflowID) }
+        UserDefaults.standard.set(Array(set), forKey: key(repoFullName))
+        return set
+    }
+    /// 收藏的排前面，其余保持原序
+    static func sorted(_ workflows: [Workflow], favorites: Set<Int>) -> [Workflow] {
+        workflows.filter { favorites.contains($0.id) }
+            + workflows.filter { !favorites.contains($0.id) }
+    }
+}
+
 struct ActionsView: View {
     let repo: Repository
     let branch: String
@@ -13,6 +34,8 @@ struct ActionsView: View {
     @State private var togglingWorkflowID: Int?
     @State private var showVariables = false
     @State private var showSecrets = false
+    @State private var showEnvironments = false
+    @State private var favoriteIDs: Set<Int> = []
 
     var body: some View {
         Group {
@@ -22,11 +45,10 @@ struct ActionsView: View {
                     Text("正在加载 Actions…").foregroundStyle(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if workflows.isEmpty && runs.isEmpty {
-                EmptyStateView(icon: "play.circle",
-                               title: "还没有 Actions",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这个仓库还没有工作流。在 .github/workflows 下加一个 YAML 文件后，这里就能触发和查看构建。", comment: "")))
+            } else if workflows.isEmpty && runs.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else {
                 List {
                     if let notice {
@@ -39,9 +61,16 @@ struct ActionsView: View {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                         }
                     }
+                    if workflows.isEmpty {
+                        Section("工作流") {
+                            Text("这个仓库还没有工作流。在 .github/workflows 下加一个 YAML 文件后，这里就能触发和查看构建。")
+                                .foregroundStyle(Theme.textSecondary)
+                                .font(.subheadline)
+                        }
+                    }
                     if !workflows.isEmpty {
                         Section("工作流（点播放手动触发）") {
-                            ForEach(workflows) { workflow in
+                            ForEach(WorkflowFavorites.sorted(workflows, favorites: favoriteIDs)) { workflow in
                                 HStack(spacing: 12) {
                                     Image(systemName: "play.circle.fill")
                                         .foregroundStyle(Theme.green)
@@ -53,8 +82,18 @@ struct ActionsView: View {
                                             .foregroundStyle(Theme.textSecondary)
                                     }
                                     Spacer()
+                                    Button {
+                                        favoriteIDs = WorkflowFavorites.toggle(
+                                            repoFullName: repo.fullName, workflowID: workflow.id)
+                                    } label: {
+                                        Image(systemName: favoriteIDs.contains(workflow.id)
+                                              ? "pin.fill" : "pin")
+                                            .foregroundStyle(favoriteIDs.contains(workflow.id)
+                                                             ? Theme.orange : Theme.textSecondary)
+                                    }
+                                    .buttonStyle(.plain)
                                     if workflow.state != "active" {
-                                        StatusBadge(text: LocalizedStringKey(workflow.state), color: Theme.orange)
+                                        StatusBadge(text: workflowStateText(workflow.state), color: Theme.orange)
                                     }
                                     Button {
                                         Task { await toggleWorkflow(workflow) }
@@ -86,6 +125,11 @@ struct ActionsView: View {
                             showSecrets = true
                         } label: {
                             Label("Actions 密钥", systemImage: "lock.shield")
+                        }
+                        Button {
+                            showEnvironments = true
+                        } label: {
+                            Label("Actions 环境", systemImage: "shippingbox")
                         }
                     }
                     Section("最近运行") {
@@ -120,12 +164,15 @@ struct ActionsView: View {
             }
         }
         .refreshable { await load() }
-        .task(id: branch) { await load() }
+        .task(id: branch) { favoriteIDs = WorkflowFavorites.ids(repoFullName: repo.fullName); await load() }
         .sheet(isPresented: $showVariables) {
             VariablesView(repo: repo)
         }
         .sheet(isPresented: $showSecrets) {
             SecretsView(repo: repo)
+        }
+        .sheet(isPresented: $showEnvironments) {
+            EnvironmentsView(repo: repo)
         }
         .sheet(item: $dispatchTarget) { workflow in
             DispatchView(repo: repo, workflow: workflow, branch: branch) {
@@ -135,6 +182,15 @@ struct ActionsView: View {
                     await load()
                 }
             }
+        }
+    }
+
+    private func workflowStateText(_ state: String) -> LocalizedStringKey {
+        switch state {
+        case "disabled_manually": return "已手动禁用"
+        case "disabled_inactivity": return "因不活跃禁用"
+        case "disabled_fork": return "Fork 中禁用"
+        default: return "已禁用"
         }
     }
 
@@ -151,6 +207,7 @@ struct ActionsView: View {
                 workflow.name)
             await load()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -166,6 +223,7 @@ struct ActionsView: View {
             runs = try await rn
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -201,14 +259,22 @@ struct RunRow: View {
             ProgressView().controlSize(.small)
         } else {
             Image(systemName: run.conclusion == "success"
-                  ? "checkmark.circle.fill" : "xmark.circle.fill")
+                  ? "checkmark.circle.fill"
+                  : (run.conclusion == "cancelled" || run.conclusion == "skipped"
+                     || run.conclusion == "neutral")
+                      ? "minus.circle.fill" : "xmark.circle.fill")
                 .foregroundStyle(statusColor)
         }
     }
 
     private var statusColor: Color {
         if run.isRunning { return Theme.orange }
-        return run.conclusion == "success" ? Theme.green : Theme.red
+        switch run.conclusion {
+        case "success": return Theme.green
+        case "cancelled", "skipped", "neutral": return Theme.textSecondary
+        case "action_required": return Theme.orange
+        default: return Theme.red
+        }
     }
 }
 
@@ -225,6 +291,7 @@ struct DispatchView: View {
     @State private var loadingInputs = true
     @State private var dispatching = false
     @State private var errorMessage: String?
+    @State private var inputsFailed = false
 
     var body: some View {
         NavigationStack {
@@ -258,6 +325,7 @@ struct DispatchView: View {
             .appBackground()
             .navigationTitle("手动触发")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(dispatching)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -268,17 +336,10 @@ struct DispatchView: View {
                     } label: {
                         if dispatching { ProgressView() } else { Text("触发运行").bold() }
                     }
-                    .disabled(dispatching || loadingInputs)
+                    .disabled(dispatching || loadingInputs || inputsFailed)
                 }
             }
-            .task {
-                inputs = await GitHubAPI.shared.dispatchInputs(
-                    repo: repo, workflow: workflow, branch: branch)
-                for input in inputs {
-                    values[input.name] = input.defaultValue
-                }
-                loadingInputs = false
-            }
+            .task { await loadInputs() }
         }
     }
 
@@ -323,17 +384,34 @@ struct DispatchView: View {
         .padding(.vertical, 2)
     }
 
+    private func loadInputs() async {
+        loadingInputs = true
+        defer { loadingInputs = false }
+        do {
+            inputs = try await GitHubAPI.shared.dispatchInputs(
+                repo: repo, workflow: workflow, branch: branch)
+            values = DispatchFormLogic.initialValues(for: inputs)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            // 读不到参数定义就别让用户盲触发
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+            inputsFailed = true
+        }
+    }
+
     private func dispatch() async {
+        guard !dispatching else { return }
+        if let invalid = DispatchFormLogic.firstInvalid(inputs: inputs, values: values) {
+            errorMessage = invalid.reason == "number"
+                ? String(format: NSLocalizedString("参数 %@ 需要填数字", comment: ""), invalid.name)
+                : String(format: NSLocalizedString("参数 %@ 是必填的", comment: ""), invalid.name)
+            return
+        }
         dispatching = true
         errorMessage = nil
         defer { dispatching = false }
-        // 必填校验
-        for input in inputs where input.required {
-            if (values[input.name] ?? "").isEmpty {
-                errorMessage = String(format: NSLocalizedString("参数 %@ 是必填的", comment: ""), input.name)
-                return
-            }
-        }
         do {
             let filled = values.filter { !$0.value.isEmpty }
             try await GitHubAPI.shared.dispatchWorkflow(
@@ -341,6 +419,7 @@ struct DispatchView: View {
             onDispatched()
             dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }

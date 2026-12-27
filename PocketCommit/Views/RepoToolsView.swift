@@ -12,6 +12,14 @@ struct CodeSearchView: View {
     @State private var searching = false
     @State private var searched = false
     @State private var errorMessage: String?
+    @State private var openingPath: String?
+    @State private var openedTarget: OpenedTarget?
+
+    struct OpenedTarget: Identifiable, Hashable {
+        let path: String
+        let headSHA: String
+        var id: String { path }
+    }
 
     var body: some View {
         NavigationStack {
@@ -22,13 +30,16 @@ struct CodeSearchView: View {
                         Text("正在搜索代码…").foregroundStyle(Theme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if results.isEmpty, let errorMessage {
+                    ErrorRetryView(message: errorMessage) {
+                        Task { await search() }
+                    }
                 } else if results.isEmpty {
                     EmptyStateView(icon: "magnifyingglass",
                                    title: searched ? "没搜到代码" : "搜这个仓库的代码",
-                                   message: LocalizedStringKey(errorMessage
-                                       ?? (searched
-                                           ? NSLocalizedString("换个关键词试试。代码搜索只搜默认分支。", comment: "")
-                                           : NSLocalizedString("输入关键词按回车，搜函数名、字符串、注释都可以。只搜默认分支。", comment: ""))))
+                                   message: searched
+                                       ? "换个关键词试试。代码搜索只搜默认分支。"
+                                       : "输入关键词按回车，搜函数名、字符串、注释都可以。只搜默认分支。")
                 } else {
                     List {
                         if let errorMessage {
@@ -38,9 +49,8 @@ struct CodeSearchView: View {
                             }
                         }
                         ForEach(results) { item in
-                            NavigationLink {
-                                EditorTabsView(repo: repo, branch: branch,
-                                               initialPath: item.path, headSHA: "")
+                            Button {
+                                Task { await open(item) }
                             } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(item.path)
@@ -54,9 +64,13 @@ struct CodeSearchView: View {
                                             .foregroundStyle(Theme.textSecondary)
                                             .lineLimit(3)
                                     }
+                                    if openingPath == item.path {
+                                        ProgressView().controlSize(.small)
+                                    }
                                 }
                                 .padding(.vertical, 2)
                             }
+                            .disabled(openingPath != nil)
                         }
                     }
                     .listStyle(.plain)
@@ -75,6 +89,28 @@ struct CodeSearchView: View {
                     Button("关闭") { dismiss() }
                 }
             }
+            .navigationDestination(item: $openedTarget) { target in
+                // 代码搜索只搜默认分支，打开也必须在默认分支，
+                // headSHA 给真值，草稿冲突检测才有效
+                EditorTabsView(repo: repo, branch: repo.defaultBranch,
+                               initialPath: target.path, headSHA: target.headSHA)
+            }
+        }
+    }
+
+    private func open(_ item: CodeSearchItem) async {
+        guard openingPath == nil else { return }
+        openingPath = item.path
+        defer { openingPath = nil }
+        do {
+            let sha = try await GitHubAPI.shared.branchHeadSHA(
+                repo: repo, branch: repo.defaultBranch)
+            openedTarget = OpenedTarget(path: item.path, headSHA: sha)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 
@@ -88,6 +124,7 @@ struct CodeSearchView: View {
             searched = true
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             searched = true
             results = []
             errorMessage = (error as? LocalizedError)?.errorDescription
@@ -115,11 +152,14 @@ struct FileHistoryView: View {
                     Text("正在加载文件历史…").foregroundStyle(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if commits.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else if commits.isEmpty {
                 EmptyStateView(icon: "clock.arrow.circlepath",
                                title: "没有历史记录",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这个文件在这个分支上还没有提交记录。", comment: "")))
+                               message: "这个文件在这个分支上还没有提交记录。")
             } else {
                 List {
                     if let errorMessage {
@@ -155,6 +195,7 @@ struct FileHistoryView: View {
                 repo: repo, path: path, branch: branch)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -180,11 +221,14 @@ struct BlameView: View {
                     Text("正在加载 Blame…").foregroundStyle(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if ranges.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else if ranges.isEmpty {
                 EmptyStateView(icon: "person.text.rectangle",
                                title: "没有 Blame 数据",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("二进制文件或空文件没有 Blame。", comment: "")))
+                               message: "二进制文件或空文件没有 Blame。")
             } else {
                 List {
                     if let errorMessage {
@@ -245,6 +289,7 @@ struct BlameView: View {
                 repo: repo, path: path, branch: branch)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

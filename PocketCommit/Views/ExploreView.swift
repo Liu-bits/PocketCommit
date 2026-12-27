@@ -1,65 +1,105 @@
 import SwiftUI
 
-/// 发现：全局搜索 GitHub 任意仓库并打开；新建仓库。
+/// 发现：全局搜索 GitHub 仓库 / 用户 / Issue·PR / 代码（跨仓库）；新建仓库。
 struct ExploreView: View {
+    @State private var scope: GlobalSearchScope = .repositories
     @State private var query = ""
-    @State private var results: [Repository] = []
+    @State private var repos: [Repository] = []
+    @State private var users: [GitHubUser] = []
+    @State private var issues: [GlobalIssueSearchItem] = []
+    @State private var codeItems: [CodeSearchItem] = []
     @State private var searching = false
     @State private var searched = false
     @State private var errorMessage: String?
     @State private var notice: String?
     @State private var showCreate = false
     @State private var createdRepo: Repository?
+    @State private var openingIssueID: Int?
+    @State private var openedIssue: OpenedIssue?
+    @State private var openedCode: OpenedCodeFile?
+    @State private var openingCodeID: String?
+    @State private var starringID: Int?
+
+    /// 全局搜索点开 Issue/PR：先拉仓库（PR 还要拉 PR 对象）再进详情。
+    struct OpenedIssue: Identifiable, Hashable {
+        let repo: Repository
+        let issue: GlobalIssueSearchItem
+        let pullRequest: PullRequest?
+        var id: Int { issue.id }
+    }
+
+    struct OpenedCodeFile: Identifiable, Hashable {
+        let repo: Repository
+        let branch: String
+        let path: String
+        let headSHA: String
+        var id: String { repo.fullName + "/" + path }
+    }
+
+    private var resultCount: Int {
+        switch scope {
+        case .repositories: return repos.count
+        case .users: return users.count
+        case .issues: return issues.count
+        case .code: return codeItems.count
+        }
+    }
+
+    private var emptyTitle: LocalizedStringKey {
+        if searched { return "没搜到" }
+        switch scope {
+        case .repositories: return "搜 GitHub 上的任意仓库"
+        case .users: return "搜 GitHub 用户和组织"
+        case .issues: return "搜所有仓库的 Issue 和 PR"
+        case .code: return "跨仓库搜代码"
+        }
+    }
+
+    private var emptyMessage: LocalizedStringKey {
+        if searched { return "换个关键词试试，也可以用 GitHub 搜索语法，如 language:swift、is:open。" }
+        switch scope {
+        case .repositories: return "输入关键词按回车搜索，点开就能浏览、编辑、看 Actions。"
+        case .users: return "输入用户名按回车搜索，点开看主页和仓库。"
+        case .issues: return "支持 GitHub 搜索语法，如 is:pr is:open author:名字。"
+        case .code: return "只搜各仓库默认分支，点开直接看文件。"
+        }
+    }
+
+    private var searchPrompt: LocalizedStringKey {
+        switch scope {
+        case .repositories: return "搜索 GitHub 仓库"
+        case .users: return "搜索用户"
+        case .issues: return "搜索 Issue / PR"
+        case .code: return "搜索代码"
+        }
+    }
 
     var body: some View {
-        Group {
-            if searching && results.isEmpty {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在搜索 GitHub…").foregroundStyle(Theme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if results.isEmpty {
-                EmptyStateView(icon: "safari",
-                               title: searched ? "没搜到仓库" : "搜 GitHub 上的任意仓库",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? (searched
-                                       ? NSLocalizedString("换个关键词试试，也可以用 owner/repo 精确找。", comment: "")
-                                       : NSLocalizedString("输入关键词按回车搜索，点开就能浏览、编辑、看 Actions。", comment: ""))))
-            } else {
-                List {
-                    if let notice {
-                        Section {
-                            Text(notice).foregroundStyle(Theme.green).font(.subheadline)
-                        }
-                    }
-                    if let errorMessage {
-                        Section {
-                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
-                        }
-                    }
-                    ForEach(results) { repo in
-                        NavigationLink {
-                            RepoDetailView(repo: repo)
-                        } label: {
-                            RepoRow(repo: repo)
-                        }
-                        .contextMenu {
-                            Button {
-                                Task { await star(repo) }
-                            } label: {
-                                Label("星标", systemImage: "star")
-                            }
-                        }
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+        VStack(spacing: 0) {
+            Picker("搜索范围", selection: $scope) {
+                Text("仓库").tag(GlobalSearchScope.repositories)
+                Text("用户").tag(GlobalSearchScope.users)
+                Text("Issue/PR").tag(GlobalSearchScope.issues)
+                Text("代码").tag(GlobalSearchScope.code)
             }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .onChange(of: scope) { _, _ in
+                // 切范围后旧结果不代表当前关键词，回到未搜索空状态
+                searched = false
+                errorMessage = nil
+                repos = []; users = []; issues = []; codeItems = []
+            }
+            .onChange(of: query) { _, _ in
+                if searched { searched = false }
+            }
+
+            content
         }
         .appBackground()
         .navigationTitle("发现")
-        .searchable(text: $query, prompt: "搜索 GitHub 仓库")
+        .searchable(text: $query, prompt: searchPrompt)
         .onSubmit(of: .search) {
             Task { await search() }
         }
@@ -82,6 +122,146 @@ struct ExploreView: View {
         .navigationDestination(item: $createdRepo) { repo in
             RepoDetailView(repo: repo)
         }
+        .navigationDestination(item: $openedIssue) { opened in
+            if let pr = opened.pullRequest {
+                PullRequestDetailView(repo: opened.repo, pullRequest: pr)
+            } else {
+                IssueDetailView(repo: opened.repo, issue: opened.issue.asIssue)
+            }
+        }
+        .navigationDestination(item: $openedCode) { opened in
+            FileView(repo: opened.repo, branch: opened.branch,
+                     path: opened.path, headSHA: opened.headSHA)
+        }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if searching && resultCount == 0 {
+            SkeletonListView()
+        } else if resultCount == 0, searched, let errorMessage {
+            ErrorRetryView(message: errorMessage) {
+                Task { await search() }
+            }
+        } else if resultCount == 0 {
+            EmptyStateView(icon: "safari", title: emptyTitle, message: emptyMessage)
+        } else {
+            List {
+                if let notice {
+                    Section {
+                        Text(notice).foregroundStyle(Theme.green).font(.subheadline)
+                    }
+                }
+                if let errorMessage {
+                    Section {
+                        Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                    }
+                }
+                switch scope {
+                case .repositories:
+                    ForEach(repos) { repo in
+                        NavigationLink {
+                            RepoDetailView(repo: repo)
+                        } label: {
+                            RepoRow(repo: repo)
+                        }
+                        .contextMenu {
+                            Button {
+                                Task { await star(repo) }
+                            } label: {
+                                Label("星标", systemImage: "star")
+                            }
+                            .disabled(starringID == repo.id)
+                        }
+                    }
+                case .users:
+                    ForEach(users) { user in
+                        NavigationLink {
+                            ProfileView(login: user.login)
+                        } label: {
+                            HStack(spacing: 12) {
+                                AsyncImage(url: user.avatarUrl) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: {
+                                    Image(systemName: "person.crop.circle.fill")
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                .frame(width: 36, height: 36)
+                                .clipShape(Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(user.name ?? user.login)
+                                        .font(.headline)
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text(user.login)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                case .issues:
+                    ForEach(issues) { item in
+                        Button {
+                            Task { await openIssue(item) }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: item.isPullRequest
+                                      ? "arrow.triangle.pull"
+                                      : (item.isOpen ? "circle.dotted" : "checkmark.circle"))
+                                    .foregroundStyle(item.isOpen ? Theme.green
+                                                     : Theme.textSecondary)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(item.title)
+                                        .font(.subheadline)
+                                        .foregroundStyle(Theme.textPrimary)
+                                        .lineLimit(2)
+                                    Text("\(item.repoFullName ?? "") #\(item.number)")
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer()
+                                if openingIssueID == item.id {
+                                    ProgressView().controlSize(.small)
+                                }
+                                StatusBadge(text: item.isPullRequest ? "PR" : "Issue",
+                                            color: item.isPullRequest ? Theme.accent
+                                                : Theme.orange)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                        .disabled(openingIssueID != nil)
+                    }
+                case .code:
+                    ForEach(codeItems) { item in
+                        Button {
+                            Task { await openCode(item) }
+                        } label: {
+                            VStack(alignment: .leading, spacing: 3) {
+                                Text(item.path)
+                                    .font(.subheadline.monospaced())
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
+                                Text(item.repository.fullName)
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                if let fragment = item.fragment, !fragment.isEmpty {
+                                    Text(fragment)
+                                        .font(.caption.monospaced())
+                                        .foregroundStyle(Theme.textSecondary)
+                                        .lineLimit(3)
+                                }
+                            }
+                            .padding(.vertical, 2)
+                        }
+                        .disabled(openingCodeID != nil)
+                    }
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
     }
 
     private func search() async {
@@ -90,23 +270,79 @@ struct ExploreView: View {
         searching = true
         defer { searching = false }
         do {
-            results = try await GitHubAPI.shared.searchRepositories(query: trimmed)
+            switch scope {
+            case .repositories:
+                repos = try await GitHubAPI.shared.searchRepositories(query: trimmed)
+            case .users:
+                users = try await GitHubAPI.shared.searchUsers(query: trimmed)
+            case .issues:
+                issues = try await GitHubAPI.shared.searchIssues(query: trimmed)
+            case .code:
+                codeItems = try await GitHubAPI.shared.searchCodeGlobal(query: trimmed)
+            }
             searched = true
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             searched = true
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
+    private func openIssue(_ item: GlobalIssueSearchItem) async {
+        guard openingIssueID == nil, let fullName = item.repoFullName else {
+            if item.repoFullName == nil {
+                errorMessage = NSLocalizedString("这个结果没有仓库信息，打不开", comment: "")
+            }
+            return
+        }
+        openingIssueID = item.id
+        defer { openingIssueID = nil }
+        do {
+            let repo = try await GitHubAPI.shared.repository(fullName: fullName)
+            var pr: PullRequest?
+            if item.isPullRequest {
+                pr = try await GitHubAPI.shared.pullRequest(repo: repo, number: item.number)
+            }
+            openedIssue = OpenedIssue(repo: repo, issue: item, pullRequest: pr)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func openCode(_ item: CodeSearchItem) async {
+        guard openingCodeID == nil else { return }
+        openingCodeID = item.id
+        defer { openingCodeID = nil }
+        do {
+            let branch = item.repository.defaultBranch
+            let sha = try await GitHubAPI.shared.branchHeadSHA(
+                repo: item.repository, branch: branch)
+            openedCode = OpenedCodeFile(repo: item.repository, branch: branch,
+                                        path: item.path, headSHA: sha)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
     private func star(_ repo: Repository) async {
+        guard starringID == nil else { return }
+        starringID = repo.id
+        defer { starringID = nil }
         do {
             try await GitHubAPI.shared.star(repo: repo)
             notice = String(format: NSLocalizedString("已星标 %@", comment: ""),
                             repo.fullName)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -159,6 +395,7 @@ struct CreateRepositoryView: View {
             .appBackground()
             .navigationTitle("新建仓库")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(creating)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -189,6 +426,7 @@ struct CreateRepositoryView: View {
             onCreated(repo)
             dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

@@ -63,6 +63,11 @@ struct EmptyStateView: View {
     let icon: String
     let title: LocalizedStringKey
     let message: LocalizedStringKey
+    /// 可选行动按钮（如空 Gist 列表的「新建 Gist」），不传就不显示
+    var actionTitle: LocalizedStringKey? = nil
+    var actionIcon: String = "plus"
+    var action: (() -> Void)? = nil
+
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon)
@@ -75,6 +80,13 @@ struct EmptyStateView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
                 .multilineTextAlignment(.center)
+            if let actionTitle, let action {
+                Button(action: action) {
+                    Label(actionTitle, systemImage: actionIcon)
+                }
+                .buttonStyle(.glass)
+                .padding(.top, 4)
+            }
         }
         .padding(32)
         .frame(maxWidth: .infinity, maxHeight: .infinity)

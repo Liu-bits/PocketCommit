@@ -13,6 +13,7 @@ struct SecretsView: View {
     @State private var errorMessage: String?
     @State private var notice: String?
     @State private var secretToDelete: ActionsSecret?
+    @State private var deletingName: String?
 
     private var webURL: URL? {
         URL(string: "https://github.com/\(repo.fullName)/settings/secrets/actions")
@@ -106,6 +107,7 @@ struct SecretsView: View {
                                 } label: {
                                     Label("删除", systemImage: "trash")
                                 }
+                                .disabled(deletingName == secret.name)
                             }
                         }
                     }
@@ -152,12 +154,16 @@ struct SecretsView: View {
                 .sorted { $0.name < $1.name }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
     private func deleteSecret(_ secret: ActionsSecret) async {
+        guard deletingName == nil else { return }
+        deletingName = secret.name
+        defer { deletingName = nil }
         do {
             try await GitHubAPI.shared.deleteSecret(repo: repo, name: secret.name)
             secrets.removeAll { $0.name == secret.name }
@@ -165,6 +171,7 @@ struct SecretsView: View {
                             secret.name)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

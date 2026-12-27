@@ -9,9 +9,15 @@ struct DiffLine: Identifiable {
 
 /// 行级 diff（LCS），大文件自动降级为整段增删，避免卡死。
 enum DiffEngine {
+    /// 空字符串是 0 行（空文件），不是 1 行空行；nil 同样 0 行。
+    private static func lines(of text: String?) -> [String] {
+        guard let text, !text.isEmpty else { return [] }
+        return text.components(separatedBy: "\n")
+    }
+
     static func diff(original: String?, new: String?) -> [DiffLine] {
-        let oldLines = (original ?? "").components(separatedBy: "\n")
-        let newLines = (new ?? "").components(separatedBy: "\n")
+        let oldLines = lines(of: original)
+        let newLines = lines(of: new)
         if original == nil {
             return newLines.map { DiffLine(kind: .added, text: $0) }
         }

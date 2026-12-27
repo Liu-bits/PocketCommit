@@ -15,16 +15,15 @@ struct CommitsView: View {
     var body: some View {
         Group {
             if loading && commits.isEmpty {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在加载提交历史…").foregroundStyle(Theme.textSecondary)
+                SkeletonListView()
+            } else if commits.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if commits.isEmpty {
                 EmptyStateView(icon: "clock.arrow.circlepath",
                                title: "还没有提交",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这个分支还没有提交记录，或者仓库是空的。", comment: "")))
+                               message: "这个分支还没有提交记录，或者仓库是空的。")
             } else {
                 List {
                     if let errorMessage {
@@ -72,6 +71,7 @@ struct CommitsView: View {
             reachedEnd = items.count < 30
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -81,15 +81,19 @@ struct CommitsView: View {
         guard !loadingMore, !reachedEnd else { return }
         loadingMore = true
         defer { loadingMore = false }
+        let requestedBranch = branch
         do {
             let items = try await GitHubAPI.shared.listCommits(
-                repo: repo, branch: branch, page: page + 1)
+                repo: repo, branch: requestedBranch, page: page + 1)
+            // 加载期间切了分支：旧分支的结果不能拼到新列表里
+            guard requestedBranch == branch else { return }
             page += 1
             let known = Set(commits.map(\.sha))
             commits.append(contentsOf: items.filter { !known.contains($0.sha) })
             reachedEnd = items.count < 30
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -101,10 +105,15 @@ struct CommitRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: "arrow.triangle.branch")
-                .foregroundStyle(Theme.green)
-                .padding(8)
-                .glassEffect(.regular, in: Circle())
+            AsyncImage(url: commit.author?.avatarUrl) { image in
+                image.resizable().scaledToFill()
+            } placeholder: {
+                Image(systemName: "person.crop.circle.fill")
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(width: 36, height: 36)
+            .clipShape(Circle())
+            .glassEffect(.regular, in: Circle())
             VStack(alignment: .leading, spacing: 3) {
                 Text(commit.title)
                     .font(.subheadline.weight(.medium))
@@ -118,6 +127,10 @@ struct CommitRow: View {
                     }
                     Text("·")
                     Text(commit.shortSHA).font(.caption.monospaced())
+                    if let v = commit.commit.verification, v.verified {
+                        Label("已验证", systemImage: "checkmark.seal.fill")
+                            .foregroundStyle(Theme.green)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
@@ -189,7 +202,12 @@ struct CommitDetailView: View {
                         Text("正在加载改动…").foregroundStyle(Theme.textSecondary)
                     }
                 } else if let errorMessage {
-                    Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                        Button("重试") { Task { await load() } }
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
+                    }
                 } else if let files = detail?.files, !files.isEmpty {
                     ForEach(files) { file in
                         CommitFileRow(file: file)
@@ -215,6 +233,7 @@ struct CommitDetailView: View {
             detail = try await GitHubAPI.shared.commitDetail(repo: repo, sha: summary.sha)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -244,6 +263,11 @@ struct CommitFileRow: View {
             }
             if let previous = file.previousFilename, previous != file.filename {
                 Text(String(format: NSLocalizedString("原路径：%@", comment: ""), previous))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            if file.patch?.isEmpty != false {
+                Text("没有 diff（文件过大或二进制）")
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
             }

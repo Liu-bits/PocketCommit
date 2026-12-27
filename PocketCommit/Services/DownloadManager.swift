@@ -55,15 +55,18 @@ final class DownloadManager: NSObject, ObservableObject {
 
     // MARK: - 保存路径
 
-    func setDestination(_ url: URL) {
+    @discardableResult
+    func setDestination(_ url: URL) -> Bool {
         let accessing = url.startAccessingSecurityScopedResource()
         defer { if accessing { url.stopAccessingSecurityScopedResource() } }
-        if let bookmark = try? url.bookmarkData(options: .minimalBookmark,
-                                                 includingResourceValuesForKeys: nil,
-                                                 relativeTo: nil) {
-            UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
-            destinationName = url.lastPathComponent
+        guard let bookmark = try? url.bookmarkData(options: .minimalBookmark,
+                                                    includingResourceValuesForKeys: nil,
+                                                    relativeTo: nil) else {
+            return false
         }
+        UserDefaults.standard.set(bookmark, forKey: bookmarkKey)
+        destinationName = url.lastPathComponent
+        return true
     }
 
     func resolveDestination() -> URL? {
@@ -73,6 +76,7 @@ final class DownloadManager: NSObject, ObservableObject {
                                  options: [],
                                  relativeTo: nil,
                                  bookmarkDataIsStale: &stale) else { return nil }
+        if stale { setDestination(url) }   // 文件夹被移动过，刷新书签
         return url
     }
 
@@ -80,7 +84,12 @@ final class DownloadManager: NSObject, ObservableObject {
 
     // MARK: - 下载控制
 
-    func start(request: URLRequest, fileName: String, source: String, extractIPA: Bool) {
+    /// 同一文件已在下载/暂停时不重复开，避免两份同时写同一个目标文件。
+    @discardableResult
+    func start(request: URLRequest, fileName: String, source: String, extractIPA: Bool) -> Bool {
+        if active.contains(where: { $0.fileName == fileName && $0.sourceDescription == source }) {
+            return false
+        }
         let id = UUID()
         requests[id] = request
         extractIPAFlags[id] = extractIPA
@@ -89,22 +98,30 @@ final class DownloadManager: NSObject, ObservableObject {
         tasks[id] = task
         taskIDsByTask[task.taskIdentifier] = id
         task.resume()
+        return true
     }
 
     func pause(_ id: UUID) {
         guard let task = tasks[id] else { return }
+        tasks[id] = nil
+        // 先同步标记暂停：resumeData 回调是异步的，不先标记的话
+        // 用户立刻点继续会再开一个任务，回调回来又把状态改回暂停
+        if let idx = active.firstIndex(where: { $0.id == id }) {
+            active[idx].isPaused = true
+        }
         task.cancel(byProducingResumeData: { [weak self] data in
             Task { @MainActor in
-                self?.resumeDataStore[id] = data
-                if let idx = self?.active.firstIndex(where: { $0.id == id }) {
-                    self?.active[idx].isPaused = true
-                }
+                guard let self, self.tasks[id] == nil,
+                      self.active.contains(where: { $0.id == id && $0.isPaused })
+                else { return }
+                self.resumeDataStore[id] = data
             }
         })
-        tasks[id] = nil
     }
 
     func resume(_ id: UUID) {
+        guard tasks[id] == nil,
+              active.contains(where: { $0.id == id && $0.isPaused }) else { return }
         let task: URLSessionDownloadTask
         if let data = resumeDataStore[id] {
             task = session.downloadTask(withResumeData: data)
@@ -122,11 +139,20 @@ final class DownloadManager: NSObject, ObservableObject {
     }
 
     func cancel(_ id: UUID) {
-        tasks[id]?.cancel()
+        if let task = tasks[id] {
+            taskIDsByTask[task.taskIdentifier] = nil
+            task.cancel()
+        }
         tasks[id] = nil
         resumeDataStore[id] = nil
         requests[id] = nil
+        extractIPAFlags[id] = nil
         active.removeAll { $0.id == id }
+    }
+
+    func removeRecord(_ record: DownloadRecord) {
+        records.removeAll { $0.id == record.id }
+        saveRecords()
     }
 
     func clearRecords() {
@@ -158,6 +184,13 @@ final class DownloadManager: NSObject, ObservableObject {
                                        destination: await self?.resolveDestination())
             await MainActor.run {
                 guard let self else { return }
+                // 解压保存期间用户点了取消：不留记录，刚写好的文件也删掉
+                guard self.active.contains(where: { $0.id == id }) else {
+                    if case .success(let saved) = result {
+                        try? FileManager.default.removeItem(at: saved.url)
+                    }
+                    return
+                }
                 switch result {
                 case .success(let saved):
                     self.records.insert(DownloadRecord(
@@ -168,13 +201,16 @@ final class DownloadManager: NSObject, ObservableObject {
                         finishedAt: Date()), at: 0)
                     self.saveRecords()
                     self.active.removeAll { $0.id == id }
+                    self.requests[id] = nil
+                    self.extractIPAFlags[id] = nil
                 case .failure(let error):
+                    // 保存失败：标成暂停并保留请求，用户点继续能重试，
+                    // 不能留一个点了没反应的暂停按钮
                     if let i = self.active.firstIndex(where: { $0.id == id }) {
                         self.active[i].errorMessage = error.localizedDescription
+                        self.active[i].isPaused = true
                     }
                 }
-                self.requests[id] = nil
-                self.extractIPAFlags[id] = nil
             }
         }
     }
@@ -186,7 +222,11 @@ final class DownloadManager: NSObject, ObservableObject {
                                              extractIPA: Bool,
                                              destination: URL?) -> Result<SavedFile, Error> {
         do {
-            var finalName = fileName
+            // 文件名只取最后一段：资产名里带 / 不能写到子目录甚至跳出去
+            var finalName = (fileName as NSString).lastPathComponent
+            if finalName.isEmpty || finalName == "." || finalName == ".." {
+                finalName = "download"
+            }
             var finalData: Data? = nil
 
             if extractIPA {
@@ -260,7 +300,8 @@ extension DownloadManager: URLSessionDownloadDelegate {
             self.active[idx].bytesWritten = totalBytesWritten
             self.active[idx].bytesExpected = totalBytesExpectedToWrite
             if totalBytesExpectedToWrite > 0 {
-                self.active[idx].progress = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+                let ratio = Double(totalBytesWritten) / Double(totalBytesExpectedToWrite)
+                self.active[idx].progress = ratio.isFinite ? min(max(ratio, 0), 1) : 0
             }
         }
     }
@@ -283,7 +324,18 @@ extension DownloadManager: URLSessionDownloadDelegate {
         let copy = FileManager.default.temporaryDirectory
             .appendingPathComponent("pc-raw-\(UUID().uuidString)")
         do { try FileManager.default.moveItem(at: location, to: copy) }
-        catch { return }
+        catch {
+            let taskID = downloadTask.taskIdentifier
+            let message = error.localizedDescription
+            Task { @MainActor in
+                guard let id = self.taskIDsByTask[taskID],
+                      let idx = self.active.firstIndex(where: { $0.id == id }) else { return }
+                self.active[idx].errorMessage = String(
+                    format: NSLocalizedString("保存临时文件失败：%@", comment: ""), message)
+                self.active[idx].isPaused = true
+            }
+            return
+        }
         let taskID = downloadTask.taskIdentifier
         Task { @MainActor in
             guard let id = self.taskIDsByTask[taskID] else { return }
@@ -308,5 +360,5 @@ extension DownloadManager: URLSessionDownloadDelegate {
 }
 
 func formatBytes(_ bytes: Int64) -> String {
-    ByteCountFormatter.string(fromByteCount: bytes, countStyle: .file)
+    ByteCountFormatter.string(fromByteCount: max(bytes, 0), countStyle: .file)
 }

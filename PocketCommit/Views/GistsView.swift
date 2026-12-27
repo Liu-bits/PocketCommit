@@ -7,15 +7,24 @@ struct GistsView: View {
     @State private var showEditor = false
     @State private var editing: Gist?
     @State private var toDelete: Gist?
+    @State private var deletingID: String?
 
     var body: some View {
         Group {
-            if loading {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            if loading && gists.isEmpty {
+                SkeletonListView()
+            } else if gists.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    loading = true
+                    Task { await load() }
+                }
             } else if gists.isEmpty {
                 EmptyStateView(icon: "doc.text",
                                title: "还没有 Gist",
-                               message: "点右上角加号，建第一个代码片段。")
+                               message: "点右上角加号，建第一个代码片段。",
+                               actionTitle: "新建 Gist") {
+                    showEditor = true
+                }
             } else {
                 List {
                     ForEach(gists) { gist in
@@ -36,6 +45,7 @@ struct GistsView: View {
                             Button(role: .destructive) { toDelete = gist } label: {
                                 Label("删除", systemImage: "trash")
                             }
+                            .disabled(deletingID == gist.id)
                             Button { editing = gist } label: {
                                 Label("编辑", systemImage: "pencil")
                             }
@@ -67,7 +77,8 @@ struct GistsView: View {
             Button("取消", role: .cancel) { toDelete = nil }
         } message: { Text("删掉后找不回来。") }
         .alert("出错了", isPresented: Binding(
-            get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
+            get: { errorMessage != nil && !gists.isEmpty },
+            set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
         } message: { Text(errorMessage ?? "") }
         .task { await load() }
@@ -75,13 +86,16 @@ struct GistsView: View {
 
     private func load() async {
         do { gists = try await GitHubAPI.shared.gists(); errorMessage = nil }
-        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
     }
 
     private func delete(_ gist: Gist) async {
+        guard deletingID == nil else { return }
+        deletingID = gist.id
+        defer { deletingID = nil }
         do { try await GitHubAPI.shared.deleteGist(id: gist.id); await load() }
-        catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
     }
 }
 
@@ -100,10 +114,20 @@ struct GistDetailView: View {
                         Text(gist.updatedAt, style: .relative)
                             .font(.caption).foregroundStyle(Theme.textSecondary)
                     }
+                    if let description = gist.description, !description.isEmpty {
+                        Text(description)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textPrimary)
+                    }
                     ForEach(gist.sortedFiles) { file in
                         VStack(alignment: .leading, spacing: 8) {
                             Label(file.filename, systemImage: "doc.text")
                                 .font(.subheadline.weight(.semibold))
+                            if file.truncated == true {
+                                Text("文件太大了，这里只显示了开头一部分")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.orange)
+                            }
                             ScrollView(.horizontal) {
                                 Text(file.content ?? NSLocalizedString("（无内容）", comment: ""))
                                     .font(.system(.caption, design: .monospaced))
@@ -115,8 +139,9 @@ struct GistDetailView: View {
                 }
                 .padding(16)
             } else if let errorMessage {
-                EmptyStateView(icon: "exclamationmark.triangle",
-                               title: "加载失败", message: LocalizedStringKey(errorMessage))
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else {
                 ProgressView().padding(.top, 60)
             }
@@ -124,9 +149,18 @@ struct GistDetailView: View {
         .appBackground()
         .navigationTitle(gist?.title ?? "Gist")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            do { gist = try await GitHubAPI.shared.gist(id: gistID) }
-            catch { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription }
+        .task { await load() }
+    }
+
+    private func load() async {
+        do {
+            gist = try await GitHubAPI.shared.gist(id: gistID)
+            errorMessage = nil
+        } catch {
+            if !error.isCancellationError {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
         }
     }
 }
@@ -137,16 +171,27 @@ struct GistEditorView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var description = ""
     @State private var isPublic = false
-    @State private var files: [(name: String, content: String)] = [("", "")]
+    struct FileDraft: Identifiable {
+        let id = UUID()
+        var name: String
+        var content: String
+        /// 编辑已有 Gist 时的原文件名；改名要靠它告诉 GitHub 旧名
+        var originalName: String?
+    }
+    @State private var files: [FileDraft] = [FileDraft(name: "", content: "")]
     @State private var removedNames: [String] = []
     @State private var loaded = false
     @State private var saving = false
     @State private var errorMessage: String?
 
     private var valid: Bool {
-        !files.isEmpty && files.allSatisfy {
-            InputValidation.isValidGistFilename($0.name) && !$0.content.isEmpty
-        } && Set(files.map(\.name)).count == files.count
+        let names = files.map { $0.name.trimmingCharacters(in: .whitespaces) }
+        return !files.isEmpty
+            && (existing == nil || loaded)
+            && files.allSatisfy {
+                InputValidation.isValidGistFilename($0.name) && !$0.content.isEmpty
+            }
+            && Set(names).count == files.count
     }
 
     var body: some View {
@@ -170,9 +215,8 @@ struct GistEditorView: View {
                             .frame(minHeight: 140)
                         if files.count > 1 {
                             Button("移除这个文件", role: .destructive) {
-                                if let existing,
-                                   existing.files[files[i].name] != nil {
-                                    removedNames.append(files[i].name)
+                                if let original = files[i].originalName {
+                                    removedNames.append(original)
                                 }
                                 files.remove(at: i)
                             }
@@ -180,7 +224,7 @@ struct GistEditorView: View {
                     }
                 }
                 Section {
-                    Button("加一个文件") { files.append(("", "")) }
+                    Button("加一个文件") { files.append(FileDraft(name: "", content: "")) }
                 }
                 if let errorMessage {
                     Section { Text(errorMessage).foregroundStyle(Theme.red) }
@@ -188,6 +232,12 @@ struct GistEditorView: View {
             }
             .navigationTitle(existing == nil ? "新建 Gist" : "编辑 Gist")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(saving)
+            .overlay {
+                if existing != nil && !loaded && errorMessage == nil {
+                    ProgressView()
+                }
+            }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -203,35 +253,50 @@ struct GistEditorView: View {
 
     private func loadExisting() async {
         guard let existing, !loaded else { return }
-        loaded = true
         description = existing.description ?? ""
         isPublic = existing.isPublic
         do {
             let full = try await GitHubAPI.shared.gist(id: existing.id)
-            files = full.sortedFiles.map { ($0.filename, $0.content ?? "") }
-            if files.isEmpty { files = [("", "")] }
+            files = full.sortedFiles.map {
+                FileDraft(name: $0.filename, content: $0.content ?? "",
+                          originalName: $0.filename)
+            }
+            if files.isEmpty { files = [FileDraft(name: "", content: "")] }
+            loaded = true
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
     private func save() async {
+        guard valid, !saving else { return }
         saving = true
         defer { saving = false }
         do {
             if let existing {
                 var payload: [(name: String, newName: String?, content: String?)] =
-                    files.map { ($0.name, nil, $0.content) }
+                    files.map { file in
+                        let name = file.name.trimmingCharacters(in: .whitespaces)
+                        // 改名：以原名定位、newName 给新名；不然旧文件会留着变复制
+                        return (file.originalName ?? name,
+                                file.originalName == name ? nil : name,
+                                file.content)
+                    }
                 payload += removedNames.map { ($0, nil, nil) }
                 _ = try await GitHubAPI.shared.updateGist(
                     id: existing.id, description: description, files: payload)
             } else {
                 _ = try await GitHubAPI.shared.createGist(
-                    description: description, isPublic: isPublic, files: files)
+                    description: description, isPublic: isPublic,
+                    files: files.map {
+                        ($0.name.trimmingCharacters(in: .whitespaces), $0.content)
+                    })
             }
             await onSaved()
             dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }

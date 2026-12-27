@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RepoListView: View {
     @EnvironmentObject var auth: AuthService
+    @EnvironmentObject var drafts: DraftStore
     @State private var repos: [Repository] = []
     @State private var starredIDs: Set<Int> = []
     @State private var filter = 0            // 0 = 全部，1 = 星标
@@ -56,7 +57,14 @@ struct RepoListView: View {
         .navigationTitle("仓库")
         .searchable(text: $search, prompt: "搜索仓库")
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                NavigationLink {
+                    DraftsInboxView()
+                } label: {
+                    Label("草稿箱", systemImage: drafts.changes.isEmpty
+                          ? "tray" : "tray.full.fill")
+                }
+                .badge(drafts.changes.count)
                 NavigationLink {
                     ExploreView()
                 } label: {
@@ -71,14 +79,11 @@ struct RepoListView: View {
     @ViewBuilder
     private var content: some View {
         if loading && repos.isEmpty {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("正在加载你的仓库…").foregroundStyle(Theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SkeletonListView()
         } else if let errorMessage, repos.isEmpty {
-            EmptyStateView(icon: "wifi.exclamationmark",
-                           title: "加载失败", message: LocalizedStringKey(errorMessage))
+            ErrorRetryView(message: errorMessage) {
+                Task { await load() }
+            }
         } else if filtered.isEmpty {
             EmptyStateView(icon: filter == 1 ? "star" : "folder",
                            title: filter == 1 ? "还没有星标仓库"
@@ -114,6 +119,7 @@ struct RepoListView: View {
                                   ? "star.slash.fill" : "star.fill")
                     }
                     .tint(.yellow)
+                    .disabled(busyRepoID == repo.id)
                 }
             }
             .listStyle(.plain)
@@ -139,6 +145,7 @@ struct RepoListView: View {
             }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -162,6 +169,7 @@ struct RepoListView: View {
             }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

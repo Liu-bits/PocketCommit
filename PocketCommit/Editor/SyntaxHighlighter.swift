@@ -3,7 +3,10 @@ import UIKit
 /// 原生语法高亮：按语言族用正则上色，覆盖常见语言；
 /// 未知语言退回纯文本（仍可编辑）。不套网页、不依赖第三方库。
 enum SyntaxHighlighter {
-    static let baseFont = UIFont.monospacedSystemFont(ofSize: 14, weight: .regular)
+    /// 编辑器基础字体，字号来自设置（AppSettings.editorFontSize，默认 13）
+    static func baseFont(ofSize size: CGFloat = CGFloat(AppSettings.defaultEditorFontSize)) -> UIFont {
+        UIFont.monospacedSystemFont(ofSize: size, weight: .regular)
+    }
 
     // 黑白双主题：每种颜色都给深色/浅色两套，跟随系统自动切换
     private static func dyn(dark: (CGFloat, CGFloat, CGFloat),
@@ -24,8 +27,10 @@ enum SyntaxHighlighter {
     static func language(forPath path: String) -> String {
         let ext = (path as NSString).pathExtension.lowercased()
         let name = (path as NSString).lastPathComponent.lowercased()
-        if name == "dockerfile" { return "dockerfile" }
-        if name == "makefile" { return "makefile" }
+        if name == "dockerfile" || name.hasPrefix("dockerfile.") { return "dockerfile" }
+        if name == "makefile" || name == "gnumakefile" { return "makefile" }
+        if ["gemfile", "podfile", "rakefile", "brewfile"].contains(name) { return "ruby" }
+        if name == ".gitignore" || name == ".dockerignore" { return "shell" }
         switch ext {
         case "swift": return "swift"
         case "kt", "kts": return "kotlin"
@@ -71,11 +76,16 @@ enum SyntaxHighlighter {
             .contains((path as NSString).pathExtension.lowercased())
     }
 
-    static func highlight(_ text: String, language: String) -> NSAttributedString {
+    static func highlight(_ text: String, language: String,
+                          fontSize: CGFloat = CGFloat(AppSettings.defaultEditorFontSize))
+        -> NSAttributedString {
         let result = NSMutableAttributedString(string: text, attributes: [
-            .font: baseFont, .foregroundColor: plainColor
+            .font: baseFont(ofSize: fontSize), .foregroundColor: plainColor
         ])
-        guard language != "text", !text.isEmpty else { return result }
+        // 超大文件跳过正则高亮（纯文本仍可编辑），避免每敲一字全量扫描卡死
+        guard language != "text", !text.isEmpty, text.count <= 300_000 else {
+            return result
+        }
         let full = NSRange(location: 0, length: (text as NSString).length)
 
         func apply(_ pattern: String, _ color: UIColor,
@@ -124,7 +134,7 @@ enum SyntaxHighlighter {
             apply(#"^\s*[-*+]\s"#, keywordColor, options: [.anchorsMatchLines])
         case "sql":
             apply(#"--.*$"#, commentColor, options: [.anchorsMatchLines])
-        case "shell", "dockerfile", "makefile", "python", "ruby", "perl", "r", "terraform":
+        case "shell", "dockerfile", "makefile", "python", "ruby", "perl", "r", "terraform", "php":
             apply(#"#.*$"#, commentColor, options: [.anchorsMatchLines])
         case "lua", "haskell", "sql":
             apply(#"--.*$"#, commentColor, options: [.anchorsMatchLines])
@@ -149,8 +159,6 @@ enum SyntaxHighlighter {
              "go", "rust", "php", "dart", "css", "vue", "scala", "groovy", "proto", "terraform":
             apply(#"//.*$"#, commentColor, options: [.anchorsMatchLines])
             apply(#"/\*[\s\S]*?\*/"#, commentColor)
-        case "php":
-            apply(#"#.*$"#, commentColor, options: [.anchorsMatchLines])
         default:
             break
         }

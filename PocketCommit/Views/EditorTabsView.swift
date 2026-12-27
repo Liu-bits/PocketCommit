@@ -9,6 +9,8 @@ struct EditorTabsView: View {
     let headSHA: String
 
     @Environment(\.dismiss) var dismiss
+    @EnvironmentObject var settings: AppSettings
+    @EnvironmentObject var drafts: DraftStore
     @State private var tabs: EditorTabsState
     @State private var availablePaths: [String]
     @State private var showOpenFile = false
@@ -26,7 +28,8 @@ struct EditorTabsView: View {
         VStack(spacing: 0) {
             tabBar
             if let selected = tabs.selected {
-                FileView(repo: repo, branch: branch, path: selected, headSHA: headSHA)
+                FileView(repo: repo, branch: branch, path: selected, headSHA: headSHA,
+                         editorFontSize: CGFloat(settings.editorFontSize))
                     .id(selected)
             } else {
                 EmptyStateView(icon: "doc", title: "没有打开的文件",
@@ -35,7 +38,10 @@ struct EditorTabsView: View {
         }
         .sheet(isPresented: $showOpenFile) {
             OpenFilePickerView(repo: repo, branch: branch,
-                               knownPaths: availablePaths) { path in
+                               knownPaths: availablePaths
+                                   + drafts.changes(repo: repo.fullName, branch: branch)
+                                       .filter { $0.kind != .delete }
+                                       .map(\.path)) { path in
                 tabs.open(path)
             }
         }
@@ -67,8 +73,15 @@ struct EditorTabsView: View {
 
     private func tabChip(path: String) -> some View {
         let isSelected = tabs.selected == path
+        // 同名文件开多个标签时带上父目录，不然分不清哪个是哪个
+        let name = (path as NSString).lastPathComponent
+        let duplicated = tabs.paths.filter {
+            ($0 as NSString).lastPathComponent == name
+        }.count > 1
+        let parent = ((path as NSString).deletingLastPathComponent as NSString)
+            .lastPathComponent
         return HStack(spacing: 6) {
-            Text((path as NSString).lastPathComponent)
+            Text(duplicated && !parent.isEmpty ? "\(parent)/\(name)" : name)
                 .font(.caption.weight(isSelected ? .semibold : .regular))
                 .lineLimit(1)
             Button {
@@ -116,13 +129,15 @@ struct OpenFilePickerView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage, paths.isEmpty {
-                    EmptyStateView(icon: "exclamationmark.triangle",
-                                   title: "加载失败",
-                                   message: LocalizedStringKey(errorMessage))
+                    ErrorRetryView(message: errorMessage) {
+                        Task { await load() }
+                    }
                 } else if visiblePaths.isEmpty {
                     EmptyStateView(icon: "doc",
-                                   title: "没搜到文件",
-                                   message: "换个关键词试试")
+                                   title: search.isEmpty ? "没有文件" : "没搜到文件",
+                                   message: search.isEmpty
+                                       ? "这个仓库在这个分支上还没有文件"
+                                       : "换个关键词试试")
                 } else {
                     List(visiblePaths, id: \.self) { path in
                         Button {
@@ -158,8 +173,9 @@ struct OpenFilePickerView: View {
 
     private func load() async {
         if knownPaths.count > 1 {
-            paths = knownPaths.sorted()
+            paths = Array(Set(knownPaths)).sorted()
             loading = false
+            errorMessage = nil
             return
         }
         loading = true
@@ -169,6 +185,7 @@ struct OpenFilePickerView: View {
             paths = tree.tree.filter { !$0.isDirectory }.map(\.path).sorted()
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

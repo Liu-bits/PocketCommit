@@ -16,6 +16,7 @@ struct ReleasesView: View {
     @State private var showCreate = false
     @State private var editingRelease: Release?
     @State private var releaseToDelete: Release?
+    @State private var deletingID: Int?
 
     var body: some View {
         Group {
@@ -25,12 +26,15 @@ struct ReleasesView: View {
                     Text("正在加载 Release…").foregroundStyle(Theme.textSecondary)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if releases.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
             } else if releases.isEmpty {
                 VStack(spacing: 16) {
                     EmptyStateView(icon: "shippingbox",
                                    title: "还没有 Release",
-                                   message: LocalizedStringKey(errorMessage
-                                       ?? NSLocalizedString("这个仓库还没有发布版本。点下面新建，或打 tag 发布后，IPA 等文件可以在这里选路径下载。", comment: "")))
+                                   message: "这个仓库还没有发布版本。点下面新建，或打 tag 发布后，IPA 等文件可以在这里选路径下载。")
                     Button {
                         showCreate = true
                     } label: {
@@ -93,11 +97,13 @@ struct ReleasesView: View {
                                 }
                                 .buttonStyle(.glass)
                                 .controlSize(.small)
+                                .disabled(deletingID == release.id)
                                 Spacer()
                             }
                         } header: {
                             HStack(spacing: 8) {
-                                Text(release.name ?? release.tagName)
+                                Text(release.name.flatMap { $0.isEmpty ? nil : $0 }
+                                     ?? release.tagName)
                                 Text(release.tagName)
                                     .font(.caption.monospaced())
                                     .foregroundStyle(Theme.textSecondary)
@@ -164,14 +170,17 @@ struct ReleasesView: View {
         } message: {
             Text("只删这个 Release 和它的附件，不删 tag。")
         }
-        .sheet(isPresented: $showFolderPicker) {
+        .sheet(isPresented: $showFolderPicker, onDismiss: {
+            pendingAsset = nil
+            pendingRelease = nil
+        }) {
             FolderPicker { url in
-                downloads.setDestination(url)
-                if let asset = pendingAsset, let release = pendingRelease {
+                if downloads.setDestination(url),
+                   let asset = pendingAsset, let release = pendingRelease {
                     beginDownload(asset, release)
-                    pendingAsset = nil
-                    pendingRelease = nil
                 }
+                pendingAsset = nil
+                pendingRelease = nil
             }
         }
     }
@@ -183,11 +192,15 @@ struct ReleasesView: View {
             releases = try await GitHubAPI.shared.releases(repo: repo)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
     private func deleteRelease(_ release: Release) async {
+        guard deletingID == nil else { return }
+        deletingID = release.id
+        defer { deletingID = nil }
         do {
             try await GitHubAPI.shared.deleteRelease(repo: repo, releaseID: release.id)
             releases.removeAll { $0.id == release.id }
@@ -195,6 +208,7 @@ struct ReleasesView: View {
                             release.tagName)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -225,6 +239,7 @@ struct ReleasesView: View {
                 ? String(format: NSLocalizedString("开始下载 %@，到「下载」页看进度，完成后可分享给 SideStore", comment: ""), asset.name)
                 : String(format: NSLocalizedString("开始下载 %@，到「下载」页看进度", comment: ""), asset.name)
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
@@ -299,6 +314,7 @@ struct ReleaseEditorView: View {
             .appBackground()
             .navigationTitle(existing == nil ? "新建 Release" : "编辑 Release")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(saving)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -336,6 +352,7 @@ struct ReleaseEditorView: View {
             onSaved(saved)
             dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

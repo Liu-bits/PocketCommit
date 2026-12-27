@@ -13,6 +13,7 @@ struct VariablesView: View {
     @State private var editing: ActionsVariable?
     @State private var showCreate = false
     @State private var variableToDelete: ActionsVariable?
+    @State private var deletingName: String?
 
     var body: some View {
         NavigationStack {
@@ -23,11 +24,21 @@ struct VariablesView: View {
                         Text("正在加载变量…").foregroundStyle(Theme.textSecondary)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
+                } else if variables.isEmpty, let errorMessage {
+                    ErrorRetryView(message: errorMessage) {
+                        Task { await load() }
+                    }
                 } else if variables.isEmpty {
-                    EmptyStateView(icon: "slider.horizontal.3",
-                                   title: "还没有变量",
-                                   message: LocalizedStringKey(errorMessage
-                                       ?? NSLocalizedString("Actions 变量可以在工作流里用 vars.名字 读取。点右上角 + 新建。", comment: "")))
+                    VStack(spacing: 12) {
+                        if let notice {
+                            Text(notice).foregroundStyle(Theme.green)
+                                .font(.subheadline)
+                                .padding(.top, 16)
+                        }
+                        EmptyStateView(icon: "slider.horizontal.3",
+                                       title: "还没有变量",
+                                       message: "Actions 变量可以在工作流里用 vars.名字 读取。点右上角 + 新建。")
+                    }
                 } else {
                     List {
                         if let notice {
@@ -148,12 +159,16 @@ struct VariablesView: View {
                 .sorted { $0.name < $1.name }
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
 
     private func deleteVariable(_ variable: ActionsVariable) async {
+        guard deletingName == nil else { return }
+        deletingName = variable.name
+        defer { deletingName = nil }
         do {
             try await GitHubAPI.shared.deleteVariable(repo: repo, name: variable.name)
             variables.removeAll { $0.name == variable.name }
@@ -161,6 +176,7 @@ struct VariablesView: View {
                             variable.name)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -218,6 +234,7 @@ struct VariableEditorView: View {
             .appBackground()
             .navigationTitle(existing == nil ? "新建变量" : "编辑变量")
             .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(saving)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("取消") { dismiss() }
@@ -251,6 +268,7 @@ struct VariableEditorView: View {
             onSaved(trimmedName)
             dismiss()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

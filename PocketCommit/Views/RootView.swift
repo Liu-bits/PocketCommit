@@ -4,6 +4,7 @@ import SafariServices
 
 struct RootView: View {
     @EnvironmentObject var auth: AuthService
+    @EnvironmentObject var settings: AppSettings
 
     var body: some View {
         Group {
@@ -27,6 +28,10 @@ struct RootView: View {
             }
         }
         .appBackground()
+        // 设置真生效：主题（nil = 跟随系统）与语言 locale 立即应用到整棵视图树；
+        // 语言字符串本身由 AppSettings 的 Bundle 覆盖按所选 .lproj 取
+        .preferredColorScheme(settings.themeMode.colorScheme)
+        .environment(\.locale, settings.locale)
     }
 }
 
@@ -129,6 +134,9 @@ struct LoginView: View {
         .onChange(of: auth.isLoggedIn) { _, loggedIn in
             if loggedIn { showAuthPage = false }
         }
+        .onChange(of: auth.userCode) { _, _ in
+            copied = false   // 新的一次性代码不能还显示「已复制」
+        }
     }
 }
 
@@ -143,7 +151,9 @@ struct SafariView: UIViewControllerRepresentable {
 struct SettingsView: View {
     @EnvironmentObject var auth: AuthService
     @EnvironmentObject var downloads: DownloadManager
+    @EnvironmentObject var settings: AppSettings
     @State private var showFolderPicker = false
+    @State private var confirmLogout = false
 
     var body: some View {
         List {
@@ -169,10 +179,74 @@ struct SettingsView: View {
                     Text("已登录").foregroundStyle(Theme.textPrimary)
                 }
                 Button(role: .destructive) {
-                    auth.logout()
+                    confirmLogout = true
                 } label: {
                     Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
                 }
+            }
+
+            Section {
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("主题", systemImage: "circle.lefthalf.filled")
+                    Picker("主题", selection: Binding<ThemeMode>(
+                        get: { settings.themeMode },
+                        set: { settings.themeMode = $0 })) {
+                        ForEach(ThemeMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Label("语言", systemImage: "globe")
+                    Picker("语言", selection: Binding<LanguageMode>(
+                        get: { settings.languageMode },
+                        set: { settings.languageMode = $0 })) {
+                        ForEach(LanguageMode.allCases) { mode in
+                            Text(mode.label).tag(mode)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Label("编辑器字号", systemImage: "textformat.size")
+                        Spacer()
+                        Text(verbatim: "\(Int(settings.editorFontSize)) pt")
+                            .foregroundStyle(Theme.textSecondary)
+                            .monospacedDigit()
+                    }
+                    HStack(spacing: 12) {
+                        Slider(value: Binding<Double>(
+                            get: { settings.editorFontSize },
+                            set: { settings.editorFontSize = $0 }),
+                               in: AppSettings.editorFontSizeRange, step: 1)
+                        Stepper("", value: Binding<Double>(
+                            get: { settings.editorFontSize },
+                            set: { settings.editorFontSize = $0 }),
+                                in: AppSettings.editorFontSizeRange, step: 1)
+                            .labelsHidden()
+                    }
+                    // 实时预览一行代码，拖动滑杆立刻变
+                    Text(verbatim: "func hello() { print(\"PocketCommit\") }")
+                        .font(.system(size: CGFloat(settings.editorFontSize),
+                                      design: .monospaced))
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(10)
+                        .background(Theme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                }
+            } header: {
+                Text("外观")
+            } footer: {
+                Text("切换立即生效，不用重启 App。主题和语言默认跟随系统，也可以手动固定。")
             }
 
             Section("下载") {
@@ -211,6 +285,13 @@ struct SettingsView: View {
             FolderPicker { url in
                 downloads.setDestination(url)
             }
+        }
+        .confirmationDialog("退出登录？", isPresented: $confirmLogout,
+                            titleVisibility: .visible) {
+            Button("退出登录", role: .destructive) { auth.logout() }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。")
         }
     }
 }

@@ -5,6 +5,7 @@ final class AppState: ObservableObject {
     let auth = AuthService()
     let drafts = DraftStore()
     let downloads = DownloadManager()
+    let settings = AppSettings.shared
 }
 
 @main
@@ -18,7 +19,8 @@ struct PocketCommitApp: App {
                 .environmentObject(state.auth)
                 .environmentObject(state.drafts)
                 .environmentObject(state.downloads)
-                // 不强制深色：黑白主题自动跟随系统
+                .environmentObject(state.settings)
+                // 主题/语言默认跟随系统，可在设置里手动固定（RootView 里生效）
                 .tint(Theme.accent)
         }
     }

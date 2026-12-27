@@ -10,6 +10,8 @@ struct IssuesView: View {
     @State private var pullRequests: [PullRequest] = []
     @State private var loading = true
     @State private var errorMessage: String?
+    @State private var showCreateIssue = false
+    @State private var showCreatePR = false
 
     var body: some View {
         VStack(spacing: 0) {
@@ -32,6 +34,22 @@ struct IssuesView: View {
 
             content
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    if kind == 0 { showCreateIssue = true } else { showCreatePR = true }
+                } label: {
+                    Image(systemName: "plus")
+                }
+                .accessibilityLabel(kind == 0 ? "新建 Issue" : "新建 Pull Request")
+            }
+        }
+        .sheet(isPresented: $showCreateIssue) {
+            CreateIssueView(repo: repo) { Task { await load() } }
+        }
+        .sheet(isPresented: $showCreatePR) {
+            CreatePullRequestView(repo: repo) { Task { await load() } }
+        }
         .refreshable { await load() }
         .task(id: stateFilter) { await load() }
     }
@@ -39,17 +57,16 @@ struct IssuesView: View {
     @ViewBuilder
     private var content: some View {
         if loading && issues.isEmpty && pullRequests.isEmpty {
-            VStack(spacing: 12) {
-                ProgressView()
-                Text("正在加载…").foregroundStyle(Theme.textSecondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            SkeletonListView()
         } else if kind == 0 {
-            if issues.isEmpty {
+            if issues.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
+            } else if issues.isEmpty {
                 EmptyStateView(icon: "exclamationmark.circle",
                                title: "没有 Issue",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这个仓库在当前筛选下没有 Issue。", comment: "")))
+                               message: "这个仓库在当前筛选下没有 Issue。")
             } else {
                 List {
                     if let errorMessage {
@@ -71,11 +88,14 @@ struct IssuesView: View {
                 .scrollContentBackground(.hidden)
             }
         } else {
-            if pullRequests.isEmpty {
+            if pullRequests.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
+            } else if pullRequests.isEmpty {
                 EmptyStateView(icon: "arrow.triangle.pull",
                                title: "没有 Pull Request",
-                               message: LocalizedStringKey(errorMessage
-                                   ?? NSLocalizedString("这个仓库在当前筛选下没有 Pull Request。", comment: "")))
+                               message: "这个仓库在当前筛选下没有 Pull Request。")
             } else {
                 List {
                     if let errorMessage {
@@ -110,6 +130,7 @@ struct IssuesView: View {
             pullRequests = try await fetchedPRs
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -240,6 +261,8 @@ struct IssueDetailView: View {
     @State private var draft = ""
     @State private var sending = false
     @State private var togglingState = false
+    @State private var showMetaEdit = false
+    @EnvironmentObject var auth: AuthService
 
     init(repo: Repository, issue: Issue, onChanged: @escaping () -> Void = {}) {
         self.repo = repo
@@ -277,6 +300,8 @@ struct IssueDetailView: View {
                                 }
                             }
                         }
+                        IssueMetaSummary(assignees: issue.assignees ?? [],
+                                         milestone: issue.milestone)
                         if let body = issue.body, !body.isEmpty {
                             MarkdownText(text: body)
                         } else {
@@ -299,7 +324,19 @@ struct IssueDetailView: View {
                             .foregroundStyle(Theme.textSecondary)
                     } else {
                         ForEach(comments) { comment in
-                            CommentRow(comment: comment)
+                            CommentRow(comment: comment,
+                                       isOwn: comment.user?.login == auth.user?.login,
+                                       onEdit: { edited in
+                                           if let i = comments.firstIndex(
+                                               where: { $0.id == edited.id }) {
+                                               comments[i] = edited
+                                           }
+                                       },
+                                       onDelete: {
+                                           comments.removeAll { $0.id == comment.id }
+                                           onChanged()
+                                       },
+                                       repo: repo)
                         }
                     }
                     if let errorMessage {
@@ -316,11 +353,26 @@ struct IssueDetailView: View {
         .navigationTitle("#\(issue.number)")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
-            ToolbarItem(placement: .topBarTrailing) {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    showMetaEdit = true
+                } label: {
+                    Image(systemName: "tag")
+                }
                 Button(issue.isOpen ? "关闭 Issue" : "重开 Issue") {
                     Task { await toggleState() }
                 }
                 .disabled(togglingState)
+            }
+        }
+        .sheet(isPresented: $showMetaEdit) {
+            IssueMetaEditView(
+                repo: repo, number: issue.number,
+                currentLabels: issue.labels.map(\.name),
+                currentAssignees: (issue.assignees ?? []).map(\.login),
+                currentMilestone: issue.milestone?.number) { updated in
+                issue = updated
+                onChanged()
             }
         }
         .task { await loadComments() }
@@ -357,6 +409,7 @@ struct IssueDetailView: View {
             comments = try await GitHubAPI.shared.issueComments(repo: repo, number: issue.number)
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -375,6 +428,7 @@ struct IssueDetailView: View {
             errorMessage = nil
             onChanged()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -391,6 +445,7 @@ struct IssueDetailView: View {
             errorMessage = nil
             onChanged()
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -399,6 +454,17 @@ struct IssueDetailView: View {
 
 struct CommentRow: View {
     let comment: IssueComment
+    var isOwn = false
+    var onEdit: (IssueComment) -> Void = { _ in }
+    var onDelete: () -> Void = {}
+    var repo: Repository?
+
+    @State private var showEdit = false
+    @State private var editDraft = ""
+    @State private var saving = false
+    @State private var showDeleteConfirm = false
+    @State private var deleting = false
+    @State private var errorMessage: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -410,10 +476,120 @@ struct CommentRow: View {
                 Text(comment.createdAt, style: .relative)
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
+                if comment.updatedAt > comment.createdAt.addingTimeInterval(60) {
+                    Text("已编辑")
+                        .font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                if isOwn, repo != nil {
+                    Menu {
+                        Button {
+                            editDraft = comment.body
+                            showEdit = true
+                        } label: {
+                            Label("编辑评论", systemImage: "pencil")
+                        }
+                        Button(role: .destructive) {
+                            showDeleteConfirm = true
+                        } label: {
+                            Label("删除评论", systemImage: "trash")
+                        }
+                    } label: {
+                        if deleting {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "ellipsis")
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    .disabled(deleting)
+                }
             }
             MarkdownText(text: comment.body)
+            if let errorMessage {
+                Text(errorMessage).font(.caption).foregroundStyle(Theme.red)
+            }
         }
         .padding(.vertical, 4)
+        .sheet(isPresented: $showEdit) {
+            NavigationStack {
+                VStack(spacing: 0) {
+                    TextEditor(text: $editDraft)
+                        .padding(12)
+                    if let errorMessage {
+                        Text(errorMessage)
+                            .font(.caption)
+                            .foregroundStyle(Theme.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.horizontal, 16)
+                            .padding(.bottom, 10)
+                    }
+                }
+                    .appBackground()
+                    .navigationTitle("编辑评论")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("取消") { showEdit = false }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button {
+                                Task { await saveEdit() }
+                            } label: {
+                                if saving { ProgressView().controlSize(.small) }
+                                else { Text("保存") }
+                            }
+                            .disabled(saving || editDraft
+                                .trimmingCharacters(in: .whitespacesAndNewlines)
+                                .isEmpty)
+                        }
+                    }
+            }
+        }
+        .confirmationDialog("删除这条评论？", isPresented: $showDeleteConfirm,
+                            titleVisibility: .visible) {
+            Button("删除评论", role: .destructive) {
+                Task { await deleteComment() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("删掉后找不回来。")
+        }
+    }
+
+    private func saveEdit() async {
+        guard let repo, !saving else { return }
+        saving = true
+        defer { saving = false }
+        do {
+            let updated = try await GitHubAPI.shared.updateIssueComment(
+                repo: repo, commentID: comment.id,
+                body: editDraft.trimmingCharacters(in: .whitespacesAndNewlines))
+            onEdit(updated)
+            showEdit = false
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            // 保存失败保留编辑页和已改文字，不能关掉让人重打
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func deleteComment() async {
+        guard let repo, !deleting else { return }
+        deleting = true
+        defer { deleting = false }
+        do {
+            try await GitHubAPI.shared.deleteIssueComment(
+                repo: repo, commentID: comment.id)
+            onDelete()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
     }
 }
 
@@ -460,11 +636,21 @@ struct PullRequestDetailView: View {
     @State private var reviewEvent: ReviewEvent = .approve
     @State private var reviewBody = ""
     @State private var submittingReview = false
+    @State private var showMetaEdit = false
+    @State private var commentDraft = ""
+    @State private var sendingComment = false
+    @State private var metaLabels: [IssueLabel]
+    @State private var metaAssignees: [GitHubUser]
+    @State private var metaMilestone: Milestone?
+    @EnvironmentObject var auth: AuthService
 
     init(repo: Repository, pullRequest: PullRequest,
          onChanged: @escaping () -> Void = {}) {
         self.repo = repo
         _pullRequest = State(initialValue: pullRequest)
+        _metaLabels = State(initialValue: pullRequest.labels ?? [])
+        _metaAssignees = State(initialValue: pullRequest.assignees ?? [])
+        _metaMilestone = State(initialValue: pullRequest.milestone)
         self.onChanged = onChanged
     }
 
@@ -493,6 +679,15 @@ struct PullRequestDetailView: View {
                     Text("\(pullRequest.head.label ?? pullRequest.head.ref) → \(pullRequest.base.label ?? pullRequest.base.ref)")
                         .font(.caption.monospaced())
                         .foregroundStyle(Theme.textSecondary)
+                    if !metaLabels.isEmpty {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 6) {
+                                ForEach(metaLabels) { LabelChip(label: $0) }
+                            }
+                        }
+                    }
+                    IssueMetaSummary(assignees: metaAssignees,
+                                     milestone: metaMilestone)
                     if let body = pullRequest.body, !body.isEmpty {
                         MarkdownText(text: body)
                     } else {
@@ -636,8 +831,38 @@ struct PullRequestDetailView: View {
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     ForEach(comments) { comment in
-                        CommentRow(comment: comment)
+                        CommentRow(comment: comment,
+                                   isOwn: comment.user?.login == auth.user?.login,
+                                   onEdit: { edited in
+                                       if let i = comments.firstIndex(
+                                           where: { $0.id == edited.id }) {
+                                           comments[i] = edited
+                                       }
+                                   },
+                                   onDelete: {
+                                       comments.removeAll { $0.id == comment.id }
+                                       onChanged()
+                                   },
+                                   repo: repo)
                     }
+                }
+                HStack(alignment: .bottom, spacing: 10) {
+                    TextField("写一条评论…", text: $commentDraft, axis: .vertical)
+                        .lineLimit(1...5)
+                    Button {
+                        Task { await sendComment() }
+                    } label: {
+                        if sendingComment {
+                            ProgressView().controlSize(.small)
+                        } else {
+                            Image(systemName: "paperplane.fill")
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.green)
+                    .disabled(sendingComment
+                              || commentDraft.trimmingCharacters(
+                                  in: .whitespacesAndNewlines).isEmpty)
                 }
             }
         }
@@ -646,6 +871,27 @@ struct PullRequestDetailView: View {
         .appBackground()
         .navigationTitle("#\(pullRequest.number)")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showMetaEdit = true
+                } label: {
+                    Image(systemName: "tag")
+                }
+            }
+        }
+        .sheet(isPresented: $showMetaEdit) {
+            IssueMetaEditView(
+                repo: repo, number: pullRequest.number,
+                currentLabels: metaLabels.map(\.name),
+                currentAssignees: metaAssignees.map(\.login),
+                currentMilestone: metaMilestone?.number) { updated in
+                metaLabels = updated.labels
+                metaAssignees = updated.assignees ?? []
+                metaMilestone = updated.milestone
+                onChanged()
+            }
+        }
         .confirmationDialog("确认合并？", isPresented: $showMergeConfirm,
                             titleVisibility: .visible) {
             Button("合并") {
@@ -672,6 +918,7 @@ struct PullRequestDetailView: View {
             files = try await fetchedFiles
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -686,7 +933,27 @@ struct PullRequestDetailView: View {
                 repo: repo, number: pullRequest.number)
             reviewError = nil
         } catch {
+            if error.isCancellationError { return }
             reviewError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func sendComment() async {
+        let body = commentDraft.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !body.isEmpty, !sendingComment else { return }
+        sendingComment = true
+        defer { sendingComment = false }
+        do {
+            let created = try await GitHubAPI.shared.addIssueComment(
+                repo: repo, number: pullRequest.number, body: body)
+            comments.append(created)
+            commentDraft = ""
+            errorMessage = nil
+            onChanged()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }
@@ -710,6 +977,7 @@ struct PullRequestDetailView: View {
             notice = NSLocalizedString("审查已提交", comment: "")
             onChanged()
         } catch {
+            if error.isCancellationError { return }
             reviewError = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
@@ -726,10 +994,10 @@ struct PullRequestDetailView: View {
                 notice = result.message.isEmpty
                     ? NSLocalizedString("合并成功", comment: "")
                     : result.message
-                // 刷新 PR 状态（state 变 closed）
-                if let refreshed = try? await GitHubAPI.shared.pullRequests(
-                    repo: repo, state: "all"),
-                   let updated = refreshed.first(where: { $0.number == pullRequest.number }) {
+                // 刷新 PR 状态（state 变 closed），直接拉单个 PR，
+                // 别拉前 50 个列表再找（找不到还会丢标签等字段）
+                if let updated = try? await GitHubAPI.shared.pullRequest(
+                    repo: repo, number: pullRequest.number) {
                     pullRequest = updated
                 } else {
                     pullRequest = PullRequest(
@@ -745,6 +1013,7 @@ struct PullRequestDetailView: View {
                 errorMessage = result.message
             }
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }

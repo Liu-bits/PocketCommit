@@ -1,5 +1,15 @@
 import Foundation
 
+extension Error {
+    /// 任务被取消（切分支/切筛选/离开页面时 .task(id:) 自动取消）不是失败，
+    /// 界面 catch 到它不该刷错误提示。
+    var isCancellationError: Bool {
+        if self is CancellationError { return true }
+        let ns = self as NSError
+        return ns.domain == NSURLErrorDomain && ns.code == NSURLErrorCancelled
+    }
+}
+
 struct GitHubUser: Codable, Identifiable, Hashable {
     let id: Int
     let login: String
@@ -40,6 +50,8 @@ struct Repository: Codable, Identifiable, Hashable {
     let homepage: String?
     let topics: [String]?
     let archived: Bool?
+    let isFork: Bool?
+    let isTemplate: Bool?
 
     struct Owner: Codable, Hashable {
         let login: String
@@ -56,6 +68,8 @@ struct Repository: Codable, Identifiable, Hashable {
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
         case homepage, topics, archived
+        case isFork = "fork"
+        case isTemplate = "is_template"
     }
 
     var ownerLogin: String { owner.login }
@@ -277,6 +291,31 @@ struct CommitSummary: Codable, Identifiable, Hashable {
         let message: String
         let author: Person?
         let committer: Person?
+        let verification: Verification?
+    }
+    /// GitHub 提交签名验证（commit.verification）
+    struct Verification: Codable, Hashable {
+        let verified: Bool
+        let reason: String
+        let signature: String?
+        let payload: String?
+        let verifiedAt: Date?
+        enum CodingKeys: String, CodingKey {
+            case verified, reason, signature, payload
+            case verifiedAt = "verified_at"
+        }
+        /// 徽章文案：已验证 / 未签名 / 签名无效等
+        var label: String {
+            if verified { return NSLocalizedString("签名已验证", comment: "") }
+            switch reason {
+            case "unsigned": return NSLocalizedString("未签名", comment: "")
+            case "bad_email": return NSLocalizedString("签名邮箱不匹配", comment: "")
+            case "unknown_key": return NSLocalizedString("签名密钥未知", comment: "")
+            case "expired_key": return NSLocalizedString("签名密钥已过期", comment: "")
+            case "revoked_key": return NSLocalizedString("签名密钥已吊销", comment: "")
+            default: return NSLocalizedString("签名未验证", comment: "")
+            }
+        }
     }
     struct Person: Codable, Hashable {
         let name: String?
@@ -374,6 +413,8 @@ struct Issue: Codable, Identifiable, Hashable {
     let updatedAt: Date
     let htmlUrl: URL?
     let pullRequest: PullRequestRef?
+    let assignees: [GitHubUser]?
+    let milestone: Milestone?
 
     struct PullRequestRef: Codable, Hashable { let url: URL? }
 
@@ -383,6 +424,7 @@ struct Issue: Codable, Identifiable, Hashable {
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
         case pullRequest = "pull_request"
+        case assignees, milestone
     }
 
     var isPullRequest: Bool { pullRequest != nil }
@@ -418,6 +460,9 @@ struct PullRequest: Codable, Identifiable, Hashable {
     let createdAt: Date
     let updatedAt: Date
     let htmlUrl: URL?
+    let labels: [IssueLabel]?
+    let assignees: [GitHubUser]?
+    let milestone: Milestone?
 
     struct Ref: Codable, Hashable {
         let ref: String
@@ -427,6 +472,7 @@ struct PullRequest: Codable, Identifiable, Hashable {
 
     enum CodingKeys: String, CodingKey {
         case id, number, title, body, state, draft, user, head, base
+        case labels, assignees, milestone
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
@@ -581,19 +627,29 @@ enum InputValidation {
     static func isValidBranchName(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty, trimmed.count <= 255,
+              trimmed != "@", trimmed != "HEAD",
               !trimmed.hasPrefix("/"), !trimmed.hasSuffix("/"),
               !trimmed.hasPrefix("."), !trimmed.hasSuffix("."),
               !trimmed.hasSuffix(".lock"),
               !trimmed.contains(".."), !trimmed.contains("//"),
               !trimmed.contains("@{") else { return false }
+        // 每一段都不能以 . 开头或以 .lock 结尾（git check-ref-format 规则）
+        for component in trimmed.split(separator: "/") {
+            if component.hasPrefix(".") || component.hasSuffix(".lock") {
+                return false
+            }
+        }
         let forbidden: Set<Character> = [" ", "~", "^", ":", "?", "*", "[", "\\"]
-        return trimmed.allSatisfy { !forbidden.contains($0) && !$0.isNewline }
+        return trimmed.allSatisfy {
+            !forbidden.contains($0) && !$0.isNewline
+                && $0.unicodeScalars.allSatisfy { $0.value >= 0x20 && $0.value != 0x7F }
+        }
     }
 
     /// Actions 变量名：字母/数字/下划线，不能以数字或 GITHUB_ 开头
     static func isValidVariableName(_ name: String) -> Bool {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
-        guard !trimmed.isEmpty,
+        guard !trimmed.isEmpty, trimmed.count <= 100, trimmed != "_",
               let first = trimmed.first, first.isASCII,
               first.isLetter || first == "_",
               !trimmed.uppercased().hasPrefix("GITHUB_") else { return false }
@@ -608,7 +664,8 @@ enum InputValidation {
     /// 仓库主题标签：小写字母/数字/连字符，≤50，不能以连字符开头
     static func isValidTopic(_ topic: String) -> Bool {
         let t = topic.trimmingCharacters(in: .whitespaces)
-        guard !t.isEmpty, t.count <= 50, !t.hasPrefix("-") else { return false }
+        guard !t.isEmpty, t.count <= 50,
+              !t.hasPrefix("-"), !t.hasSuffix("-"), !t.contains("--") else { return false }
         return t.allSatisfy { $0.isASCII && (($0.isLetter && $0.isLowercase) || $0.isNumber || $0 == "-") }
     }
 
@@ -618,6 +675,28 @@ enum InputValidation {
         if hex.hasPrefix("#") { hex.removeFirst() }
         guard hex.count == 6, hex.allSatisfy({ $0.isHexDigit }) else { return nil }
         return hex.lowercased()
+    }
+
+    /// Issue/PR 标题：去空白后非空，≤256
+    static func isValidTitle(_ title: String) -> Bool {
+        let t = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !t.isEmpty && t.count <= 256
+    }
+
+    /// PR head/base 不能相同且都非空
+    static func isValidPullRequestBranches(head: String, base: String) -> Bool {
+        !head.isEmpty && !base.isEmpty && head != base
+    }
+
+    /// 仓库内文件路径：相对路径，段不能为空、不能是 . 或 ..，不能以 / 结尾。
+    /// 新建/改名/复制的目标路径都走这里，避免把 ../ 或 a//b 塞进提交。
+    static func isValidRepoFilePath(_ raw: String) -> Bool {
+        let t = raw.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty, t.count <= 1024,
+              !t.hasPrefix("/"), !t.hasSuffix("/"),
+              !t.contains("\\") else { return false }
+        return t.split(separator: "/", omittingEmptySubsequences: false)
+            .allSatisfy { !$0.isEmpty && $0 != "." && $0 != ".." }
     }
 
     /// Gist 文件名：非空、不含路径分隔符
@@ -811,7 +890,7 @@ struct Contributor: Codable, Identifiable, Hashable {
         case htmlUrl = "html_url"
     }
 
-    var id: String { login ?? email ?? name ?? "anon-\(contributions)" }
+    var id: String { login ?? email ?? name.map { "anon-\($0)-\(contributions)" } ?? "anon-\(contributions)" }
     var displayName: String {
         login ?? name ?? NSLocalizedString("匿名贡献者", comment: "")
     }
@@ -948,5 +1027,321 @@ struct EditorTabsState: Equatable {
             }
         }
         return paths.isEmpty
+    }
+}
+
+
+// MARK: - 语言占比（纯逻辑，可测）
+
+struct LanguageSlice: Identifiable, Hashable {
+    let name: String
+    let bytes: Int
+    let fraction: Double          // 0...1
+    var id: String { name }
+    var percentText: String {
+        let clamped = fraction.isFinite ? min(max(fraction, 0), 1) : 0
+        let pct = clamped * 100
+        return pct >= 0.1 ? String(format: "%.1f%%", pct) : "<0.1%"
+    }
+    /// GitHub Linguist 常用语言色，未知语言退回灰色系轮换由界面处理。
+    var colorHex: String {
+        switch name {
+        case "Swift": return "F05138"
+        case "Kotlin": return "A97BFF"
+        case "Java": return "B07219"
+        case "C": return "555555"
+        case "C++": return "F34B7D"
+        case "C#": return "178600"
+        case "Python": return "3572A5"
+        case "JavaScript": return "F1E05A"
+        case "TypeScript": return "3178C6"
+        case "Go": return "00ADD8"
+        case "Rust": return "DEA584"
+        case "PHP": return "4F5D95"
+        case "Ruby": return "701516"
+        case "HTML": return "E34C26"
+        case "CSS": return "663399"
+        case "Vue": return "41B883"
+        case "Dart": return "00B4AB"
+        case "Shell": return "89E051"
+        case "Objective-C": return "438EFF"
+        case "Scala": return "C22D40"
+        case "Haskell": return "5E5086"
+        case "Lua": return "000080"
+        case "Perl": return "0298C3"
+        case "R": return "198CE7"
+        default: return "8B949E"
+        }
+    }
+}
+
+enum LanguageStats {
+    /// GET /repos/{owner}/{repo}/languages 返回 {语言: 字节数}，转成按字节降序的占比切片。
+    static func slices(from bytesByLanguage: [String: Int]) -> [LanguageSlice] {
+        let positive = bytesByLanguage.filter { $0.value > 0 }
+        let total = positive.values.reduce(0, +)
+        guard total > 0 else { return [] }
+        return positive
+            .sorted { $0.value > $1.value }
+            .map { LanguageSlice(name: $0.key, bytes: $0.value,
+                                 fraction: Double($0.value) / Double(total)) }
+    }
+
+    /// 语言占比条每段宽度：扣掉段间间距再按比例分，总宽不超容器；
+    /// 极小占比也至少留 2pt 可见，但不靠溢出换可见。
+    static func barWidths(fractions: [Double], totalWidth: Double,
+                          spacing: Double) -> [Double] {
+        guard !fractions.isEmpty, totalWidth > 0 else {
+            return fractions.map { _ in 0 }
+        }
+        let gaps = spacing * Double(max(fractions.count - 1, 0))
+        let available = max(totalWidth - gaps, 0)
+        let clean = fractions.map { $0.isFinite ? max($0, 0) : 0 }
+        let sum = clean.reduce(0, +)
+        guard sum > 0 else { return fractions.map { _ in 0 } }
+        var widths = clean.map { max(2, available * $0 / sum) }
+        let overflow = widths.reduce(0, +) - available
+        if overflow > 0, let widest = widths.indices.max(by: { widths[$0] < widths[$1] }) {
+            widths[widest] = max(2, widths[widest] - overflow)
+        }
+        return widths
+    }
+}
+
+// MARK: - Watch 订阅
+
+/// GET/PUT /repos/{owner}/{repo}/subscription 的返回。
+/// subscribed=true 表示 Watch 中；ignored=true 表示已忽略该仓库通知。
+struct WatchSubscription: Codable, Hashable {
+    let subscribed: Bool
+    let ignored: Bool
+    let reason: String?
+    let createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case subscribed, ignored, reason
+        case createdAt = "created_at"
+    }
+
+    var isWatching: Bool { subscribed && !ignored }
+}
+
+// MARK: - 日志搜索（纯逻辑，可测）
+
+enum LogSearch {
+    /// 含关键词的行下标（大小写不敏感）；空关键词返回全部。
+    static func matchingLineIndexes(lines: [String], query: String) -> [Int] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty else { return Array(lines.indices) }
+        return lines.enumerated()
+            .filter { $0.element.localizedCaseInsensitiveContains(q) }
+            .map(\.offset)
+    }
+
+    /// 一行内所有命中区间（大小写不敏感，不重叠），供高亮渲染。
+    static func highlightRanges(in line: String, query: String) -> [Range<String.Index>] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        guard !q.isEmpty, !line.isEmpty else { return [] }
+        var ranges: [Range<String.Index>] = []
+        var start = line.startIndex
+        while start < line.endIndex,
+              let found = line.range(of: q, options: [.caseInsensitive],
+                                     range: start..<line.endIndex) {
+            ranges.append(found)
+            start = found.upperBound
+        }
+        return ranges
+    }
+
+    /// 命中总数（所有行命中区间之和）。
+    static func matchCount(lines: [String], query: String) -> Int {
+        lines.reduce(0) { $0 + highlightRanges(in: $1, query: query).count }
+    }
+}
+
+// MARK: - 组织
+
+/// GET /user/orgs 与 GET /orgs/{org}。列表接口只有部分字段，详情更全，全部可选。
+struct Organization: Codable, Identifiable, Hashable {
+    let id: Int
+    let login: String
+    let name: String?
+    let avatarUrl: URL?
+    let htmlUrl: URL?
+    let description: String?
+    let blog: String?
+    let location: String?
+    let email: String?
+    let publicRepos: Int?
+    let followers: Int?
+    let following: Int?
+    let createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, login, name, description, blog, location, email, followers, following
+        case avatarUrl = "avatar_url"
+        case htmlUrl = "html_url"
+        case publicRepos = "public_repos"
+        case createdAt = "created_at"
+    }
+
+    var displayName: String {
+        if let name, !name.isEmpty { return name }
+        return login
+    }
+}
+
+// MARK: - Actions 环境（environments）
+
+/// GET /repos/{owner}/{repo}/environments 的单项。
+struct ActionsEnvironment: Codable, Identifiable, Hashable {
+    let id: Int
+    let name: String
+    let htmlUrl: URL?
+    let createdAt: Date?
+    let updatedAt: Date?
+    let protectionRules: [ProtectionRule]?
+    let deploymentBranchPolicy: DeploymentBranchPolicy?
+
+    struct ProtectionRule: Codable, Hashable {
+        let id: Int?
+        let type: String?   // required_reviewers / wait_timer / branch_policy
+    }
+
+    struct DeploymentBranchPolicy: Codable, Hashable {
+        let protectedBranches: Bool?
+        let customBranchPolicies: Bool?
+        enum CodingKeys: String, CodingKey {
+            case protectedBranches = "protected_branches"
+            case customBranchPolicies = "custom_branch_policies"
+        }
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name
+        case htmlUrl = "html_url"
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case protectionRules = "protection_rules"
+        case deploymentBranchPolicy = "deployment_branch_policy"
+    }
+
+    /// 是否配了部署保护（审查人/等待时间/分支策略），界面徽章用。
+    var hasProtection: Bool {
+        if let protectionRules, !protectionRules.isEmpty { return true }
+        return deploymentBranchPolicy != nil
+    }
+}
+
+struct ActionsEnvironmentsResponse: Codable {
+    let totalCount: Int
+    let environments: [ActionsEnvironment]
+    enum CodingKeys: String, CodingKey {
+        case environments
+        case totalCount = "total_count"
+    }
+}
+
+// MARK: - 全局搜索增强（用户 / Issue·PR / 跨仓库代码）
+
+enum GlobalSearchScope: String, CaseIterable, Identifiable {
+    case repositories, users, issues, code
+    var id: String { rawValue }
+}
+
+/// GET /search/users
+struct SearchUsersResponse: Codable {
+    let totalCount: Int
+    let items: [GitHubUser]
+    enum CodingKeys: String, CodingKey {
+        case items
+        case totalCount = "total_count"
+    }
+}
+
+/// GET /search/issues 的单项：没有 repository 对象，只有 repository_url，
+/// 仓库全名要从 URL 里解析（见 RepositoryURLParser）。
+struct GlobalIssueSearchItem: Codable, Identifiable, Hashable {
+    let id: Int
+    let number: Int
+    let title: String
+    let body: String?
+    let state: String
+    let labels: [IssueLabel]
+    let user: GitHubUser?
+    let comments: Int
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+    let pullRequest: Issue.PullRequestRef?
+    let repositoryUrl: String
+
+    enum CodingKeys: String, CodingKey {
+        case id, number, title, body, state, labels, user, comments
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+        case pullRequest = "pull_request"
+        case repositoryUrl = "repository_url"
+    }
+
+    var isPullRequest: Bool { pullRequest != nil }
+    var isOpen: Bool { state == "open" }
+    var repoFullName: String? {
+        RepositoryURLParser.fullName(fromRepositoryURL: repositoryUrl)
+    }
+
+    /// 转成 Issue 详情页要的模型（指派/里程碑搜索接口不回，置 nil）。
+    var asIssue: Issue {
+        Issue(id: id, number: number, title: title, body: body, state: state,
+              labels: labels, user: user, comments: comments,
+              createdAt: createdAt, updatedAt: updatedAt, htmlUrl: htmlUrl,
+              pullRequest: pullRequest, assignees: nil, milestone: nil)
+    }
+}
+
+struct SearchIssuesResponse: Codable {
+    let totalCount: Int
+    let items: [GlobalIssueSearchItem]
+    enum CodingKeys: String, CodingKey {
+        case items
+        case totalCount = "total_count"
+    }
+}
+
+enum RepositoryURLParser {
+    /// "https://api.github.com/repos/owner/repo" -> "owner/repo"；解析不了返回 nil。
+    static func fullName(fromRepositoryURL url: String) -> String? {
+        let trimmed = url.trimmingCharacters(in: .whitespaces)
+        guard let range = trimmed.range(of: "/repos/") else { return nil }
+        let tail = trimmed[range.upperBound...]
+            .trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let parts = tail.split(separator: "/")
+        guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+        return "\(parts[0])/\(parts[1])"
+    }
+}
+
+// MARK: - 危险操作确认（纯逻辑，可测）
+
+enum DangerZoneLogic {
+    /// 删除仓库必须手输完整 owner/repo 且大小写一致（首尾空白忽略）。
+    static func isDeleteConfirmed(input: String, fullName: String) -> Bool {
+        input.trimmingCharacters(in: .whitespaces) == fullName
+    }
+
+    /// 转让目标：GitHub 用户名/组织名规则（字母数字连字符，不以连字符开头结尾，≤39）。
+    static func isValidTransferOwner(_ raw: String) -> Bool {
+        let t = raw.trimmingCharacters(in: .whitespaces)
+        guard !t.isEmpty, t.count <= 39,
+              !t.hasPrefix("-"), !t.hasSuffix("-"),
+              !t.contains("--") else { return false }
+        return t.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-") }
+    }
+
+    /// 环境名：非空、≤255、不含斜杠（接口路径段，斜杠会被当分隔符）。
+    static func isValidEnvironmentName(_ raw: String) -> Bool {
+        let t = raw.trimmingCharacters(in: .whitespaces)
+        return !t.isEmpty && t.count <= 255 && !t.contains("/") && !t.contains("\\")
     }
 }

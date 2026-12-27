@@ -31,20 +31,31 @@ struct FileBrowserView: View {
     }
 
     private var allFilePaths: [String] {
-        entries.filter { !$0.isDirectory }.map(\.path)
+        allEntries.filter { !$0.isDirectory }.map(\.path)
     }
+
+    /// 草稿里新建/复制/改名出来、远程还不存在的文件也要能看到能打开，
+    /// 不然「创建并编辑」建完就找不到了。
+    private var draftOnlyEntries: [TreeEntry] {
+        let known = Set(entries.map(\.path))
+        return drafts.changes(repo: repo.fullName, branch: branch)
+            .filter { $0.kind != .delete && !known.contains($0.path) }
+            .map { TreeEntry(path: $0.path, type: "blob", sha: "", size: nil) }
+    }
+
+    private var allEntries: [TreeEntry] { entries + draftOnlyEntries }
 
     /// 当前目录下的直接子项（文件夹在前）
     private var visibleEntries: [TreeEntry] {
         if !search.isEmpty {
-            return entries.filter {
+            return allEntries.filter {
                 !$0.isDirectory && $0.path.localizedCaseInsensitiveContains(search)
             }.sorted { $0.path < $1.path }
         }
         let prefix = currentPath.isEmpty ? "" : currentPath + "/"
         var dirs = Set<String>()
         var files: [TreeEntry] = []
-        for entry in entries {
+        for entry in allEntries {
             guard entry.path.hasPrefix(prefix) else { continue }
             let rest = String(entry.path.dropFirst(prefix.count))
             if rest.isEmpty { continue }
@@ -83,6 +94,14 @@ struct FileBrowserView: View {
                 .padding(.vertical, 8)
             }
 
+            if let errorMessage, !entries.isEmpty {
+                Text(errorMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
             if truncated {
                 Text("仓库文件太多，GitHub 只返回了部分列表，搜索结果可能不全")
                     .font(.caption)
@@ -99,8 +118,9 @@ struct FileBrowserView: View {
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
                 } else if let errorMessage, entries.isEmpty {
-                    EmptyStateView(icon: "exclamationmark.triangle",
-                                   title: "加载失败", message: LocalizedStringKey(errorMessage))
+                    ErrorRetryView(message: errorMessage) {
+                        Task { await load() }
+                    }
                 } else if visibleEntries.isEmpty {
                     EmptyStateView(icon: "folder",
                                    title: search.isEmpty ? "空目录" : "没搜到文件",
@@ -347,20 +367,40 @@ struct FileBrowserView: View {
             truncated = tree.truncated
             errorMessage = nil
         } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
         }
     }
 
     private func joinedPath(_ name: String) -> String {
         let clean = name.trimmingCharacters(in: CharacterSet(charactersIn: " /"))
-        if clean.contains("/") || currentPath.isEmpty { return clean }
-        return currentPath + "/" + clean
+        // 和弹窗文案一致：在当前目录下创建，名字里带 / 是子目录
+        return currentPath.isEmpty ? clean : currentPath + "/" + clean
+    }
+
+    /// 新建/改名/复制的目标校验：路径合法且不和已有文件/文件夹撞名。
+    private func validateTarget(_ path: String) -> Bool {
+        guard InputValidation.isValidRepoFilePath(path) else {
+            errorMessage = NSLocalizedString(
+                "路径不合法：不能含 .. 或空段，也不能以 / 结尾", comment: "")
+            return false
+        }
+        let collides = allEntries.contains {
+            $0.path == path || $0.path.hasPrefix(path + "/")
+                || (!$0.isDirectory && path.hasPrefix($0.path + "/"))
+        }
+        if collides {
+            errorMessage = NSLocalizedString("这个路径已经存在了", comment: "")
+            return false
+        }
+        return true
     }
 
     private func createFile() {
         let path = joinedPath(newName)
         newName = ""
-        guard !path.isEmpty else { return }
+        guard validateTarget(path) else { return }
+        errorMessage = nil
         drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
                                   baseHeadSHA: headSHA, kind: .create,
                                   path: path, content: ""))
@@ -369,7 +409,8 @@ struct FileBrowserView: View {
     private func createFolder() {
         let folder = joinedPath(newName)
         newName = ""
-        guard !folder.isEmpty else { return }
+        guard validateTarget(folder) else { return }
+        errorMessage = nil
         drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
                                   baseHeadSHA: headSHA, kind: .create,
                                   path: folder + "/.gitkeep", content: ""))
@@ -392,6 +433,11 @@ struct FileBrowserView: View {
                     let files = entries.filter {
                         !$0.isDirectory && $0.path.hasPrefix(target.path + "/")
                     }
+                    if files.isEmpty {
+                        errorMessage = NSLocalizedString(
+                            "这个文件夹里没有文件可删", comment: "")
+                        return
+                    }
                     for file in files {
                         drafts.upsert(DraftChange(repoFullName: repo.fullName, branch: branch,
                                                   baseHeadSHA: headSHA, kind: .delete,
@@ -404,7 +450,9 @@ struct FileBrowserView: View {
                 }
             case .rename, .copy:
                 let destination = newName.trimmingCharacters(in: CharacterSet(charactersIn: " /"))
-                guard !destination.isEmpty, destination != target.path else { return }
+                guard destination != target.path else { return }
+                guard validateTarget(destination) else { return }
+                errorMessage = nil
                 busyMessage = NSLocalizedString("正在读取原文件…", comment: "")
                 defer { busyMessage = nil }
                 // 草稿里已有内容优先用草稿
