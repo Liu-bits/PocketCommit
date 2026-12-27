@@ -10,6 +10,8 @@ struct ActionsView: View {
     @State private var errorMessage: String?
     @State private var dispatchTarget: Workflow?
     @State private var notice: String?
+    @State private var togglingWorkflowID: Int?
+    @State private var showVariables = false
 
     var body: some View {
         Group {
@@ -31,6 +33,11 @@ struct ActionsView: View {
                             Text(notice).foregroundStyle(Theme.green).font(.subheadline)
                         }
                     }
+                    if let errorMessage {
+                        Section {
+                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                        }
+                    }
                     if !workflows.isEmpty {
                         Section("工作流（点播放手动触发）") {
                             ForEach(workflows) { workflow in
@@ -48,11 +55,31 @@ struct ActionsView: View {
                                     if workflow.state != "active" {
                                         StatusBadge(text: LocalizedStringKey(workflow.state), color: Theme.orange)
                                     }
+                                    Button {
+                                        Task { await toggleWorkflow(workflow) }
+                                    } label: {
+                                        if togglingWorkflowID == workflow.id {
+                                            ProgressView().controlSize(.small)
+                                        } else {
+                                            Text(LocalizedStringKey(workflow.state == "active" ? "禁用" : "启用"))
+                                        }
+                                    }
+                                    .buttonStyle(.glass)
+                                    .controlSize(.small)
+                                    .disabled(togglingWorkflowID != nil)
                                     Button("触发") { dispatchTarget = workflow }
                                         .buttonStyle(.glass)
                                         .controlSize(.small)
+                                        .disabled(workflow.state != "active")
                                 }
                             }
+                        }
+                    }
+                    Section("仓库设置") {
+                        Button {
+                            showVariables = true
+                        } label: {
+                            Label("Actions 变量", systemImage: "slider.horizontal.3")
                         }
                     }
                     Section("最近运行") {
@@ -72,8 +99,20 @@ struct ActionsView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button {
+                    showVariables = true
+                } label: {
+                    Image(systemName: "slider.horizontal.3")
+                }
+            }
+        }
         .refreshable { await load() }
         .task(id: branch) { await load() }
+        .sheet(isPresented: $showVariables) {
+            VariablesView(repo: repo)
+        }
         .sheet(item: $dispatchTarget) { workflow in
             DispatchView(repo: repo, workflow: workflow, branch: branch) {
                 notice = String(format: NSLocalizedString("已触发 %@，稍等几秒下拉刷新看运行状态", comment: ""), workflow.name)
@@ -82,6 +121,24 @@ struct ActionsView: View {
                     await load()
                 }
             }
+        }
+    }
+
+    private func toggleWorkflow(_ workflow: Workflow) async {
+        guard togglingWorkflowID == nil else { return }
+        togglingWorkflowID = workflow.id
+        defer { togglingWorkflowID = nil }
+        let enable = workflow.state != "active"
+        do {
+            try await GitHubAPI.shared.setWorkflowEnabled(
+                repo: repo, workflowID: workflow.id, enabled: enable)
+            notice = String(format: NSLocalizedString(
+                enable ? "已启用工作流 %@" : "已禁用工作流 %@", comment: ""),
+                workflow.name)
+            await load()
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 

@@ -3,68 +3,174 @@ import SwiftUI
 struct RepoListView: View {
     @EnvironmentObject var auth: AuthService
     @State private var repos: [Repository] = []
+    @State private var starredIDs: Set<Int> = []
+    @State private var filter = 0            // 0 = 全部，1 = 星标
     @State private var search = ""
     @State private var loading = true
     @State private var errorMessage: String?
+    @State private var notice: String?
+    @State private var busyRepoID: Int?
 
     private var filtered: [Repository] {
-        guard !search.isEmpty else { return repos }
-        return repos.filter {
+        var base = repos
+        if filter == 1 {
+            base = base.filter { starredIDs.contains($0.id) }
+        }
+        guard !search.isEmpty else { return base }
+        return base.filter {
             $0.fullName.localizedCaseInsensitiveContains(search)
                 || ($0.description?.localizedCaseInsensitiveContains(search) ?? false)
         }
     }
 
     var body: some View {
-        Group {
-            if loading && repos.isEmpty {
-                VStack(spacing: 12) {
-                    ProgressView()
-                    Text("正在加载你的仓库…").foregroundStyle(Theme.textSecondary)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else if let errorMessage, repos.isEmpty {
-                EmptyStateView(icon: "wifi.exclamationmark",
-                               title: "加载失败", message: LocalizedStringKey(errorMessage))
-            } else if filtered.isEmpty {
-                EmptyStateView(icon: "folder",
-                               title: search.isEmpty ? "还没有仓库" : "没搜到",
-                               message: search.isEmpty
-                                   ? "这个账号下暂时没有可访问的仓库"
-                                   : "换个关键词试试")
-            } else {
-                List(filtered) { repo in
-                    NavigationLink {
-                        RepoDetailView(repo: repo)
-                    } label: {
-                        RepoRow(repo: repo)
-                    }
-                }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
+        VStack(spacing: 0) {
+            Picker("筛选", selection: $filter) {
+                Text("全部").tag(0)
+                Text("星标").tag(1)
             }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+
+            if let errorMessage, !repos.isEmpty {
+                Text(errorMessage)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.red)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+            if let notice {
+                Text(notice)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+
+            content
         }
         .appBackground()
         .navigationTitle("仓库")
         .searchable(text: $search, prompt: "搜索仓库")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    ExploreView()
+                } label: {
+                    Label("发现", systemImage: "safari")
+                }
+            }
+        }
         .refreshable { await load() }
         .task { await load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if loading && repos.isEmpty {
+            VStack(spacing: 12) {
+                ProgressView()
+                Text("正在加载你的仓库…").foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+        } else if let errorMessage, repos.isEmpty {
+            EmptyStateView(icon: "wifi.exclamationmark",
+                           title: "加载失败", message: LocalizedStringKey(errorMessage))
+        } else if filtered.isEmpty {
+            EmptyStateView(icon: filter == 1 ? "star" : "folder",
+                           title: filter == 1 ? "还没有星标仓库"
+                               : (search.isEmpty ? "还没有仓库" : "没搜到"),
+                           message: filter == 1
+                               ? "长按任意仓库点「星标」，就会出现在这里"
+                               : (search.isEmpty
+                                   ? "这个账号下暂时没有可访问的仓库"
+                                   : "换个关键词试试"))
+        } else {
+            List(filtered) { repo in
+                NavigationLink {
+                    RepoDetailView(repo: repo)
+                } label: {
+                    RepoRow(repo: repo, isStarred: starredIDs.contains(repo.id))
+                }
+                .contextMenu {
+                    Button {
+                        Task { await toggleStar(repo) }
+                    } label: {
+                        Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
+                              systemImage: starredIDs.contains(repo.id)
+                                  ? "star.slash" : "star")
+                    }
+                    .disabled(busyRepoID == repo.id)
+                }
+                .swipeActions(edge: .leading) {
+                    Button {
+                        Task { await toggleStar(repo) }
+                    } label: {
+                        Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
+                              systemImage: starredIDs.contains(repo.id)
+                                  ? "star.slash.fill" : "star.fill")
+                    }
+                    .tint(.yellow)
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+        }
     }
 
     private func load() async {
         loading = true
         defer { loading = false }
         do {
-            repos = try await GitHubAPI.shared.repositories()
+            async let fetchedRepos = GitHubAPI.shared.repositories()
+            async let fetchedStarred = GitHubAPI.shared.starredRepositories()
+            repos = try await fetchedRepos
+            // 星标拉取失败不挡仓库列表，只影响筛选与星标标记
+            if let starred = try? await fetchedStarred {
+                starredIDs = Set(starred.map(\.id))
+                // 星标了但不在自己仓库列表里的（别人的仓库）也补进来，
+                // 这样「星标」筛选能看到全部星标仓库
+                let known = Set(repos.map(\.id))
+                repos.append(contentsOf: starred.filter { !known.contains($0.id) })
+                repos.sort { $0.updatedAt > $1.updatedAt }
+            }
             errorMessage = nil
         } catch {
             errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+        }
+    }
+
+    private func toggleStar(_ repo: Repository) async {
+        guard busyRepoID == nil else { return }
+        busyRepoID = repo.id
+        defer { busyRepoID = nil }
+        let wasStarred = starredIDs.contains(repo.id)
+        do {
+            if wasStarred {
+                try await GitHubAPI.shared.unstar(repo: repo)
+                starredIDs.remove(repo.id)
+                notice = String(format: NSLocalizedString("已取消星标 %@", comment: ""),
+                                repo.fullName)
+            } else {
+                try await GitHubAPI.shared.star(repo: repo)
+                starredIDs.insert(repo.id)
+                notice = String(format: NSLocalizedString("已星标 %@", comment: ""),
+                                repo.fullName)
+            }
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 }
 
 struct RepoRow: View {
     let repo: Repository
+    var isStarred: Bool = false
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
@@ -75,6 +181,11 @@ struct RepoRow: View {
                     .font(.headline)
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
+                if isStarred {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                }
                 if repo.isPrivate {
                     StatusBadge(text: "私有", color: Theme.orange)
                 }
@@ -94,6 +205,11 @@ struct RepoRow: View {
                 Label("\(repo.stargazersCount)", systemImage: "star")
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
+                if let forks = repo.forksCount, forks > 0 {
+                    Label("\(forks)", systemImage: "arrow.triangle.branch")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 Text(repo.updatedAt, style: .relative)
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)

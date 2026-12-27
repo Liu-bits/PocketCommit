@@ -85,7 +85,9 @@ struct IssuesView: View {
                     }
                     ForEach(pullRequests) { pr in
                         NavigationLink {
-                            PullRequestDetailView(repo: repo, pullRequest: pr)
+                            PullRequestDetailView(repo: repo, pullRequest: pr) {
+                                Task { await load() }
+                            }
                         } label: {
                             PullRequestRow(pullRequest: pr)
                         }
@@ -437,15 +439,28 @@ struct MarkdownText: View {
     }
 }
 
-// MARK: - PR 详情（只读）
+// MARK: - PR 详情（文件改动 + 合并 + 评论）
 
 struct PullRequestDetailView: View {
     let repo: Repository
-    let pullRequest: PullRequest
+    @State private var pullRequest: PullRequest
+    var onChanged: () -> Void = {}
 
     @State private var comments: [IssueComment] = []
+    @State private var files: [CommitFileChange] = []
     @State private var loading = true
     @State private var errorMessage: String?
+    @State private var notice: String?
+    @State private var mergeMethod = "merge"
+    @State private var merging = false
+    @State private var showMergeConfirm = false
+
+    init(repo: Repository, pullRequest: PullRequest,
+         onChanged: @escaping () -> Void = {}) {
+        self.repo = repo
+        _pullRequest = State(initialValue: pullRequest)
+        self.onChanged = onChanged
+    }
 
     var body: some View {
         List {
@@ -483,14 +498,73 @@ struct PullRequestDetailView: View {
                 .padding(.vertical, 4)
             }
 
+            if let notice {
+                Section {
+                    Text(notice).foregroundStyle(Theme.green).font(.subheadline)
+                }
+            }
+            if let errorMessage {
+                Section {
+                    Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                }
+            }
+
+            Section("合并") {
+                if pullRequest.isOpen {
+                    Picker("合并方式", selection: $mergeMethod) {
+                        Text("Merge").tag("merge")
+                        Text("Squash").tag("squash")
+                        Text("Rebase").tag("rebase")
+                    }
+                    .pickerStyle(.segmented)
+                    Button {
+                        showMergeConfirm = true
+                    } label: {
+                        if merging {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text("正在合并…")
+                            }
+                        } else {
+                            Label("合并 Pull Request", systemImage: "arrow.triangle.merge")
+                        }
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(Theme.green)
+                    .disabled(merging || pullRequest.draft == true)
+                    if pullRequest.draft == true {
+                        Text("草稿 PR 不能合并，先在 GitHub 上标记为可评审。")
+                            .font(.caption)
+                            .foregroundStyle(Theme.orange)
+                    }
+                } else {
+                    Text("这个 PR 已经关闭或合并了。")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+
+            Section("改动的文件") {
+                if loading {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text("正在加载改动…").foregroundStyle(Theme.textSecondary)
+                    }
+                } else if files.isEmpty {
+                    Text("这个 PR 没有文件改动")
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(files) { file in
+                        CommitFileRow(file: file)
+                    }
+                }
+            }
+
             Section("评论") {
                 if loading {
                     HStack(spacing: 10) {
                         ProgressView()
                         Text("正在加载评论…").foregroundStyle(Theme.textSecondary)
                     }
-                } else if let errorMessage {
-                    Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                 } else if comments.isEmpty {
                     Text("还没有评论")
                         .foregroundStyle(Theme.textSecondary)
@@ -506,17 +580,69 @@ struct PullRequestDetailView: View {
         .appBackground()
         .navigationTitle("#\(pullRequest.number)")
         .navigationBarTitleDisplayMode(.inline)
-        .task {
-            loading = true
-            defer { loading = false }
-            do {
-                comments = try await GitHubAPI.shared.issueComments(
-                    repo: repo, number: pullRequest.number)
-                errorMessage = nil
-            } catch {
-                errorMessage = (error as? LocalizedError)?.errorDescription
-                    ?? error.localizedDescription
+        .confirmationDialog("确认合并？", isPresented: $showMergeConfirm,
+                            titleVisibility: .visible) {
+            Button("合并") {
+                Task { await merge() }
             }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text(String(format: NSLocalizedString(
+                "用 %@ 方式把 %@ 合并进 %@，合并后不能撤销。",
+                comment: ""), mergeMethod, pullRequest.head.ref, pullRequest.base.ref))
+        }
+        .task { await load() }
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        do {
+            async let fetchedComments = GitHubAPI.shared.issueComments(
+                repo: repo, number: pullRequest.number)
+            async let fetchedFiles = GitHubAPI.shared.pullRequestFiles(
+                repo: repo, number: pullRequest.number)
+            comments = try await fetchedComments
+            files = try await fetchedFiles
+            errorMessage = nil
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func merge() async {
+        guard !merging else { return }
+        merging = true
+        defer { merging = false }
+        do {
+            let result = try await GitHubAPI.shared.mergePullRequest(
+                repo: repo, number: pullRequest.number, method: mergeMethod)
+            if result.merged {
+                notice = result.message.isEmpty
+                    ? NSLocalizedString("合并成功", comment: "")
+                    : result.message
+                // 刷新 PR 状态（state 变 closed）
+                if let refreshed = try? await GitHubAPI.shared.pullRequests(
+                    repo: repo, state: "all"),
+                   let updated = refreshed.first(where: { $0.number == pullRequest.number }) {
+                    pullRequest = updated
+                } else {
+                    pullRequest = PullRequest(
+                        id: pullRequest.id, number: pullRequest.number,
+                        title: pullRequest.title, body: pullRequest.body,
+                        state: "closed", draft: pullRequest.draft,
+                        user: pullRequest.user, head: pullRequest.head,
+                        base: pullRequest.base, createdAt: pullRequest.createdAt,
+                        updatedAt: Date(), htmlUrl: pullRequest.htmlUrl)
+                }
+                onChanged()
+            } else {
+                errorMessage = result.message
+            }
+        } catch {
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
     }
 }

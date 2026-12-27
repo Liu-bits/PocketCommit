@@ -109,6 +109,20 @@ struct FileView: View {
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Menu {
+                    NavigationLink {
+                        FileHistoryView(repo: repo, branch: branch, path: path)
+                    } label: {
+                        Label("文件历史", systemImage: "clock.arrow.circlepath")
+                    }
+                    NavigationLink {
+                        BlameView(repo: repo, branch: branch, path: path)
+                    } label: {
+                        Label("Blame", systemImage: "person.text.rectangle")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
                 if !isImage {
                     Button {
                         showFind.toggle()

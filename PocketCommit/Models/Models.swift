@@ -6,6 +6,22 @@ struct GitHubUser: Codable, Identifiable, Hashable {
     let name: String?
     let avatarUrl: URL?
     let htmlUrl: URL?
+    let bio: String?
+    let company: String?
+    let location: String?
+    let blog: String?
+    let followers: Int?
+    let following: Int?
+    let publicRepos: Int?
+    let createdAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, login, name, bio, company, location, blog, followers, following
+        case avatarUrl = "avatar_url"
+        case htmlUrl = "html_url"
+        case publicRepos = "public_repos"
+        case createdAt = "created_at"
+    }
 }
 
 struct Repository: Codable, Identifiable, Hashable {
@@ -17,6 +33,7 @@ struct Repository: Codable, Identifiable, Hashable {
     let description: String?
     let language: String?
     let stargazersCount: Int
+    let forksCount: Int?
     let defaultBranch: String
     let updatedAt: Date
     let htmlUrl: URL?
@@ -31,6 +48,7 @@ struct Repository: Codable, Identifiable, Hashable {
         case fullName = "full_name"
         case isPrivate = "private"
         case stargazersCount = "stargazers_count"
+        case forksCount = "forks_count"
         case defaultBranch = "default_branch"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
@@ -207,11 +225,15 @@ struct Release: Codable, Identifiable, Hashable {
     let draft: Bool
     let prerelease: Bool
     let publishedAt: Date?
+    let body: String?
+    let targetCommitish: String?
     let assets: [ReleaseAsset]
     enum CodingKeys: String, CodingKey {
         case id, name, draft, prerelease, assets
         case tagName = "tag_name"
         case publishedAt = "published_at"
+        case body
+        case targetCommitish = "target_commitish"
     }
 }
 
@@ -401,4 +423,175 @@ struct PullRequest: Codable, Identifiable, Hashable {
     }
 
     var isOpen: Bool { state == "open" }
+}
+
+
+// MARK: - 通知
+
+struct GitHubNotification: Codable, Identifiable, Hashable {
+    let id: String
+    let unread: Bool
+    let reason: String
+    let updatedAt: Date
+    let subject: Subject
+    let repository: Repository
+
+    struct Subject: Codable, Hashable {
+        let title: String
+        let type: String            // Issue / PullRequest / Release / Commit ...
+        let url: URL?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, unread, reason, subject, repository
+        case updatedAt = "updated_at"
+    }
+
+    var typeText: String {
+        switch subject.type {
+        case "Issue": return "Issue"
+        case "PullRequest": return "Pull Request"
+        case "Release": return "Release"
+        case "Commit": return NSLocalizedString("提交", comment: "")
+        case "Discussion": return NSLocalizedString("讨论", comment: "")
+        default: return subject.type
+        }
+    }
+    var iconName: String {
+        switch subject.type {
+        case "Issue": return "exclamationmark.circle.fill"
+        case "PullRequest": return "arrow.triangle.pull"
+        case "Release": return "shippingbox.fill"
+        case "Commit": return "arrow.triangle.branch"
+        default: return "bell.fill"
+        }
+    }
+}
+
+// MARK: - 搜索
+
+struct SearchRepositoriesResponse: Codable {
+    let totalCount: Int
+    let items: [Repository]
+    enum CodingKeys: String, CodingKey {
+        case items
+        case totalCount = "total_count"
+    }
+}
+
+struct CodeSearchResponse: Codable {
+    let totalCount: Int
+    let items: [CodeSearchItem]
+    enum CodingKeys: String, CodingKey {
+        case items
+        case totalCount = "total_count"
+    }
+}
+
+struct CodeSearchItem: Codable, Identifiable, Hashable {
+    let name: String
+    let path: String
+    let sha: String
+    let htmlUrl: URL?
+    let repository: Repository
+    let textMatches: [TextMatch]?
+
+    struct TextMatch: Codable, Hashable {
+        let fragment: String?
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case name, path, sha, repository
+        case htmlUrl = "html_url"
+        case textMatches = "text_matches"
+    }
+
+    var id: String { repository.fullName + "/" + path + "@" + sha }
+    var fragment: String? { textMatches?.first?.fragment }
+}
+
+// MARK: - Actions 变量
+
+struct ActionsVariable: Codable, Identifiable, Hashable {
+    let name: String
+    let value: String
+    let createdAt: Date?
+    let updatedAt: Date?
+    var id: String { name }
+    enum CodingKeys: String, CodingKey {
+        case name, value
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+    }
+}
+
+struct ActionsVariablesResponse: Codable {
+    let totalCount: Int
+    let variables: [ActionsVariable]
+    enum CodingKeys: String, CodingKey {
+        case variables
+        case totalCount = "total_count"
+    }
+}
+
+// MARK: - PR 合并
+
+struct MergeResult: Codable {
+    let sha: String?
+    let merged: Bool
+    let message: String
+}
+
+// MARK: - Blame（GraphQL）
+
+struct BlameRange: Identifiable, Hashable {
+    let startingLine: Int
+    let endingLine: Int
+    let commitOID: String
+    let headline: String
+    let authorName: String
+    let date: Date?
+    var id: String { "\(startingLine)-\(endingLine)-\(commitOID)" }
+    var shortOID: String { String(commitOID.prefix(7)) }
+}
+
+// MARK: - 输入校验（纯逻辑，可测）
+
+enum InputValidation {
+    /// GitHub 仓库名：字母数字 . - _，不能以 . 开头结尾，不能是 . 或 ..
+    static func isValidRepositoryName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 100,
+              trimmed != ".", trimmed != "..",
+              !trimmed.hasPrefix("."), !trimmed.hasSuffix(".git") else { return false }
+        return trimmed.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || ".-_".contains($0)) }
+    }
+
+    /// 分支名：不能含空格 ~ ^ : ? * [ \，不能以 / 或 . 开头结尾，不能有 ..
+    static func isValidBranchName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty, trimmed.count <= 255,
+              !trimmed.hasPrefix("/"), !trimmed.hasSuffix("/"),
+              !trimmed.hasPrefix("."), !trimmed.hasSuffix("."),
+              !trimmed.hasSuffix(".lock"),
+              !trimmed.contains(".."), !trimmed.contains("//"),
+              !trimmed.contains("@{") else { return false }
+        let forbidden: Set<Character> = [" ", "~", "^", ":", "?", "*", "[", "\\"]
+        return trimmed.allSatisfy { !forbidden.contains($0) && !$0.isNewline }
+    }
+
+    /// Actions 变量名：字母/数字/下划线，不能以数字或 GITHUB_ 开头
+    static func isValidVariableName(_ name: String) -> Bool {
+        let trimmed = name.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty,
+              let first = trimmed.first, first.isASCII,
+              first.isLetter || first == "_",
+              !trimmed.uppercased().hasPrefix("GITHUB_") else { return false }
+        return trimmed.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_") }
+    }
+
+    /// Release tag：与分支名同一套 ref 规则
+    static func isValidTagName(_ name: String) -> Bool {
+        isValidBranchName(name)
+    }
 }

@@ -342,6 +342,341 @@ final class GitHubAPI {
                                    method: "PATCH", body: jsonBody(["state": state])))
     }
 
+    // MARK: - Star
+
+    /// GET /user/starred/{owner}/{repo}：204 已星标，404 未星标。
+    func isStarred(repo: Repository) async throws -> Bool {
+        let request = try makeRequest("user/starred/\(repo.fullName)")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw GitHubError.invalidResponse
+        }
+        if http.statusCode == 204 { return true }
+        if http.statusCode == 404 { return false }
+        try check(response: response, data: data)
+        return false
+    }
+
+    func star(repo: Repository) async throws {
+        try await sendNoContent(makeRequest("user/starred/\(repo.fullName)", method: "PUT"))
+    }
+
+    func unstar(repo: Repository) async throws {
+        try await sendNoContent(makeRequest("user/starred/\(repo.fullName)", method: "DELETE"))
+    }
+
+    func starredRepositories() async throws -> [Repository] {
+        try await send(makeRequest("user/starred", query: [
+            URLQueryItem(name: "per_page", value: "100"),
+            URLQueryItem(name: "sort", value: "updated"),
+            URLQueryItem(name: "direction", value: "desc")
+        ]))
+    }
+
+    // MARK: - 通知
+
+    func notifications(all: Bool = false) async throws -> [GitHubNotification] {
+        try await send(makeRequest("notifications", query: [
+            URLQueryItem(name: "all", value: all ? "true" : "false"),
+            URLQueryItem(name: "participating", value: "false"),
+            URLQueryItem(name: "per_page", value: "50")
+        ]))
+    }
+
+    /// PATCH /notifications/threads/{thread_id}
+    func markNotificationRead(id: String) async throws {
+        try await sendNoContent(makeRequest("notifications/threads/\(id)", method: "PATCH"))
+    }
+
+    /// PUT /notifications，last_read_at 为 ISO8601 时间。
+    func markAllNotificationsRead() async throws {
+        let formatter = ISO8601DateFormatter()
+        let body = try jsonBody([
+            "last_read_at": formatter.string(from: Date()),
+            "read": true
+        ])
+        try await sendNoContent(makeRequest("notifications", method: "PUT", body: body))
+    }
+
+    // MARK: - 全局搜索与新建仓库
+
+    func searchRepositories(query: String) async throws -> [Repository] {
+        let resp: SearchRepositoriesResponse = try await send(
+            makeRequest("search/repositories", query: [
+                URLQueryItem(name: "q", value: query),
+                URLQueryItem(name: "per_page", value: "30"),
+                URLQueryItem(name: "sort", value: "stars"),
+                URLQueryItem(name: "order", value: "desc")
+            ]))
+        return resp.items
+    }
+
+    /// POST /user/repos
+    func createRepository(name: String, description: String,
+                          isPrivate: Bool, autoInit: Bool) async throws -> Repository {
+        var payload: [String: Any] = [
+            "name": name,
+            "private": isPrivate,
+            "auto_init": autoInit
+        ]
+        if !description.isEmpty { payload["description"] = description }
+        return try await send(makeRequest("user/repos", method: "POST",
+                                          body: jsonBody(payload)))
+    }
+
+    // MARK: - 分支新建 / 删除
+
+    /// POST /repos/{owner}/{repo}/git/refs，ref 形如 refs/heads/<name>
+    func createBranch(repo: Repository, name: String, from source: String) async throws {
+        let sha = try await branchHeadSHA(repo: repo, branch: source)
+        let body = try jsonBody(["ref": "refs/heads/\(name)", "sha": sha])
+        try await sendNoContent(makeRequest("repos/\(repo.fullName)/git/refs",
+                                            method: "POST", body: body))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/git/refs/heads/{branch}
+    func deleteBranch(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/git/refs/heads/\(encPath(name))", method: "DELETE"))
+    }
+
+    // MARK: - 文件历史与 Blame
+
+    /// GET /repos/{owner}/{repo}/commits?sha=&path=
+    func fileHistory(repo: Repository, path: String, branch: String) async throws -> [CommitSummary] {
+        try await send(makeRequest("repos/\(repo.fullName)/commits", query: [
+            URLQueryItem(name: "sha", value: branch),
+            URLQueryItem(name: "path", value: path),
+            URLQueryItem(name: "per_page", value: "30")
+        ]))
+    }
+
+    /// Blame 没有 REST 接口，走 GraphQL Blob.blame。
+    func blame(repo: Repository, path: String, branch: String) async throws -> [BlameRange] {
+        let query = """
+        query($owner: String!, $name: String!, $expr: String!) {
+          repository(owner: $owner, name: $name) {
+            object(expression: $expr) {
+              ... on Blob {
+                blame {
+                  ranges {
+                    startingLine
+                    endingLine
+                    commit {
+                      oid
+                      messageHeadline
+                      author { name date user { login } }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        let payload: [String: Any] = [
+            "query": query,
+            "variables": [
+                "owner": repo.ownerLogin,
+                "name": repo.name,
+                "expr": "\(branch):\(path)"
+            ]
+        ]
+        struct Response: Decodable {
+            struct DataBox: Decodable { let repository: RepoBox? }
+            struct RepoBox: Decodable { let object: ObjectBox? }
+            struct ObjectBox: Decodable { let blame: BlameBox? }
+            struct BlameBox: Decodable { let ranges: [RangeBox] }
+            struct RangeBox: Decodable {
+                let startingLine: Int
+                let endingLine: Int
+                let commit: CommitBox
+            }
+            struct CommitBox: Decodable {
+                let oid: String
+                let messageHeadline: String
+                let author: AuthorBox?
+            }
+            struct AuthorBox: Decodable {
+                let name: String?
+                let date: Date?
+                let user: UserBox?
+            }
+            struct UserBox: Decodable { let login: String }
+            struct GraphQLError: Decodable { let message: String }
+            let data: DataBox?
+            let errors: [GraphQLError]?
+        }
+        let resp: Response = try await send(
+            makeRequest("graphql", method: "POST", body: jsonBody(payload)))
+        if let message = resp.errors?.first?.message {
+            throw GitHubError.message(message)
+        }
+        guard let ranges = resp.data?.repository?.object?.blame?.ranges else {
+            throw GitHubError.message(
+                NSLocalizedString("这个文件没有 Blame 数据，可能是二进制文件或文件不存在", comment: ""))
+        }
+        return ranges.map {
+            BlameRange(startingLine: $0.startingLine,
+                       endingLine: $0.endingLine,
+                       commitOID: $0.commit.oid,
+                       headline: $0.commit.messageHeadline,
+                       authorName: $0.commit.author?.user?.login
+                           ?? $0.commit.author?.name
+                           ?? NSLocalizedString("未知作者", comment: ""),
+                       date: $0.commit.author?.date)
+        }
+    }
+
+    // MARK: - 仓库内代码搜索
+
+    /// GET /search/code?q=<关键词> repo:{owner}/{repo}，带 text-match 片段。
+    func searchCode(repo: Repository, query: String) async throws -> [CodeSearchItem] {
+        let resp: CodeSearchResponse = try await send(
+            makeRequest("search/code", query: [
+                URLQueryItem(name: "q", value: "\(query) repo:\(repo.fullName)"),
+                URLQueryItem(name: "per_page", value: "30")
+            ], accept: "application/vnd.github.text-match+json"))
+        return resp.items
+    }
+
+    // MARK: - PR 文件改动与合并
+
+    /// GET /repos/{owner}/{repo}/pulls/{pull_number}/files
+    func pullRequestFiles(repo: Repository, number: Int) async throws -> [CommitFileChange] {
+        try await send(makeRequest("repos/\(repo.fullName)/pulls/\(number)/files",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge
+    /// merge_method: merge / squash / rebase。不可合并时 GitHub 返回 405/409。
+    func mergePullRequest(repo: Repository, number: Int, method: String) async throws -> MergeResult {
+        try await send(makeRequest("repos/\(repo.fullName)/pulls/\(number)/merge",
+                                   method: "PUT",
+                                   body: jsonBody(["merge_method": method])))
+    }
+
+    // MARK: - Release 新建 / 编辑 / 删除
+
+    /// POST /repos/{owner}/{repo}/releases
+    func createRelease(repo: Repository, tag: String, name: String, body: String,
+                       targetBranch: String, draft: Bool,
+                       prerelease: Bool) async throws -> Release {
+        var payload: [String: Any] = [
+            "tag_name": tag,
+            "draft": draft,
+            "prerelease": prerelease
+        ]
+        if !name.isEmpty { payload["name"] = name }
+        if !body.isEmpty { payload["body"] = body }
+        if !targetBranch.isEmpty { payload["target_commitish"] = targetBranch }
+        return try await send(makeRequest("repos/\(repo.fullName)/releases",
+                                          method: "POST", body: jsonBody(payload)))
+    }
+
+    /// PATCH /repos/{owner}/{repo}/releases/{release_id}
+    func updateRelease(repo: Repository, releaseID: Int, tag: String, name: String,
+                       body: String, draft: Bool,
+                       prerelease: Bool) async throws -> Release {
+        let payload: [String: Any] = [
+            "tag_name": tag,
+            "name": name,
+            "body": body,
+            "draft": draft,
+            "prerelease": prerelease
+        ]
+        return try await send(makeRequest("repos/\(repo.fullName)/releases/\(releaseID)",
+                                          method: "PATCH", body: jsonBody(payload)))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/releases/{release_id}（只删 Release，不删 tag）
+    func deleteRelease(repo: Repository, releaseID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/releases/\(releaseID)", method: "DELETE"))
+    }
+
+    // MARK: - Workflow 启用 / 禁用与 Actions 变量
+
+    /// PUT /repos/{owner}/{repo}/actions/workflows/{workflow_id}/enable|disable
+    func setWorkflowEnabled(repo: Repository, workflowID: Int, enabled: Bool) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/workflows/\(workflowID)/\(enabled ? "enable" : "disable")",
+            method: "PUT"))
+    }
+
+    /// GET /repos/{owner}/{repo}/actions/variables
+    func variables(repo: Repository) async throws -> [ActionsVariable] {
+        let resp: ActionsVariablesResponse = try await send(
+            makeRequest("repos/\(repo.fullName)/actions/variables",
+                        query: [URLQueryItem(name: "per_page", value: "100")]))
+        return resp.variables
+    }
+
+    /// POST /repos/{owner}/{repo}/actions/variables
+    func createVariable(repo: Repository, name: String, value: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/variables", method: "POST",
+            body: jsonBody(["name": name, "value": value])))
+    }
+
+    /// PATCH /repos/{owner}/{repo}/actions/variables/{name}
+    func updateVariable(repo: Repository, name: String, value: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/variables/\(enc(name))", method: "PATCH",
+            body: jsonBody(["name": name, "value": value])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/actions/variables/{name}
+    func deleteVariable(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/variables/\(enc(name))", method: "DELETE"))
+    }
+
+    // MARK: - 个人主页与关注
+
+    func userProfile(login: String) async throws -> GitHubUser {
+        try await send(makeRequest("users/\(enc(login))"))
+    }
+
+    func followers(login: String) async throws -> [GitHubUser] {
+        try await send(makeRequest("users/\(enc(login))/followers",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func following(login: String) async throws -> [GitHubUser] {
+        try await send(makeRequest("users/\(enc(login))/following",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func userRepositories(login: String) async throws -> [Repository] {
+        try await send(makeRequest("users/\(enc(login))/repos", query: [
+            URLQueryItem(name: "per_page", value: "100"),
+            URLQueryItem(name: "sort", value: "updated"),
+            URLQueryItem(name: "direction", value: "desc")
+        ]))
+    }
+
+    /// GET /user/following/{username}：204 已关注，404 未关注。
+    func isFollowing(login: String) async throws -> Bool {
+        let request = try makeRequest("user/following/\(enc(login))")
+        let (data, response) = try await session.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw GitHubError.invalidResponse
+        }
+        if http.statusCode == 204 { return true }
+        if http.statusCode == 404 { return false }
+        try check(response: response, data: data)
+        return false
+    }
+
+    func follow(login: String) async throws {
+        try await sendNoContent(makeRequest("user/following/\(enc(login))", method: "PUT"))
+    }
+
+    func unfollow(login: String) async throws {
+        try await sendNoContent(makeRequest("user/following/\(enc(login))", method: "DELETE"))
+    }
+
     /// 解析 workflow YAML 里的 workflow_dispatch inputs，生成动态表单。
     /// 这是轻量解析，只处理常见写法；解析不到就按无参数触发。
     func dispatchInputs(repo: Repository, workflow: Workflow, branch: String) async -> [DispatchInput] {

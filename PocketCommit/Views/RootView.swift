@@ -11,8 +11,12 @@ struct RootView: View {
                 TabView {
                     NavigationStack { RepoListView() }
                         .tabItem { Label("仓库", systemImage: "folder.fill") }
+                    NavigationStack { NotificationsView() }
+                        .tabItem { Label("通知", systemImage: "bell.fill") }
                     NavigationStack { DownloadsView() }
                         .tabItem { Label("下载", systemImage: "arrow.down.circle.fill") }
+                    NavigationStack { ProfileView() }
+                        .tabItem { Label("我的", systemImage: "person.crop.circle.fill") }
                     NavigationStack { SettingsView() }
                         .tabItem { Label("设置", systemImage: "gearshape.fill") }
                 }
