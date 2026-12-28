@@ -166,7 +166,7 @@ final class ProjectsBatchTests: XCTestCase {
                        [1, 2])
         XCTAssertEqual(BatchLogic.toggledAll([1], all: [1, 2]), [1, 2])
         XCTAssertEqual(BatchLogic.toggledAll([1, 2], all: [1, 2]), [])
-        XCTAssertEqual(BatchLogic.toggledAll([], all: []), [])
+        XCTAssertEqual(BatchLogic.toggledAll(Set<Int>(), all: [Int]()), Set<Int>())
     }
 
     // MARK: - 归档 / 可见性影响
