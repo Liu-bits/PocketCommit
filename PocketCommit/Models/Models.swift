@@ -52,6 +52,33 @@ struct Repository: Codable, Identifiable, Hashable {
     let archived: Bool?
     let isFork: Bool?
     let isTemplate: Bool?
+    /// 仓库创建时间；Fork 列表靠它显示 Fork 时间，缺失就不显示。
+    var createdAt: Date? = nil
+    /// 仓库合并设置（单仓库接口才带，列表接口可能缺失，缺失不猜）。
+    var allowAutoMerge: Bool? = nil
+    var deleteBranchOnMerge: Bool? = nil
+    /// Fork 的上游仓库（单仓库接口才带 parent/source，列表接口缺失）。
+    /// parent 是直接上游，source 是网络源头；同步用 parent。
+    var parent: ParentRepo? = nil
+    var source: ParentRepo? = nil
+    /// 仓库许可证摘要（GitHub 识别到 LICENSE 时带，缺失不猜）。
+    var license: RepoLicenseSummary? = nil
+
+    struct ParentRepo: Codable, Hashable {
+        let fullName: String
+        let defaultBranch: String?
+        let htmlUrl: URL?
+        let owner: Owner?
+        enum CodingKeys: String, CodingKey {
+            case owner
+            case fullName = "full_name"
+            case defaultBranch = "default_branch"
+            case htmlUrl = "html_url"
+        }
+        var ownerLogin: String? {
+            owner?.login ?? fullName.split(separator: "/").first.map(String.init)
+        }
+    }
 
     struct Owner: Codable, Hashable {
         let login: String
@@ -74,6 +101,10 @@ struct Repository: Codable, Identifiable, Hashable {
         case homepage, topics, archived
         case isFork = "fork"
         case isTemplate = "is_template"
+        case createdAt = "created_at"
+        case allowAutoMerge = "allow_auto_merge"
+        case deleteBranchOnMerge = "delete_branch_on_merge"
+        case parent, source, license
     }
 
     var ownerLogin: String { owner.login }
@@ -480,6 +511,8 @@ struct PullRequest: Codable, Identifiable, Hashable {
     let milestone: Milestone?
     let locked: Bool?
     let activeLockReason: String?
+    /// GraphQL 节点 id，自动合并 mutation 靠它；老构造点缺失为 nil。
+    var nodeId: String? = nil
 
     struct Ref: Codable, Hashable {
         let ref: String
@@ -494,6 +527,7 @@ struct PullRequest: Codable, Identifiable, Hashable {
         case createdAt = "created_at"
         case updatedAt = "updated_at"
         case htmlUrl = "html_url"
+        case nodeId = "node_id"
     }
 
     var isOpen: Bool { state == "open" }
@@ -1590,10 +1624,16 @@ struct RepoInvitation: Codable, Identifiable, Hashable {
     let permissions: String?     // read / write / admin / triage / maintain
     let createdAt: Date?
     let expired: Bool?
+    /// 邀请的网页地址（接口带才有）；分享提醒对方接受时用，
+    /// 没有就不拼假链接。
+    var htmlUrl: URL? = nil
+    /// 我收到的邀请（/user/repository_invitations）才带仓库信息。
+    var repository: Repository? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, invitee, inviter, permissions, expired
+        case id, invitee, inviter, permissions, expired, repository
         case createdAt = "created_at"
+        case htmlUrl = "html_url"
     }
 
     var permissionText: String {
@@ -2346,9 +2386,19 @@ struct RepoEvent: Codable, Identifiable, Hashable {
     let id: String
     let type: String
     let actor: Actor?
+    /// 事件发生的仓库；仓库自己的动态里也有，关注动态流靠它标明是哪个仓库。
+    var repo: RepoMini? = nil
     let payload: Payload?
     let createdAt: Date
     let isPublic: Bool?
+
+    struct RepoMini: Codable, Hashable {
+        let id: Int?
+        /// owner/repo 全名
+        let name: String?
+        /// API 地址（不是网页地址），网页地址由 name 拼
+        let url: URL?
+    }
 
     struct Actor: Codable, Hashable {
         let login: String
@@ -2449,12 +2499,25 @@ struct RepoEvent: Codable, Identifiable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, type, actor, payload
+        case id, type, actor, repo, payload
         case createdAt = "created_at"
         case isPublic = "public"
     }
 
     var actorLogin: String { actor?.login ?? "ghost" }
+
+    /// 事件所在仓库全名（owner/repo），没有就 nil
+    var repoName: String? {
+        guard let name = repo?.name, !name.isEmpty else { return nil }
+        return name
+    }
+
+    /// 仓库网页地址；payload 里没有具体页面链接时点动态退到仓库主页，
+    /// 不给假入口（repo 名不合法时 nil）。
+    var repoWebURL: URL? {
+        guard let repoName, repoName.contains("/") else { return nil }
+        return URL(string: "https://github.com/\(repoName)")
+    }
 
     /// 点开能去的网页地址；没有就 nil，界面不给假入口
     var webURL: URL? {

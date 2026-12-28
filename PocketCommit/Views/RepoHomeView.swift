@@ -58,10 +58,36 @@ struct RepoHomeView: View {
                     .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
             }
+            if let topics = repo.topics, !topics.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        ForEach(topics, id: \.self) { topic in
+                            NavigationLink {
+                                TopicReposView(topic: topic)
+                            } label: {
+                                Label(topic, systemImage: "tag")
+                                    .font(.caption)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 6)
+                            }
+                            .buttonStyle(.glass)
+                        }
+                    }
+                }
+            }
             HStack(spacing: 16) {
-                Label("\(repo.stargazersCount)", systemImage: "star.fill")
-                    .foregroundStyle(.yellow)
-                Label("\(repo.forksCount ?? 0)", systemImage: "arrow.triangle.branch")
+                NavigationLink {
+                    RepoAudienceView(repo: repo, initialTab: .stargazers)
+                } label: {
+                    Label("\(repo.stargazersCount)", systemImage: "star.fill")
+                        .foregroundStyle(.yellow)
+                }
+                NavigationLink {
+                    RepoAudienceView(repo: repo, initialTab: .forks)
+                } label: {
+                    Label("\(repo.forksCount ?? 0)",
+                          systemImage: "arrow.triangle.branch")
+                }
                 Label(repo.defaultBranch, systemImage: "arrow.triangle.branch")
             }
             .font(.caption)
@@ -150,6 +176,93 @@ struct RepoHomeView: View {
                     .padding(.vertical, 6)
             }
             .buttonStyle(.glass)
+            NavigationLink {
+                RepoHealthView(repo: repo, branch: branch)
+            } label: {
+                Label("健康检查与模板", systemImage: "heart.text.square")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+        HStack(spacing: 12) {
+            NavigationLink {
+                RepoAudienceView(repo: repo)
+            } label: {
+                Label("星标者与 Fork", systemImage: "star")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+            NavigationLink {
+                MyPermissionView(repo: repo)
+            } label: {
+                Label("我的权限", systemImage: "key")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+        HStack(spacing: 12) {
+            if repo.isFork == true {
+                NavigationLink {
+                    ForkSyncView(repo: repo, branch: branch)
+                } label: {
+                    Label("同步上游", systemImage: "arrow.triangle.2.circlepath")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glass)
+            }
+            NavigationLink {
+                TransferStatusView()
+            } label: {
+                Label("转移状态", systemImage: "arrow.right.circle")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+        HStack(spacing: 12) {
+            NavigationLink {
+                RepoLicenseView(repo: repo)
+            } label: {
+                Label(repo.license?.isRecognized == true
+                      ? (repo.license?.spdxId ?? "许可证") : "许可证",
+                      systemImage: "doc.badge.gearshape")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+            if let language = repo.language, !language.isEmpty {
+                NavigationLink {
+                    LanguageReposView(language: language)
+                } label: {
+                    Label(language,
+                          systemImage: "chevron.left.forwardslash.chevron.right")
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 6)
+                }
+                .buttonStyle(.glass)
+            }
+        }
+        HStack(spacing: 12) {
+            NavigationLink {
+                RepoBadgesView(repo: repo, branch: branch)
+            } label: {
+                Label("README 徽章", systemImage: "rosette")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+            NavigationLink {
+                CloneGitignoreView(repo: repo, branch: branch)
+            } label: {
+                Label("克隆与 .gitignore", systemImage: "arrow.down.doc")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
         }
         }
     }
@@ -174,13 +287,19 @@ struct RepoHomeView: View {
             .frame(height: 10)
             FlowLayout(spacing: 12) {
                 ForEach(slices) { slice in
-                    HStack(spacing: 5) {
-                        Circle().fill(color(for: slice)).frame(width: 9, height: 9)
-                        Text(slice.name).font(.caption.weight(.semibold))
-                        Text(slice.percentText)
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
+                    NavigationLink {
+                        LanguageReposView(language: slice.name)
+                    } label: {
+                        HStack(spacing: 5) {
+                            Circle().fill(color(for: slice))
+                                .frame(width: 9, height: 9)
+                            Text(slice.name).font(.caption.weight(.semibold))
+                            Text(slice.percentText)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
+                    .buttonStyle(.plain)
                 }
             }
         }

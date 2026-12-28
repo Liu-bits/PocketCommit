@@ -20,6 +20,9 @@ struct RepoDetailView: View {
     @State private var showSettings = false
     @State private var showCompare = false
     @State private var showTags = false
+    @State private var showBranchCleanup = false
+    @State private var showSubscriptionSettings = false
+    @State private var showWatchedRepos = false
     @State private var notice: String?
     @State private var errorMessage: String?
     @State private var branchBusy = false
@@ -137,6 +140,22 @@ struct RepoDetailView: View {
                 TagsView(repo: repo, currentBranch: branch)
             }
         }
+        .sheet(isPresented: $showBranchCleanup) {
+            NavigationStack {
+                BranchCleanupView(repo: repo, currentBranch: branch)
+            }
+        }
+        .sheet(isPresented: $showSubscriptionSettings) {
+            NavigationStack {
+                RepoSubscriptionView(repo: repo) { updated in
+                    subscription = updated
+                    subscriptionLoaded = true
+                }
+            }
+        }
+        .sheet(isPresented: $showWatchedRepos) {
+            NavigationStack { WatchedReposView() }
+        }
         .alert("新建分支", isPresented: $showNewBranch) {
             TextField("新分支名", text: $newBranchName)
                 .autocapitalization(.none)
@@ -214,6 +233,17 @@ struct RepoDetailView: View {
                 } label: {
                     Label("取消 Watch", systemImage: "bell.slash")
                 }
+            }
+            Divider()
+            Button {
+                showSubscriptionSettings = true
+            } label: {
+                Label("订阅设置…", systemImage: "bell.badge")
+            }
+            Button {
+                showWatchedRepos = true
+            } label: {
+                Label("我 Watch 的仓库", systemImage: "eye")
             }
         } label: {
             if watchingBusy {
@@ -314,6 +344,11 @@ struct RepoDetailView: View {
                 showTags = true
             } label: {
                 Label("Tag 管理", systemImage: "tag")
+            }
+            Button {
+                showBranchCleanup = true
+            } label: {
+                Label("清理已合并分支", systemImage: "trash")
             }
         } label: {
             Label(branch, systemImage: "arrow.triangle.branch")

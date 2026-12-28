@@ -395,6 +395,8 @@ struct IssueDetailView: View {
                                 .font(.subheadline)
                                 .foregroundStyle(Theme.textSecondary)
                         }
+                        ReactionsBar(repo: repo,
+                                     target: .issue(number: issue.number))
                     }
                     .padding(.vertical, 4)
                 }
@@ -630,6 +632,10 @@ struct CommentRow: View {
                 }
             }
             MarkdownText(text: comment.body)
+            if let repo {
+                ReactionsBar(repo: repo,
+                             target: .issueComment(commentID: comment.id))
+            }
             if let errorMessage {
                 Text(errorMessage).font(.caption).foregroundStyle(Theme.red)
             }
@@ -822,6 +828,8 @@ struct PullRequestDetailView: View {
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
                     }
+                    ReactionsBar(repo: repo,
+                                 target: .issue(number: pullRequest.number))
                 }
                 .padding(.vertical, 4)
             }
@@ -874,6 +882,8 @@ struct PullRequestDetailView: View {
                     Text("这个 PR 已经关闭或合并了。")
                         .foregroundStyle(Theme.textSecondary)
                 }
+                AutoMergeSection(repo: repo, pullRequest: pullRequest,
+                                 mergeMethod: mergeMethod)
             }
 
             Section("审查") {

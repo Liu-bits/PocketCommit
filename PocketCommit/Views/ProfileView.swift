@@ -43,8 +43,14 @@ struct ProfileView: View {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
                         }
                     }
-                    if isSelf {
-                        Section {
+                    Section {
+                        NavigationLink {
+                            FollowingFeedView(login: profile.login,
+                                              isSelf: isSelf)
+                        } label: {
+                            Label("关注动态", systemImage: "bolt")
+                        }
+                        if isSelf {
                             NavigationLink {
                                 OrganizationsView()
                             } label: {

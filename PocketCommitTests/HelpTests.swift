@@ -66,9 +66,9 @@ final class HelpTests: XCTestCase {
 
     func testGroupedKeepsCategoryOrderAndDropsEmpty() {
         let groups = HelpSearch.grouped(HelpCatalog.topics, query: "", resolve: identity)
-        XCTAssertEqual(groups.map(\.0), HelpCategory.allCases)
+        XCTAssertEqual(groups.map(\.category), HelpCategory.allCases)
         let only = HelpSearch.grouped(HelpCatalog.topics, query: "gist", resolve: identity)
-        XCTAssertEqual(only.map(\.0), [.collaboration])
-        XCTAssertTrue(only.first?.1.contains { $0.id == "gist" } ?? false)
+        XCTAssertEqual(only.map(\.category), [.collaboration])
+        XCTAssertTrue(only.first?.topics.contains { $0.id == "gist" } ?? false)
     }
 }

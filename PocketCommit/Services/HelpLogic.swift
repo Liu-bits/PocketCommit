@@ -169,11 +169,20 @@ enum HelpSearch {
     /// 搜索结果按分类分组，只保留有命中的分类，保持分类原顺序。
     static func grouped(_ topics: [HelpTopic],
                         query: String,
-                        resolve: (String) -> String) -> [(HelpCategory, [HelpTopic])] {
+                        resolve: (String) -> String) -> [HelpGroup] {
         let matched = filter(topics, query: query, resolve: resolve)
         return HelpCategory.allCases.compactMap { category in
             let inCategory = matched.filter { $0.category == category }
-            return inCategory.isEmpty ? nil : (category, inCategory)
+            return inCategory.isEmpty ? nil
+                : HelpGroup(category: category, topics: inCategory)
         }
     }
+}
+
+
+/// 帮助分组（Identifiable，避免元组 keypath）。
+struct HelpGroup: Identifiable {
+    let category: HelpCategory
+    let topics: [HelpTopic]
+    var id: String { category.id }
 }

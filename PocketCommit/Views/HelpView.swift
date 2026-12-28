@@ -4,7 +4,7 @@ import SwiftUI
 struct HelpView: View {
     @State private var query = ""
 
-    private var groups: [(HelpCategory, [HelpTopic])] {
+    private var groups: [HelpGroup] {
         HelpSearch.grouped(HelpCatalog.topics, query: query) {
             NSLocalizedString($0, comment: "")
         }
@@ -23,9 +23,9 @@ struct HelpView: View {
                     }
             } else {
                 List {
-                    ForEach(groups, id: \.0) { category, topics in
+                    ForEach(groups) { group in
                         Section {
-                            ForEach(topics) { topic in
+                            ForEach(group.topics) { topic in
                                 NavigationLink {
                                     HelpTopicView(topic: topic)
                                 } label: {
@@ -48,8 +48,8 @@ struct HelpView: View {
                                 }
                             }
                         } header: {
-                            Label(NSLocalizedString(category.titleKey, comment: ""),
-                                  systemImage: category.icon)
+                            Label(NSLocalizedString(group.category.titleKey, comment: ""),
+                                  systemImage: group.category.icon)
                         }
                     }
 

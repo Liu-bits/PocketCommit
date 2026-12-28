@@ -117,6 +117,13 @@ struct OrganizationDetailView: View {
                                 .font(.subheadline)
                         }
                     }
+                    Section {
+                        NavigationLink {
+                            OrgTeamsView(orgLogin: login)
+                        } label: {
+                            Label("组织团队", systemImage: "person.2")
+                        }
+                    }
                     Section("组织仓库") {
                         if repos.isEmpty {
                             Text(loading ? "正在加载…" : "这个组织还没有你能看到的仓库")

@@ -112,6 +112,8 @@ struct RepoActivityView: View {
 
 struct RepoEventRow: View {
     let event: RepoEvent
+    /// 关注动态流里标明事件发生在哪个仓库；仓库自己的动态页不重复显示。
+    var showRepo: Bool = false
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -140,12 +142,18 @@ struct RepoEventRow: View {
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(2)
                 }
+                if showRepo, let repoName = event.repoName {
+                    Label(repoName, systemImage: "book.closed")
+                        .font(.caption)
+                        .foregroundStyle(Theme.accent)
+                        .lineLimit(1)
+                }
                 Text(event.createdAt, style: .relative)
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
             }
             Spacer(minLength: 0)
-            if event.webURL != nil {
+            if event.webURL != nil || (showRepo && event.repoWebURL != nil) {
                 Image(systemName: "arrow.up.right")
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)

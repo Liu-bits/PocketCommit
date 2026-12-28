@@ -147,6 +147,13 @@ struct CommitRow: View {
                     if let v = commit.commit.verification, v.verified {
                         Label("已验证", systemImage: "checkmark.seal.fill")
                             .foregroundStyle(Theme.green)
+                    } else if let v = commit.commit.verification,
+                              VerificationDetailLogic.category(
+                                verified: v.verified,
+                                reason: v.reason) == .problem {
+                        Label("签名有问题",
+                              systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(Theme.orange)
                     }
                 }
                 .font(.caption)
@@ -212,6 +219,8 @@ struct CommitDetailView: View {
                 .padding(.vertical, 4)
             }
 
+            verificationSection
+
             Section("改动的文件") {
                 if loading {
                     HStack(spacing: 10) {
@@ -241,6 +250,114 @@ struct CommitDetailView: View {
         .navigationTitle(summary.shortSHA)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
+    }
+
+    /// 签名验证详情：状态、GitHub 给的原因人话解释、签名类型与验证时间。
+    /// 详情接口回来前先用列表里带的 verification，回来后以详情为准。
+    @ViewBuilder
+    private var verificationSection: some View {
+        let inner = detail?.commit ?? summary.commit
+        Section("签名验证") {
+            if let verification = inner.verification {
+                let category = VerificationDetailLogic.category(
+                    verified: verification.verified,
+                    reason: verification.reason)
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 8) {
+                        Image(systemName: verificationIcon(category))
+                            .foregroundStyle(verificationColor(category))
+                            .accessibilityHidden(true)
+                        Text(verification.label)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(verificationColor(category))
+                        Spacer()
+                        Text(verification.reason)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    if let explanation = VerificationDetailLogic
+                        .explanationKey(reason: verification.reason) {
+                        Text(LocalizedStringKey(explanation))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                    } else {
+                        Text(String(format: NSLocalizedString(
+                            "GitHub 返回的原因是 %@，App 还不认识这个原因，原样显示。", comment: ""),
+                            verification.reason))
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    verificationRows(inner: inner, verification: verification)
+                }
+                .padding(.vertical, 4)
+            } else {
+                Text("GitHub 没有返回这个提交的签名验证信息。")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func verificationRows(
+        inner: CommitSummary.Inner,
+        verification: CommitSummary.Verification) -> some View {
+        if let type = VerificationDetailLogic.signatureType(
+            signature: verification.signature) {
+            detailRow(title: "签名类型", value: type)
+        }
+        let lineCount = VerificationDetailLogic.signatureLineCount(
+            signature: verification.signature)
+        if lineCount > 0 {
+            detailRow(title: "签名数据",
+                      value: String(format: NSLocalizedString(
+                        "%lld 行", comment: ""), lineCount))
+        }
+        if let verifiedAt = verification.verifiedAt {
+            detailRow(title: "验证时间",
+                      value: verifiedAt.formatted(
+                        date: .abbreviated, time: .shortened))
+        }
+        if let email = inner.author?.email, !email.isEmpty {
+            detailRow(title: "作者邮箱", value: email)
+        }
+        if let email = inner.committer?.email, !email.isEmpty,
+           email != inner.author?.email {
+            detailRow(title: "提交者邮箱", value: email)
+        }
+    }
+
+    private func detailRow(title: LocalizedStringKey,
+                           value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.textSecondary)
+            Spacer()
+            Text(value)
+                .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.trailing)
+                .textSelection(.enabled)
+        }
+        .font(.caption)
+    }
+
+    private func verificationIcon(
+        _ category: VerificationDetailLogic.Category) -> String {
+        switch category {
+        case .verified: return "checkmark.seal.fill"
+        case .unsigned: return "seal"
+        case .problem: return "exclamationmark.triangle.fill"
+        case .unknown: return "questionmark.circle"
+        }
+    }
+
+    private func verificationColor(
+        _ category: VerificationDetailLogic.Category) -> Color {
+        switch category {
+        case .verified: return Theme.green
+        case .unsigned: return Theme.textSecondary
+        case .problem: return Theme.orange
+        case .unknown: return Theme.textSecondary
+        }
     }
 
     private func load() async {

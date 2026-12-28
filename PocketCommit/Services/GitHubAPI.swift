@@ -13,6 +13,11 @@ enum GitHubError: LocalizedError {
         return false
     }
 
+    var statusCode: Int? {
+        if case .http(let code, _) = self { return code }
+        return nil
+    }
+
     var errorDescription: String? {
         switch self {
         case .notLoggedIn: return NSLocalizedString("还没有登录 GitHub", comment: "")
@@ -506,6 +511,81 @@ final class GitHubAPI {
                 URLQueryItem(name: "order", value: "desc")
             ]))
         return resp.items
+    }
+
+    /// 趋势仓库（搜索接口近似，无官方 Trending 接口）：
+    /// 近 N 天新建、按总星标排序，分页 30/页。
+    func trendingRepositories(period: TrendingPeriod, language: String?,
+                              page: Int = 1) async throws -> [Repository] {
+        let resp: SearchRepositoriesResponse = try await send(
+            makeRequest("search/repositories", query: [
+                URLQueryItem(name: "q",
+                             value: TrendingLogic.query(period: period,
+                                                        language: language)),
+                URLQueryItem(name: "per_page", value: "30"),
+                URLQueryItem(name: "page", value: "\(max(1, page))"),
+                URLQueryItem(name: "sort", value: "stars"),
+                URLQueryItem(name: "order", value: "desc")
+            ]))
+        return resp.items
+    }
+
+    /// 按话题找仓库：search/repositories 的 topic: 限定符，
+    /// 按星标排序，分页 30/页。话题名先规范化再拼查询。
+    func topicRepositories(topic: String, language: String? = nil,
+                           page: Int = 1) async throws -> [Repository] {
+        let resp: SearchRepositoriesResponse = try await send(
+            makeRequest("search/repositories", query: [
+                URLQueryItem(name: "q",
+                             value: TopicsLogic.query(topic: topic,
+                                                      language: language)),
+                URLQueryItem(name: "per_page", value: "30"),
+                URLQueryItem(name: "page", value: "\(max(1, page))"),
+                URLQueryItem(name: "sort", value: "stars"),
+                URLQueryItem(name: "order", value: "desc")
+            ]))
+        return resp.items
+    }
+
+    /// 按语言找仓库：search/repositories 的 language: 限定符，
+    /// 按星标排序，分页 30/页。语言名先规范化再拼查询。
+    func languageRepositories(language: String, minStars: Int = 0,
+                              page: Int = 1) async throws -> [Repository] {
+        let resp: SearchRepositoriesResponse = try await send(
+            makeRequest("search/repositories", query: [
+                URLQueryItem(name: "q",
+                             value: LanguagesLogic.query(
+                                language: language, minStars: minStars)),
+                URLQueryItem(name: "per_page", value: "30"),
+                URLQueryItem(name: "page", value: "\(max(1, page))"),
+                URLQueryItem(name: "sort", value: "stars"),
+                URLQueryItem(name: "order", value: "desc")
+            ]))
+        return resp.items
+    }
+
+    /// GET /repos/{owner}/{repo}/license：仓库没有可识别的许可证文件时
+    /// GitHub 返回 404，这里返回 nil 表示没许可证，不是错误。
+    func repoLicense(repo: Repository) async throws -> RepoLicenseFile? {
+        do {
+            return try await send(
+                makeRequest("repos/\(repo.fullName)/license"))
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+    }
+
+    /// GET /licenses/{key}：许可证目录详情（权限/条件/限制/正文）。
+    /// 自定义许可证不在目录里时 404，返回 nil。
+    func licenseCatalog(key: String) async throws -> LicenseCatalogEntry? {
+        let safe = key.addingPercentEncoding(
+            withAllowedCharacters: .alphanumerics
+                .union(CharacterSet(charactersIn: "-."))) ?? key
+        do {
+            return try await send(makeRequest("licenses/\(safe)"))
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
     }
 
     /// POST /user/repos。gitignoreTemplate / licenseTemplate 是 GitHub
@@ -1246,6 +1326,35 @@ final class GitHubAPI {
             "repos/\(repo.fullName)/subscription", method: "DELETE"))
     }
 
+    /// GET /user/subscriptions：我 Watch（全部动态）的仓库，分页。
+    /// 设为忽略/默认的仓库不在这个列表里，这是 GitHub 的口径。
+    func watchedRepositories(page: Int = 1,
+                             perPage: Int = 50) async throws -> [Repository] {
+        try await send(makeRequest("user/subscriptions", query: [
+            URLQueryItem(name: "per_page",
+                         value: "\(min(max(perPage, 1), 100))"),
+            URLQueryItem(name: "page", value: "\(max(page, 1))")
+        ]))
+    }
+
+    /// PUT /notifications/threads/{thread_id}/subscription {ignored}
+    /// ignored=true 忽略此话题（不再通知）；false 订阅此话题。
+    @discardableResult
+    func setThreadSubscription(id: String,
+                               ignored: Bool) async throws -> ThreadSubscription {
+        try await send(makeRequest(
+            "notifications/threads/\(enc(id))/subscription", method: "PUT",
+            body: jsonBody(["ignored": ignored])))
+    }
+
+    /// DELETE /notifications/threads/{thread_id}/subscription：
+    /// 取消话题订阅，回到仓库级设置决定。
+    func deleteThreadSubscription(id: String) async throws {
+        try await sendNoContent(makeRequest(
+            "notifications/threads/\(enc(id))/subscription",
+            method: "DELETE"))
+    }
+
     // MARK: - Issue/PR 指派、标签、里程碑编辑
 
     /// PATCH /repos/{owner}/{repo}/issues/{number}
@@ -1317,6 +1426,36 @@ final class GitHubAPI {
         return all.sorted { $0.updatedAt > $1.updatedAt }
     }
 
+    /// GET /orgs/{org}/teams：组织团队列表（分页，上限 3 页 300 个）。
+    /// 不是组织成员时 GitHub 返回 403/404，错误原样抛给界面如实说明。
+    func organizationTeams(login: String) async throws -> [OrgTeam] {
+        var all: [OrgTeam] = []
+        for page in 1...3 {
+            let items: [OrgTeam] = try await send(makeRequest(
+                "orgs/\(enc(login))/teams", query: [
+                    URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "page", value: "\(page)")
+                ]))
+            all = TeamLogic.merged(all, items)
+            if items.count < 100 { break }
+        }
+        return TeamLogic.sorted(all)
+    }
+
+    /// GET /orgs/{org}/teams/{team_slug}/members：团队成员（前 100 人）。
+    func teamMembers(org: String, slug: String) async throws -> [GitHubUser] {
+        try await send(makeRequest(
+            "orgs/\(enc(org))/teams/\(enc(slug))/members",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// GET /orgs/{org}/teams/{team_slug}/repos：团队能访问的仓库（前 100 个）。
+    func teamRepositories(org: String, slug: String) async throws -> [Repository] {
+        try await send(makeRequest(
+            "orgs/\(enc(org))/teams/\(enc(slug))/repos",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
     /// GET /repos/{owner}/{repo}：按全名取仓库（全局搜索点开 Issue/PR 时用）。
     func repository(fullName: String) async throws -> Repository {
         try await send(makeRequest("repos/\(encPath(fullName))"))
@@ -1352,6 +1491,16 @@ final class GitHubAPI {
         try await send(makeRequest(
             "repos/\(repo.fullName)/transfer", method: "POST",
             body: jsonBody(["new_owner": newOwner])))
+    }
+
+    /// POST /repos/{owner}/{repo}/merge-upstream {branch}：
+    /// 把 Fork 的分支同步到上游同名分支。200 回 merge_type；
+    /// 409=有冲突同步不了，422=其他原因，错误原样抛给界面。
+    func mergeUpstream(repo: Repository, branch: String)
+        async throws -> MergeUpstreamResult {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/merge-upstream", method: "POST",
+            body: jsonBody(["branch": branch])))
     }
 
     // MARK: - Actions 环境与环境变量
@@ -1479,6 +1628,16 @@ final class GitHubAPI {
             method: "DELETE"))
     }
 
+    /// GET /repos/{owner}/{repo}/collaborators/{username}/permission
+    /// 查某人在这个仓库的权限档位（查自己也走这个接口）。
+    /// 对方不是协作者时 GitHub 返回 permission=none（公开仓库也可能给 read），
+    /// 不是错误；用户名不存在返回 404，错误原样抛给界面。
+    func collaboratorPermission(repo: Repository,
+                                username: String) async throws -> CollaboratorPermissionResult {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/collaborators/\(enc(username))/permission"))
+    }
+
     /// GET /repos/{owner}/{repo}/invitations：还没被接受的邀请。
     func repoInvitations(repo: Repository) async throws -> [RepoInvitation] {
         try await send(makeRequest("repos/\(repo.fullName)/invitations",
@@ -1489,6 +1648,28 @@ final class GitHubAPI {
     func cancelRepoInvitation(repo: Repository, invitationID: Int) async throws {
         try await sendNoContent(makeRequest(
             "repos/\(repo.fullName)/invitations/\(invitationID)",
+            method: "DELETE"))
+    }
+
+    /// GET /user/repository_invitations：别人邀请我当协作者、
+    /// 我还没处理的邀请（带 repository 信息）。
+    func myRepoInvitations() async throws -> [RepoInvitation] {
+        try await send(makeRequest("user/repository_invitations",
+                                   query: [URLQueryItem(name: "per_page",
+                                                         value: "100")]))
+    }
+
+    /// PATCH /user/repository_invitations/{invitation_id}：接受邀请。
+    func acceptRepoInvitation(invitationID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "user/repository_invitations/\(invitationID)",
+            method: "PATCH"))
+    }
+
+    /// DELETE /user/repository_invitations/{invitation_id}：拒绝邀请。
+    func declineRepoInvitation(invitationID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "user/repository_invitations/\(invitationID)",
             method: "DELETE"))
     }
 
@@ -1968,6 +2149,48 @@ final class GitHubAPI {
             query: [URLQueryItem(name: "per_page", value: "30"),
                     URLQueryItem(name: "page", value: "\(page)")]))
     }
+
+    // MARK: - 星标者 / Fork 列表 / 关注动态流
+
+    /// GET /repos/{owner}/{repo}/stargazers
+    /// 带 star+json 头才能拿到 starred_at（星标时间），否则只回用户数组。
+    func stargazers(repo: Repository, page: Int = 1,
+                    perPage: Int = 50) async throws -> [StargazerEntry] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/stargazers",
+            query: [URLQueryItem(name: "per_page",
+                                 value: "\(min(max(perPage, 1), 100))"),
+                    URLQueryItem(name: "page", value: "\(max(page, 1))")],
+            accept: "application/vnd.github.star+json"))
+    }
+
+    /// GET /repos/{owner}/{repo}/forks?sort=newest|oldest|stargazers
+    func forks(repo: Repository, sort: ForkSort = .newest, page: Int = 1,
+               perPage: Int = 50) async throws -> [Repository] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/forks",
+            query: [URLQueryItem(name: "sort", value: sort.queryValue),
+                    URLQueryItem(name: "per_page",
+                                 value: "\(min(max(perPage, 1), 100))"),
+                    URLQueryItem(name: "page", value: "\(max(page, 1))")]))
+    }
+
+    /// GET /users/{login}/received_events：关注的人与 Watch 的仓库的动态。
+    /// GitHub 只保留最近 90 天、最多 300 条（10 页）。
+    func receivedEvents(login: String, page: Int = 1) async throws -> [RepoEvent] {
+        try await send(makeRequest(
+            "users/\(enc(login))/received_events",
+            query: [URLQueryItem(name: "per_page", value: "30"),
+                    URLQueryItem(name: "page", value: "\(max(page, 1))")]))
+    }
+
+    /// GET /users/{login}/events：这个人自己发出的动态（同样 90 天/300 条上限）。
+    func userEvents(login: String, page: Int = 1) async throws -> [RepoEvent] {
+        try await send(makeRequest(
+            "users/\(enc(login))/events",
+            query: [URLQueryItem(name: "per_page", value: "30"),
+                    URLQueryItem(name: "page", value: "\(max(page, 1))")]))
+    }
 }
 
 
@@ -2270,6 +2493,54 @@ extension GitHubAPI {
         return nil
     }
 
+    /// 全部 PR 模板（预览用）：单文件三处 + .github/PULL_REQUEST_TEMPLATE/
+    /// 目录下全部 .md。新建 PR 套用仍走 pullRequestTemplate 取第一个，
+    /// 这里列全是为了预览时看清仓库到底配了几个。
+    func pullRequestTemplates(repo: Repository, branch: String) async throws
+        -> [PullRequestTemplate] {
+        var result: [PullRequestTemplate] = []
+        var seenPaths: Set<String> = []
+        for candidate in [".github/pull_request_template.md",
+                          ".github/PULL_REQUEST_TEMPLATE.md",
+                          "pull_request_template.md",
+                          "docs/pull_request_template.md"] {
+            if let text = try await optionalTextFile(
+                repo: repo, path: candidate, branch: branch),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+               seenPaths.insert(candidate.lowercased()).inserted {
+                result.append(PullRequestTemplate(path: candidate, body: text))
+            }
+        }
+        do {
+            let entries = try await directoryContents(
+                repo: repo, path: ".github/PULL_REQUEST_TEMPLATE",
+                branch: branch)
+            for entry in entries where entry.type == "file"
+                && entry.name.lowercased().hasSuffix(".md")
+                && result.count < 20 {
+                guard seenPaths.insert(entry.path.lowercased()).inserted,
+                      let text = try await optionalTextFile(
+                        repo: repo, path: entry.path, branch: branch)
+                else { continue }
+                result.append(PullRequestTemplate(path: entry.path, body: text))
+            }
+        } catch let error as GitHubError where error.isNotFound {
+            // 没有模板目录，单文件结果照样返回
+        }
+        return result.sorted { $0.path < $1.path }
+    }
+
+    /// 仓库健康检查：拉当前分支递归文件树，只取文件路径评估。
+    /// truncated 为 true 时 GitHub 没返回全部路径，界面要如实说明
+    /// 检查可能不全（大仓库）。
+    func repoHealth(repo: Repository, branch: String) async throws
+        -> (items: [HealthCheckItem], truncated: Bool) {
+        let response = try await tree(repo: repo, branch: branch)
+        let paths = response.tree.filter { !$0.isDirectory }.map(\.path)
+        return (RepoHealthLogic.evaluate(existingPaths: paths),
+                response.truncated)
+    }
+
     // MARK: - 安全：Dependabot 警报 / 安全公告 / 规则集 / 赞助 / 依赖图
 
     /// GET /repos/{owner}/{repo}/dependabot/alerts
@@ -2286,6 +2557,41 @@ extension GitHubAPI {
         }
         return try await send(makeRequest(
             "repos/\(repo.fullName)/dependabot/alerts", query: query))
+    }
+
+    /// GET /repos/{owner}/{repo}/code-scanning/alerts
+    /// CodeQL 等代码扫描的警报。需要管理员或安全权限且仓库已开启
+    /// code scanning；没权限/没开启 GitHub 回 403/404，界面如实说明。
+    /// 拉全部状态（open 在界面排前面），最多前 100 条。
+    func codeScanningAlerts(repo: Repository) async throws
+        -> [CodeScanningAlert] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/code-scanning/alerts",
+            query: [URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "sort", value: "created"),
+                    URLQueryItem(name: "direction", value: "desc")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/secret-scanning/alerts
+    /// 泄露密钥警报。公开仓库免费、私有仓库要 GitHub Advanced Security；
+    /// 需要管理员或安全权限，没权限/没开启回 403/404。
+    /// 模型故意不解码 secret 明文字段。最多前 100 条。
+    func secretScanningAlerts(repo: Repository) async throws
+        -> [SecretScanningAlert] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/secret-scanning/alerts",
+            query: [URLQueryItem(name: "per_page", value: "100"),
+                    URLQueryItem(name: "sort", value: "created"),
+                    URLQueryItem(name: "direction", value: "desc")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/secret-scanning/alerts/{n}/locations
+    /// 一条秘密警报出现过的位置（提交/Issue/PR 等），详情页按需拉。
+    func secretScanningLocations(repo: Repository, number: Int) async throws
+        -> [SecretScanningLocation] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/secret-scanning/alerts/\(number)/locations",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
     }
 
     /// GET /repos/{owner}/{repo}/security-advisories
@@ -2558,5 +2864,128 @@ extension GitHubAPI {
         } catch {
             throw GitHubError.invalidResponse
         }
+    }
+
+    // MARK: - 表情反应
+
+    /// GET /repos/{}/issues/{n}/reactions 或
+    /// GET /repos/{}/issues/comments/{id}/reactions。
+    /// 只拉前 100 条：超热门 Issue 的反应可能不全，
+    /// 计数按已拉到的算（界面不另编总数）。
+    func reactions(repo: Repository,
+                   target: ReactionTarget) async throws -> [GitHubReaction] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/\(target.pathSuffix)",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// POST 同上 {content}：新建回 201；已经点过同一种回 200 + 原记录，
+    /// 两者都解码成 GitHubReaction，调用方按 id 去重。
+    func addReaction(repo: Repository, target: ReactionTarget,
+                     kind: ReactionKind) async throws -> GitHubReaction {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/\(target.pathSuffix)",
+            method: "POST",
+            body: try jsonBody(["content": kind.rawValue])))
+    }
+
+    /// DELETE .../reactions/{reaction_id}：只能删自己的。
+    func removeReaction(repo: Repository, target: ReactionTarget,
+                        reactionID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/\(target.pathSuffix)/\(reactionID)",
+            method: "DELETE"))
+    }
+}
+
+// MARK: - PR 自动合并 / 仓库合并设置
+
+extension GitHubAPI {
+    /// GET /repos/{owner}/{repo}：拿 allow_auto_merge /
+    /// delete_branch_on_merge 等单仓库才带的设置。
+    func repositoryDetail(repo: Repository) async throws -> Repository {
+        try await send(makeRequest("repos/\(repo.fullName)"))
+    }
+
+    /// GraphQL 查 PR 的 autoMergeRequest（REST 没有自动合并接口）。
+    /// 没开启时返回 nil；仓库没开自动合并功能时也为 nil。
+    func autoMergeRequest(repo: Repository,
+                          number: Int) async throws -> AutoMergeRequest? {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct PRBox: Decodable {
+                    let autoMergeRequest: AutoMergeRequest?
+                }
+                let pullRequest: PRBox?
+            }
+            let repository: RepoBox?
+        }
+        let (owner, name) = splitFullName(repo)
+        let query = """
+        query($owner:String!,$name:String!,$number:Int!){
+          repository(owner:$owner,name:$name){
+            pullRequest(number:$number){
+              autoMergeRequest{ enabledAt enabledBy{login} mergeMethod
+                                commitHeadline commitBody }
+            }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query,
+            variables: ["owner": owner, "name": name, "number": number])
+        return response.repository?.pullRequest?.autoMergeRequest
+    }
+
+    /// GraphQL enablePullRequestAutoMerge。expectedHeadOid 传当前
+    /// head SHA，PR 在开启前被推了新提交时 GitHub 会拒绝而不是
+    /// 对新代码自动合并。仓库没允许自动合并/没写权限时错误原样抛。
+    @discardableResult
+    func enableAutoMerge(pullRequestNodeID: String, uiMethod: String,
+                         expectedHeadOID: String) async throws -> AutoMergeRequest? {
+        struct Response: Decodable {
+            struct Payload: Decodable {
+                struct PRBox: Decodable {
+                    let autoMergeRequest: AutoMergeRequest?
+                }
+                let pullRequest: PRBox?
+            }
+            let enablePullRequestAutoMerge: Payload?
+        }
+        let query = """
+        mutation($id:ID!,$method:PullRequestMergeMethod!,$oid:GitObjectID){
+          enablePullRequestAutoMerge(input:{
+            pullRequestId:$id, mergeMethod:$method, expectedHeadOid:$oid}){
+            pullRequest{ autoMergeRequest{ enabledAt enabledBy{login}
+              mergeMethod commitHeadline commitBody } }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query,
+            variables: ["id": pullRequestNodeID,
+                        "method": AutoMergeLogic.graphQLMethod(uiMethod),
+                        "oid": expectedHeadOID])
+        return response.enablePullRequestAutoMerge?.pullRequest?.autoMergeRequest
+    }
+
+    /// GraphQL disablePullRequestAutoMerge。
+    func disableAutoMerge(pullRequestNodeID: String) async throws {
+        struct Response: Decodable {
+            struct Payload: Decodable {
+                struct PRBox: Decodable { let id: String? }
+                let pullRequest: PRBox?
+            }
+            let disablePullRequestAutoMerge: Payload?
+        }
+        let query = """
+        mutation($id:ID!){
+          disablePullRequestAutoMerge(input:{pullRequestId:$id}){
+            pullRequest{ id }
+          }
+        }
+        """
+        let _: Response = try await graphql(
+            query: query, variables: ["id": pullRequestNodeID])
     }
 }

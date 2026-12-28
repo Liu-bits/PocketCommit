@@ -11,6 +11,7 @@ struct NotificationsView: View {
     @State private var notice: String?
     @State private var markingAll = false
     @State private var markingIDs: Set<String> = []
+    @State private var threadBusyIDs: Set<String> = []
 
     private var unreadCount: Int { notifications.filter(\.unread).count }
     private var filtered: [GitHubNotification] { filter.apply(to: notifications) }
@@ -41,6 +42,22 @@ struct NotificationsView: View {
         .appBackground()
         .navigationTitle("通知")
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    MyInvitationsView()
+                } label: {
+                    Image(systemName: "envelope")
+                }
+                .iconButtonAccessibility("我收到的邀请")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    WatchedReposView()
+                } label: {
+                    Image(systemName: "eye")
+                }
+                .iconButtonAccessibility("我 Watch 的仓库")
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     Task { await markAllRead() }
@@ -107,6 +124,18 @@ struct NotificationsView: View {
                             }
                             .disabled(markingIDs.contains(item.id))
                         }
+                        Button {
+                            Task { await ignoreThread(item) }
+                        } label: {
+                            Label("忽略此话题", systemImage: "bell.slash")
+                        }
+                        .disabled(threadBusyIDs.contains(item.id))
+                        Button {
+                            Task { await unsubscribeThread(item) }
+                        } label: {
+                            Label("取消订阅此话题", systemImage: "bell")
+                        }
+                        .disabled(threadBusyIDs.contains(item.id))
                     }
                 }
             }
@@ -183,6 +212,44 @@ struct NotificationsView: View {
                 notifications.removeAll { $0.id == item.id }
             }
             notice = NSLocalizedString("已标为已读", comment: "")
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    /// 忽略单个话题：之后这个 Issue/PR 再有动态也不通知，
+    /// 不影响仓库级 Watch 设置。
+    private func ignoreThread(_ item: GitHubNotification) async {
+        guard !threadBusyIDs.contains(item.id) else { return }
+        threadBusyIDs.insert(item.id)
+        defer { threadBusyIDs.remove(item.id) }
+        do {
+            _ = try await GitHubAPI.shared.setThreadSubscription(
+                id: item.id, ignored: true)
+            notifications.removeAll { $0.id == item.id }
+            notice = NSLocalizedString(
+                "已忽略此话题，之后它有新动态也不再通知", comment: "")
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    /// 取消话题订阅：回到由仓库级 Watch 设置决定是否通知。
+    private func unsubscribeThread(_ item: GitHubNotification) async {
+        guard !threadBusyIDs.contains(item.id) else { return }
+        threadBusyIDs.insert(item.id)
+        defer { threadBusyIDs.remove(item.id) }
+        do {
+            try await GitHubAPI.shared.deleteThreadSubscription(id: item.id)
+            notice = NSLocalizedString(
+                "已取消订阅此话题，之后按仓库的 Watch 设置决定",
+                comment: "")
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }

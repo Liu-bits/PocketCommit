@@ -158,6 +158,11 @@ struct RepoBasicSettingsView: View {
                     .font(.caption).foregroundStyle(Theme.textSecondary)
                 Button("转让仓库…") { showTransfer = true }
                     .disabled(saving)
+                NavigationLink {
+                    TransferStatusView()
+                } label: {
+                    Text("转移状态与接收转移")
+                }
                 Button("删除仓库…", role: .destructive) { showDelete = true }
                     .disabled(saving)
             }
@@ -1050,9 +1055,14 @@ struct TransferRepositoryView: View {
         defer { busy = false }
         errorMessage = nil
         do {
+            let trimmedOwner = newOwner.trimmingCharacters(in: .whitespaces)
             let updated = try await GitHubAPI.shared.transferRepository(
                 repo: repo,
-                newOwner: newOwner.trimmingCharacters(in: .whitespaces))
+                newOwner: trimmedOwner)
+            // GitHub 没有查待接受转移的接口，记在本机供「转移状态」核查
+            PendingTransferStore().record(
+                oldFullName: repo.fullName, repoName: repo.name,
+                newOwner: trimmedOwner)
             onTransferred(updated.fullName)
             dismiss()
         } catch {

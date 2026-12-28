@@ -105,6 +105,30 @@ struct ExploreView: View {
         }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    TopicsExploreView()
+                } label: {
+                    Label("话题探索", systemImage: "tag")
+                }
+                .iconButtonAccessibility("话题探索")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    TrendingView()
+                } label: {
+                    Label("趋势仓库", systemImage: "flame")
+                }
+                .iconButtonAccessibility("趋势仓库")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    LanguagesExploreView()
+                } label: {
+                    Label("语言探索", systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                .iconButtonAccessibility("语言探索")
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showCreate = true
                 } label: {

@@ -30,6 +30,20 @@ struct RepoSecurityView: View {
                              title: "依赖图",
                              subtitle: "清单文件与它们声明的依赖")
                 }
+                NavigationLink {
+                    CodeScanningAlertsView(repo: repo)
+                } label: {
+                    entryRow(icon: "magnifyingglass",
+                             title: "代码扫描警报",
+                             subtitle: "CodeQL 等扫描工具报出的问题")
+                }
+                NavigationLink {
+                    SecretScanningAlertsView(repo: repo)
+                } label: {
+                    entryRow(icon: "key",
+                             title: "秘密扫描警报",
+                             subtitle: "泄露的密钥与令牌，不显示明文")
+                }
             } header: {
                 Text("安全")
             } footer: {

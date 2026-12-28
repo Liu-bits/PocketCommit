@@ -214,7 +214,8 @@ struct CollaboratorsManageView: View {
                     }
                 }
             }
-            Section("待接受的邀请") {
+            Section {
+
                 if let invitationsError {
                     Text(invitationsError)
                         .foregroundStyle(Theme.red).font(.subheadline)
@@ -252,7 +253,40 @@ struct CollaboratorsManageView: View {
                             }
                             .disabled(busyInvitationID == invitation.id)
                         }
+                        .contextMenu {
+                            ShareLink(item: InvitationLogic.shareText(
+                                repoFullName: repo.fullName,
+                                inviteeLogin: invitation.invitee?.login,
+                                permissionText: invitation.permissionText,
+                                htmlURL: invitation.htmlUrl)) {
+                                Label("分享邀请提醒", systemImage: "square.and.arrow.up")
+                            }
+                            if let url = invitation.htmlUrl {
+                                Button {
+                                    UIPasteboard.general.string = url.absoluteString
+                                } label: {
+                                    Label("复制邀请链接", systemImage: "link")
+                                }
+                            }
+                            if let login = invitation.invitee?.login {
+                                Button {
+                                    Task { await resend(invitation, login: login) }
+                                } label: {
+                                    Label("重新邀请", systemImage: "arrow.clockwise")
+                                }
+                                .disabled(busyInvitationID == invitation.id)
+                            }
+                        }
                     }
+                }
+            } header: {
+                Text("待接受的邀请")
+            } footer: {
+                let sum = InvitationLogic.summary(invitations)
+                if sum.pending + sum.expired > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "待接受 %lld 条，已过期 %lld 条。长按邀请可以分享提醒、复制链接或重新邀请；GitHub 没有生成邀请链接的接口，链接来自邀请本身。",
+                        comment: ""), sum.pending, sum.expired))
                 }
             }
         }
@@ -322,7 +356,8 @@ struct CollaboratorsManageView: View {
 
     private func loadInvitations() async {
         do {
-            invitations = try await GitHubAPI.shared.repoInvitations(repo: repo)
+            invitations = InvitationLogic.sorted(
+                try await GitHubAPI.shared.repoInvitations(repo: repo))
             invitationsError = nil
         } catch {
             if error.isCancellationError { return }
@@ -363,6 +398,28 @@ struct CollaboratorsManageView: View {
                 repo: repo, username: person.login)
             notice = String(format: NSLocalizedString(
                 "已移除协作者 %@", comment: ""), person.login)
+            errorMessage = nil
+            await load()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    /// 重新邀请：GitHub 没有重发接口，再 PUT 一次邀请。
+    /// 权限档位认不出时按可推送（个人仓库默认档）发，不猜更高权限。
+    private func resend(_ invitation: RepoInvitation,
+                        login: String) async {
+        busyInvitationID = invitation.id
+        defer { busyInvitationID = nil }
+        do {
+            _ = try await GitHubAPI.shared.inviteCollaborator(
+                repo: repo, username: login,
+                permission: InvitationLogic.collaboratorPermission(
+                    fromPermissions: invitation.permissions) ?? .push)
+            notice = String(format: NSLocalizedString(
+                "已重新向 %@ 发送邀请", comment: ""), login)
             errorMessage = nil
             await load()
         } catch {
@@ -1034,6 +1091,188 @@ struct DeploymentDetailView: View {
         } catch {
             if error.isCancellationError { return }
             loaded = true
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+}
+
+// MARK: - 我收到的协作者邀请
+
+/// 别人邀请我当协作者、还没处理的邀请：接受或拒绝。
+/// 入口在通知页工具栏信封图标。
+struct MyInvitationsView: View {
+    @State private var invitations: [RepoInvitation] = []
+    @State private var loading = true
+    @State private var errorMessage: String?
+    @State private var notice: String?
+    @State private var busyID: Int?
+    @State private var toDecline: RepoInvitation?
+
+    var body: some View {
+        Group {
+            if loading && invitations.isEmpty {
+                SkeletonListView()
+            } else if invitations.isEmpty, let errorMessage {
+                ErrorRetryView(message: errorMessage) {
+                    Task { await load() }
+                }
+            } else if invitations.isEmpty {
+                EmptyStateView(icon: "envelope.open",
+                               title: "没有待处理的邀请",
+                               message: "别人邀请你当仓库协作者时会出现在这里。")
+            } else {
+                List {
+                    if let notice {
+                        Section {
+                            Text(notice).foregroundStyle(Theme.green)
+                                .font(.subheadline)
+                        }
+                    }
+                    if let errorMessage {
+                        Section {
+                            Text(errorMessage).foregroundStyle(Theme.red)
+                                .font(.subheadline)
+                        }
+                    }
+                    Section {
+                        ForEach(invitations) { invitation in
+                            row(invitation)
+                        }
+                    } footer: {
+                        Text("接受后你就成为该仓库的协作者；拒绝后对方需要重新邀请你。")
+                    }
+                }
+                .listStyle(.plain)
+                .scrollContentBackground(.hidden)
+            }
+        }
+        .appBackground()
+        .navigationTitle("我收到的邀请")
+        .navigationBarTitleDisplayMode(.inline)
+        .refreshable { await load() }
+        .task { await load() }
+        .confirmationDialog("拒绝这条邀请？",
+                            isPresented: Binding(
+                                get: { toDecline != nil },
+                                set: { if !$0 { toDecline = nil } }),
+                            titleVisibility: .visible) {
+            Button("拒绝邀请", role: .destructive) {
+                if let invitation = toDecline {
+                    Task { await decline(invitation) }
+                }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            if let invitation = toDecline {
+                Text(String(format: NSLocalizedString(
+                    "拒绝后你不会加入 %@。", comment: ""),
+                    invitation.repository?.fullName
+                        ?? NSLocalizedString("这个仓库", comment: "")))
+            }
+        }
+    }
+
+    private func row(_ invitation: RepoInvitation) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                AdminAvatar(url: invitation.inviter?.avatarUrl)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(invitation.repository?.fullName
+                         ?? NSLocalizedString("未知仓库", comment: ""))
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text(String(format: NSLocalizedString(
+                        "%@ 邀请你加入 · %@", comment: ""),
+                        invitation.inviter?.login
+                            ?? NSLocalizedString("未知用户", comment: ""),
+                        invitation.permissionText))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                    if let created = invitation.createdAt {
+                        Text(created, style: .relative)
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                Spacer()
+                if invitation.expired == true {
+                    StatusBadge(text: "已过期", color: Theme.red)
+                }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    Task { await accept(invitation) }
+                } label: {
+                    if busyID == invitation.id {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Label("接受邀请", systemImage: "checkmark")
+                    }
+                }
+                .buttonStyle(.glass)
+                .disabled(busyID != nil || invitation.expired == true)
+                Button(role: .destructive) {
+                    toDecline = invitation
+                } label: {
+                    Label("拒绝", systemImage: "xmark")
+                }
+                .buttonStyle(.glass)
+                .disabled(busyID != nil)
+                if let url = invitation.htmlUrl {
+                    ShareLink(item: url) {
+                        Label("分享", systemImage: "square.and.arrow.up")
+                    }
+                    .buttonStyle(.glass)
+                }
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    private func load() async {
+        loading = true
+        defer { loading = false }
+        do {
+            invitations = InvitationLogic.sorted(
+                try await GitHubAPI.shared.myRepoInvitations())
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func accept(_ invitation: RepoInvitation) async {
+        busyID = invitation.id
+        defer { busyID = nil }
+        do {
+            try await GitHubAPI.shared.acceptRepoInvitation(
+                invitationID: invitation.id)
+            invitations.removeAll { $0.id == invitation.id }
+            notice = String(format: NSLocalizedString(
+                "已接受邀请，加入 %@", comment: ""),
+                invitation.repository?.fullName ?? "")
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func decline(_ invitation: RepoInvitation) async {
+        busyID = invitation.id
+        defer { busyID = nil }
+        do {
+            try await GitHubAPI.shared.declineRepoInvitation(
+                invitationID: invitation.id)
+            invitations.removeAll { $0.id == invitation.id }
+            notice = NSLocalizedString("已拒绝邀请", comment: "")
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
