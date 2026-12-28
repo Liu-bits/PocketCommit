@@ -142,7 +142,8 @@ final class EditorDisplayTests: XCTestCase {
         XCTAssertFalse(mixed?.hasFinalNewline ?? true)
 
         let single = FileTextFormat.decode(Data("abc".utf8))?.format
-        XCTAssertEqual(single?.lineEndingKind, .none)
+        XCTAssertEqual(single?.lineEndingKind,
+                       FileTextFormat.LineEndingKind.none)
         let cr = FileTextFormat.lineEndingStats(of: "a\rb\r")
         XCTAssertEqual(cr.cr, 2)
     }

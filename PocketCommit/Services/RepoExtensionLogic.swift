@@ -175,7 +175,8 @@ enum RepoExtensionLogic {
                 let bytes = Int64(max(size, 0))
                 total.bytes += bytes
                 summary.totalBytes += bytes
-                if bytes == 0 {
+                // 负大小是无效数据钳 0 计体积，不冒充空文件
+                if size == 0 {
                     total.emptyFileCount += 1
                     summary.emptyFileCount += 1
                 }

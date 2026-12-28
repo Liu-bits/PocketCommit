@@ -79,7 +79,7 @@ enum RepoLargeDuplicateLogic {
                 continue
             }
             let bytes = Int64(max(size, 0))
-            if bytes == 0 {
+            if size == 0 {
                 summary.emptyFileCount += 1
                 continue
             }

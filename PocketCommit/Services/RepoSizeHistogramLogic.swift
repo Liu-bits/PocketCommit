@@ -102,7 +102,7 @@ enum RepoSizeHistogramLogic {
             let bytes = Int64(max(size, 0))
             result.knownFiles += 1
             result.totalBytes += bytes
-            if bytes == 0 { result.emptyFiles += 1 }
+            if size == 0 { result.emptyFiles += 1 }
             sizes.append(bytes)
             let index = bucketIndex(forBytes: bytes)
             buckets[index].files += 1

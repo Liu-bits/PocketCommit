@@ -82,7 +82,7 @@ enum RepoSizeLogic {
                 continue
             }
             let bytes = Int64(max(size, 0))
-            if bytes == 0 { result.emptyFileCount += 1 }
+            if size == 0 { result.emptyFileCount += 1 }
             result.totalBytes += bytes
             files.append(FileSize(path: entry.path, bytes: bytes))
 

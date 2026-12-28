@@ -173,7 +173,12 @@ enum RepoDocTestFilesLogic {
         summary.groups = DocCategory.allCases.compactMap { category in
             guard var group = byCategory[category] else { return nil }
             group.files.sort {
-                $0.isRoot != $1.isRoot ? $0.isRoot : $0.path < $1.path
+                if $0.isRoot != $1.isRoot { return $0.isRoot }
+                // 无语言后缀的 README 排在语言变体前
+                if ($0.localeHint == nil) != ($1.localeHint == nil) {
+                    return $0.localeHint == nil
+                }
+                return $0.path < $1.path
             }
             return group
         }

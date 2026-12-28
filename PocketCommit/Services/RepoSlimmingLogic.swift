@@ -217,7 +217,11 @@ enum RepoSlimmingLogic {
                 guard let (category, _) =
                     RepoMediaFilesLogic.classify(path: blob.path),
                       category == .archive || category == .package
-                        || category == .executable
+                        || category == .executable,
+                      // 已被生成物删除建议认领的（如 .pyc）
+                      // 不再重复出现在移出建议里
+                      RepoGeneratedFilesLogic.category(
+                          path: blob.path) == nil
                 else { return nil }
                 return Candidate(path: blob.path, bytes: blob.bytes,
                                  reclaim: blob.bytes)

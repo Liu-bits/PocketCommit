@@ -138,13 +138,20 @@ enum RepoCIConfigLogic {
         var summary = Summary()
         var byProvider: [String: ProviderGroup] = [:]
         for entry in entries where entry.type == "blob" {
-            guard let hit = classify(path: entry.path) else { continue }
             let dirs = entry.path.split(separator: "/").dropLast()
                 .map { $0.lowercased() }
             if dirs.contains(where: { RepoCodeScanLogic.vendoredDirs.contains($0) }) {
-                summary.vendoredExcluded += 1
+                // 第三方包里的 CI 配置按包内相对路径识别
+                // （node_modules/foo/.github/workflows/x.yml），
+                // 只计数不混入本项目清单
+                let parts = entry.path.split(separator: "/").map(String.init)
+                let isCI = (0..<parts.count).contains {
+                    classify(path: parts[$0...].joined(separator: "/")) != nil
+                }
+                if isCI { summary.vendoredExcluded += 1 }
                 continue
             }
+            guard let hit = classify(path: entry.path) else { continue }
             let file = CIFile(
                 path: entry.path, provider: hit.provider, kind: hit.kind,
                 bytes: entry.size.map { Int64(max($0, 0)) })

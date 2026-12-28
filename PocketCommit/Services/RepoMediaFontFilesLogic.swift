@@ -108,8 +108,10 @@ enum RepoMediaFilesLogic {
             guard seen.insert(entry.path).inserted else { continue }
             let dirs = entry.path.split(separator: "/").dropLast()
                 .map { $0.lowercased() }
+            // dist/build 等是本项目构建产物，媒体/字体清单
+            // 正要报它们，不按第三方排除；只排除真第三方目录
             let vendored = dirs.contains {
-                RepoCodeScanLogic.vendoredDirs.contains($0)
+                ["node_modules", "pods", ".git", "vendor"].contains($0)
             }
             if vendored {
                 if classify(path: entry.path) != nil {
@@ -277,6 +279,15 @@ enum RepoFontFilesLogic {
                 return true
             }
         }
+        // InterVariable 这类驼峰拼接也算（族名+Variable），
+        // VariableSans 后缀不是 variable 不误认
+        let rawStem = ((path as NSString).lastPathComponent as NSString)
+            .deletingPathExtension
+        if rawStem.hasSuffix("Variable"),
+           rawStem.count > "Variable".count,
+           rawStem.dropLast("Variable".count).last?.isLowercase == true {
+            return true
+        }
         return stem == "variable"
             || stem.hasSuffix("-variable") || stem.hasSuffix("_variable")
             || stem.hasSuffix(" variable")
@@ -294,8 +305,10 @@ enum RepoFontFilesLogic {
             guard seen.insert(entry.path).inserted else { continue }
             let dirs = entry.path.split(separator: "/").dropLast()
                 .map { $0.lowercased() }
+            // dist/build 等是本项目构建产物，媒体/字体清单
+            // 正要报它们，不按第三方排除；只排除真第三方目录
             let vendored = dirs.contains {
-                RepoCodeScanLogic.vendoredDirs.contains($0)
+                ["node_modules", "pods", ".git", "vendor"].contains($0)
             }
             if vendored {
                 if classify(path: entry.path) != nil {
