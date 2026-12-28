@@ -66,6 +66,17 @@ final class GitHubAPI {
 
     var token: String? { KeychainStore.loadToken() }
 
+    /// HTTP 层缓存占用（内存+磁盘字节），缓存清理页展示用。
+    var httpCacheBytes: Int64 {
+        guard let cache = session.configuration.urlCache else { return 0 }
+        return Int64(cache.currentMemoryUsage + cache.currentDiskUsage)
+    }
+
+    /// 清空 HTTP 层缓存；离线缓存与草稿是另外两层，不受影响。
+    func clearHTTPCache() {
+        session.configuration.urlCache?.removeAllCachedResponses()
+    }
+
     // MARK: - 基础请求
 
     private func makeRequest(_ path: String, method: String = "GET",
@@ -441,6 +452,31 @@ final class GitHubAPI {
     func setIssueState(repo: Repository, number: Int, state: String) async throws -> Issue {
         try await send(makeRequest("repos/\(repo.fullName)/issues/\(number)",
                                    method: "PATCH", body: jsonBody(["state": state])))
+    }
+
+    /// 关闭 / 重开 PR：PATCH /repos/{owner}/{repo}/pulls/{number} {state}。
+    /// 已合并的 PR 不能重开，GitHub 会拒绝，错误原样抛给界面（批量时逐条报）。
+    func setPullRequestState(repo: Repository, number: Int, state: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)",
+            method: "PATCH", body: jsonBody(["state": state])))
+    }
+
+    /// 给 Issue/PR 加标签：POST /repos/{owner}/{repo}/issues/{number}/labels
+    /// 只追加不覆盖已有标签（与 updateIssueMeta 传完整集合不同），批量加标签用。
+    func addLabels(repo: Repository, number: Int, labels: [String]) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/issues/\(number)/labels",
+            method: "POST", body: jsonBody(["labels": labels])))
+    }
+
+    /// 移除 Issue/PR 的一个标签：
+    /// DELETE /repos/{owner}/{repo}/issues/{number}/labels/{name}
+    /// 没有该标签时 GitHub 回 404，批量前先用 BatchIssueLogic 过滤掉。
+    func removeLabel(repo: Repository, number: Int, label: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/issues/\(number)/labels/\(enc(label))",
+            method: "DELETE"))
     }
 
     // MARK: - Star
@@ -1077,6 +1113,39 @@ final class GitHubAPI {
             method: "POST", body: try jsonBody(payload)))
     }
 
+    /// GET /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
+    func requestedReviewers(repo: Repository, number: Int) async throws -> RequestedReviewers {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/requested_reviewers"))
+    }
+
+    /// POST /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
+    /// reviewers 是用户名、teamReviewers 是团队 slug；只能请求有仓库
+    /// 访问权限的人/团队，请求作者本人 GitHub 返回 422，原样抛给界面。
+    @discardableResult
+    func requestReviewers(repo: Repository, number: Int,
+                          reviewers: [String], teams: [String]) async throws -> RequestedReviewers {
+        var payload: [String: Any] = [:]
+        if !reviewers.isEmpty { payload["reviewers"] = reviewers }
+        if !teams.isEmpty { payload["team_reviewers"] = teams }
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/requested_reviewers",
+            method: "POST", body: try jsonBody(payload)))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/pulls/{pull_number}/requested_reviewers
+    /// 撤销待审查请求；已提交过审查的人不在待审查名单里，撤不了其审查。
+    @discardableResult
+    func removeRequestedReviewers(repo: Repository, number: Int,
+                                  reviewers: [String], teams: [String]) async throws -> RequestedReviewers {
+        var payload: [String: Any] = [:]
+        if !reviewers.isEmpty { payload["reviewers"] = reviewers }
+        if !teams.isEmpty { payload["team_reviewers"] = teams }
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/requested_reviewers",
+            method: "DELETE", body: try jsonBody(payload)))
+    }
+
     // MARK: - Actions Secrets（列表/新建/更新/删除全接通）
 
     /// GET /repos/{owner}/{repo}/actions/secrets（只回名字与时间，值永不回读）
@@ -1442,18 +1511,64 @@ final class GitHubAPI {
         return TeamLogic.sorted(all)
     }
 
-    /// GET /orgs/{org}/teams/{team_slug}/members：团队成员（前 100 人）。
-    func teamMembers(org: String, slug: String) async throws -> [GitHubUser] {
-        try await send(makeRequest(
-            "orgs/\(enc(org))/teams/\(enc(slug))/members",
-            query: [URLQueryItem(name: "per_page", value: "100")]))
+    /// GET /orgs/{org}/members：组织成员一页（role 可筛 admin/member）。
+    /// 非成员只能看到公开成员，私有成员按 token 权限过滤。
+    func organizationMembers(login: String, page: Int,
+                             role: String? = nil) async throws -> [GitHubUser] {
+        var query = [URLQueryItem(name: "per_page", value: "100"),
+                     URLQueryItem(name: "page", value: "\(max(1, page))")]
+        if let role { query.append(URLQueryItem(name: "role", value: role)) }
+        return try await send(makeRequest(
+            "orgs/\(enc(login))/members", query: query))
     }
 
-    /// GET /orgs/{org}/teams/{team_slug}/repos：团队能访问的仓库（前 100 个）。
+    /// 组织管理员登录名集合（role=admin 分页，上限 3 页），给成员列表标徽章。
+    func organizationAdminLogins(login: String) async throws -> Set<String> {
+        var logins: Set<String> = []
+        for page in 1...3 {
+            let items = try await organizationMembers(
+                login: login, page: page, role: "admin")
+            logins.formUnion(items.map { $0.login.lowercased() })
+            if items.count < 100 { break }
+        }
+        return logins
+    }
+
+    /// GET /user/memberships/orgs/{org}：我在组织里的角色与状态。
+    /// 不是成员时 GitHub 回 404，界面按无记录处理不刷错误。
+    func myOrganizationMembership(login: String) async throws -> OrgMembership {
+        try await send(makeRequest("user/memberships/orgs/\(enc(login))"))
+    }
+
+    /// GET /orgs/{org}/teams/{team_slug}/members：团队成员（分页上限 300 人）。
+    func teamMembers(org: String, slug: String) async throws -> [GitHubUser] {
+        var all: [GitHubUser] = []
+        for page in 1...3 {
+            let items: [GitHubUser] = try await send(makeRequest(
+                "orgs/\(enc(org))/teams/\(enc(slug))/members",
+                query: [URLQueryItem(name: "per_page", value: "100"),
+                        URLQueryItem(name: "page", value: "\(page)")]))
+            all = OrgMemberLogic.merged(all, items)
+            if items.count < 100 { break }
+        }
+        return all
+    }
+
+    /// GET /orgs/{org}/teams/{team_slug}/repos：团队仓库（分页上限 300 个）。
     func teamRepositories(org: String, slug: String) async throws -> [Repository] {
-        try await send(makeRequest(
-            "orgs/\(enc(org))/teams/\(enc(slug))/repos",
-            query: [URLQueryItem(name: "per_page", value: "100")]))
+        var all: [Repository] = []
+        var seen: Set<Int> = []
+        for page in 1...3 {
+            let items: [Repository] = try await send(makeRequest(
+                "orgs/\(enc(org))/teams/\(enc(slug))/repos",
+                query: [URLQueryItem(name: "per_page", value: "100"),
+                        URLQueryItem(name: "page", value: "\(page)")]))
+            for repo in items where seen.insert(repo.id).inserted {
+                all.append(repo)
+            }
+            if items.count < 100 { break }
+        }
+        return all
     }
 
     /// GET /repos/{owner}/{repo}：按全名取仓库（全局搜索点开 Issue/PR 时用）。
@@ -2187,6 +2302,18 @@ final class GitHubAPI {
             "repos/\(repo.fullName)/forks",
             query: [URLQueryItem(name: "sort", value: sort.queryValue),
                     URLQueryItem(name: "per_page",
+                                 value: "\(min(max(perPage, 1), 100))"),
+                    URLQueryItem(name: "page", value: "\(max(page, 1))")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/subscribers：Watch 这个仓库的人。
+    /// 注意与 watchers_count 区分：那是星标数别名，订阅人数是
+    /// 单仓库接口的 subscribers_count。
+    func subscribers(repo: Repository, page: Int = 1,
+                     perPage: Int = 50) async throws -> [GitHubUser] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/subscribers",
+            query: [URLQueryItem(name: "per_page",
                                  value: "\(min(max(perPage, 1), 100))"),
                     URLQueryItem(name: "page", value: "\(max(page, 1))")]))
     }
@@ -3052,6 +3179,52 @@ extension GitHubAPI {
         return try await send(makeRequest(
             "repos/\(repo.fullName)/pulls/\(number)/update-branch",
             method: "PUT", body: body))
+    }
+
+    /// stats 类接口共用：202 = GitHub 正在计算（返回 nil + computing），
+    /// 204 = 空仓库（nil 且非计算中），其余走正常错误检查与解码。
+    private func statsValue<T: Decodable>(repo: Repository, name: String,
+                                          as type: T.Type) async throws
+        -> (value: T?, computing: Bool) {
+        let request = try makeRequest(
+            "repos/\(repo.fullName)/stats/\(name)")
+        let (data, response) = try await perform(request)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 202 { return (nil, true) }
+        if code == 204 { return (nil, false) }
+        try check(response: response, data: data)
+        do {
+            return (try JSONDecoder().decode(T.self, from: data), false)
+        } catch {
+            throw GitHubError.invalidResponse
+        }
+    }
+
+    /// 近一年每周提交（GET /stats/commit_activity）。
+    func commitActivity(repo: Repository) async throws
+        -> (weeks: [CommitActivityWeek], computing: Bool) {
+        let result = try await statsValue(
+            repo: repo, name: "commit_activity",
+            as: [CommitActivityWeek].self)
+        return (result.value ?? [], result.computing)
+    }
+
+    /// 每周代码增删行（GET /stats/code_frequency）。
+    func codeFrequency(repo: Repository) async throws
+        -> (weeks: [CodeFrequencyWeek], computing: Bool) {
+        let result = try await statsValue(
+            repo: repo, name: "code_frequency",
+            as: [CodeFrequencyWeek].self)
+        return (result.value ?? [], result.computing)
+    }
+
+    /// 所有者与全部提交的逐周对比（GET /stats/participation）。
+    func participation(repo: Repository) async throws
+        -> (stats: ParticipationStats?, computing: Bool) {
+        let result = try await statsValue(
+            repo: repo, name: "participation",
+            as: ParticipationStats.self)
+        return (result.value, result.computing)
     }
 
     /// 当前登录的 API 配额（GET /rate_limit）。

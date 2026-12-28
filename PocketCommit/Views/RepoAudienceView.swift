@@ -1,16 +1,20 @@
 import SwiftUI
 
-/// 仓库星标者与 Fork 列表：星标者带星标时间，Fork 可按最新/最早/星标最多排序。
+/// 仓库星标者、Fork 与订阅者列表：星标者带星标时间，Fork 可排序，订阅者是 Watch 本仓库的人。
 /// 两边都分页加载（每页 50），总数口径来自仓库计数，与列表条数可能有出入时如实标注。
 struct RepoAudienceView: View {
     let repo: Repository
     var initialTab: Tab = .stargazers
 
     enum Tab: String, CaseIterable, Identifiable {
-        case stargazers, forks
+        case stargazers, forks, watchers
         var id: String { rawValue }
         var titleKey: LocalizedStringKey {
-            self == .stargazers ? "星标者" : "Fork 列表"
+            switch self {
+            case .stargazers: return "星标者"
+            case .forks: return "Fork 列表"
+            case .watchers: return "订阅者"
+            }
         }
     }
 
@@ -36,11 +40,21 @@ struct RepoAudienceView: View {
     @State private var forksError: String?
     @State private var forksLoadedOnce = false
 
+    // 订阅者（Watch 本仓库的人）
+    @State private var watchers: [GitHubUser] = []
+    @State private var watcherPage = 1
+    @State private var watchersMayHaveMore = false
+    @State private var watchersLoading = false
+    @State private var watchersLoadingMore = false
+    @State private var watchersError: String?
+    @State private var watchersLoadedOnce = false
+    @State private var watcherQuery = ""
+
     private let perPage = 50
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("星标者与 Fork", selection: $tab) {
+            Picker("星标者、Fork 与订阅者", selection: $tab) {
                 ForEach(Tab.allCases) { item in
                     Text(item.titleKey).tag(item)
                 }
@@ -49,14 +63,14 @@ struct RepoAudienceView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
 
-            if tab == .stargazers {
-                stargazerList
-            } else {
-                forkList
+            switch tab {
+            case .stargazers: stargazerList
+            case .forks: forkList
+            case .watchers: watcherList
             }
         }
         .appBackground()
-        .navigationTitle("星标者与 Fork")
+        .navigationTitle("星标者、Fork 与订阅者")
         .navigationBarTitleDisplayMode(.inline)
         .task {
             if !didApplyInitialTab {
@@ -65,11 +79,15 @@ struct RepoAudienceView: View {
             }
             await loadStargazers()
             if initialTab == .forks { await loadForks() }
+            if initialTab == .watchers { await loadWatchers() }
         }
         .onChange(of: tab) { _, newTab in
             // 切到 Fork 才拉 Fork，没切过不白发请求
             if newTab == .forks, !forksLoadedOnce {
                 Task { await loadForks() }
+            }
+            if newTab == .watchers, !watchersLoadedOnce {
+                Task { await loadWatchers() }
             }
         }
     }
@@ -241,6 +259,91 @@ struct RepoAudienceView: View {
         }
     }
 
+    // MARK: - 订阅者
+
+    @ViewBuilder
+    private var watcherList: some View {
+        if watchersLoading && watchers.isEmpty {
+            SkeletonListView()
+        } else if watchers.isEmpty, let watchersError {
+            ErrorRetryView(message: watchersError, title: "订阅者加载失败") {
+                Task { await loadWatchers() }
+            }
+        } else if watchers.isEmpty && watchersLoadedOnce {
+            EmptyStateView(
+                icon: "eye",
+                title: "还没有订阅者",
+                message: "有人 Watch 这个仓库后，会出现在这里。")
+        } else {
+            let shown = AudienceLogic.filteredUsers(watchers, query: watcherQuery)
+            List {
+                if let watchersError {
+                    Section {
+                        Text(watchersError)
+                            .foregroundStyle(Theme.red)
+                            .font(.subheadline)
+                    }
+                }
+                Section {
+                    if shown.isEmpty {
+                        Text("已加载的订阅者里没有匹配的。")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    ForEach(shown) { user in
+                        NavigationLink {
+                            ProfileView(login: user.login)
+                        } label: {
+                            HStack(spacing: 12) {
+                                CachedAsyncImage(url: user.avatarUrl) { image in
+                                    image.resizable().scaledToFill()
+                                } placeholder: {
+                                    Circle().fill(Theme.surfaceElevated)
+                                }
+                                .frame(width: 40, height: 40)
+                                .clipShape(Circle())
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(user.name.flatMap {
+                                        $0.isEmpty ? nil : $0
+                                    } ?? user.login)
+                                        .foregroundStyle(Theme.textPrimary)
+                                    Text("@\(user.login)")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Spacer(minLength: 0)
+                                Label("Watch 中", systemImage: "eye.fill")
+                                    .font(.caption2)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .padding(.vertical, 2)
+                        }
+                    }
+                    if watchersMayHaveMore && watcherQuery.isEmpty {
+                        loadMoreButton(loading: watchersLoadingMore) {
+                            Task { await loadMoreWatchers() }
+                        }
+                    }
+                } header: {
+                    if let total = repo.subscribersCount {
+                        Text(String(format: NSLocalizedString(
+                            "共 %lld 位订阅者，已加载 %lld 位", comment: ""),
+                            max(total, watchers.count), watchers.count))
+                    } else {
+                        Text(String(format: NSLocalizedString(
+                            "已加载 %lld 位订阅者", comment: ""),
+                            watchers.count))
+                    }
+                } footer: {
+                    Text("订阅者是 Watch 这个仓库、接收全部动态的人，与星标者不是一回事。搜索只过滤已加载的。")
+                }
+            }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .searchable(text: $watcherQuery, prompt: "搜索已加载的订阅者")
+            .refreshable { await loadWatchers() }
+        }
+    }
+
     private func loadMoreButton(loading: Bool,
                                 action: @escaping () -> Void) -> some View {
         Button(action: action) {
@@ -338,6 +441,44 @@ struct RepoAudienceView: View {
         } catch {
             if error.isCancellationError { return }
             forksError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+    private func loadWatchers() async {
+        watchersLoading = true
+        defer { watchersLoading = false }
+        do {
+            let first = try await GitHubAPI.shared.subscribers(
+                repo: repo, page: 1, perPage: perPage)
+            watchers = AudienceLogic.mergedUsers([], first)
+            watcherPage = 1
+            watchersMayHaveMore = PaginationLogic.hasMore(
+                receivedCount: first.count, perPage: perPage)
+            watchersError = nil
+            watchersLoadedOnce = true
+        } catch {
+            if error.isCancellationError { return }
+            watchersError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+            watchersLoadedOnce = true
+        }
+    }
+
+    private func loadMoreWatchers() async {
+        guard !watchersLoadingMore, watchersMayHaveMore else { return }
+        watchersLoadingMore = true
+        defer { watchersLoadingMore = false }
+        do {
+            let next = try await GitHubAPI.shared.subscribers(
+                repo: repo, page: watcherPage + 1, perPage: perPage)
+            watchers = AudienceLogic.mergedUsers(watchers, next)
+            watcherPage += 1
+            watchersMayHaveMore = PaginationLogic.hasMore(
+                receivedCount: next.count, perPage: perPage)
+            watchersError = nil
+        } catch {
+            if error.isCancellationError { return }
+            watchersError = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
     }

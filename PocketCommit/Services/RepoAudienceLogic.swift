@@ -60,6 +60,24 @@ enum AudienceLogic {
         forks.reduce(0) { $0 + $1.stargazersCount }
     }
 
+    /// 翻页拼接订阅者：按用户 id 去重保序（与星标者同理）。
+    static func mergedUsers(_ existing: [GitHubUser],
+                            _ newPage: [GitHubUser]) -> [GitHubUser] {
+        PaginationLogic.merged(existing, newPage, id: \.id)
+    }
+
+    /// 已加载订阅者里按用户名/昵称过滤（本地过滤已加载的，
+    /// 口径界面明说；空查询原样返回）。
+    static func filteredUsers(_ users: [GitHubUser],
+                              query: String) -> [GitHubUser] {
+        let q = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return users }
+        return users.filter {
+            $0.login.lowercased().contains(q)
+                || ($0.name?.lowercased().contains(q) ?? false)
+        }
+    }
+
     /// 已加载 Fork 里星标最高的一个；并列取先出现的；空列表 nil。
     static func mostStarredFork(_ forks: [Repository]) -> Repository? {
         forks.max { $0.stargazersCount < $1.stargazersCount }

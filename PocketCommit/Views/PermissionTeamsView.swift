@@ -314,6 +314,14 @@ struct OrgTeamDetailView: View {
     @State private var membersError: String?
     @State private var reposError: String?
     @State private var loading = true
+    @State private var query = ""
+
+    private var visibleMembers: [GitHubUser] {
+        OrgMemberLogic.filteredUsers(members, query: query)
+    }
+    private var visibleRepos: [Repository] {
+        OrgMemberLogic.filteredRepos(repos, query: query)
+    }
 
     var body: some View {
         List {
@@ -346,8 +354,11 @@ struct OrgTeamDetailView: View {
                 } else if members.isEmpty {
                     Text(loading ? "正在加载…" : "这个团队还没有成员")
                         .foregroundStyle(Theme.textSecondary)
+                } else if visibleMembers.isEmpty {
+                    Text("已加载的成员里没有符合搜索的。")
+                        .foregroundStyle(Theme.textSecondary)
                 } else {
-                    ForEach(members) { member in
+                    ForEach(visibleMembers) { member in
                         NavigationLink {
                             ProfileView(login: member.login)
                         } label: {
@@ -370,8 +381,8 @@ struct OrgTeamDetailView: View {
                             }
                         }
                     }
-                    if members.count >= 100 {
-                        Text("只显示前 100 名成员，完整名单去 GitHub 网页看。")
+                    if members.count >= 300 {
+                        Text("只显示前 300 名成员，完整名单去 GitHub 网页看。")
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                     }
@@ -385,16 +396,19 @@ struct OrgTeamDetailView: View {
                 } else if repos.isEmpty {
                     Text(loading ? "正在加载…" : "这个团队还没有能访问的仓库")
                         .foregroundStyle(Theme.textSecondary)
+                } else if visibleRepos.isEmpty {
+                    Text("已加载的仓库里没有符合搜索的。")
+                        .foregroundStyle(Theme.textSecondary)
                 } else {
-                    ForEach(repos) { repo in
+                    ForEach(visibleRepos) { repo in
                         NavigationLink {
                             RepoDetailView(repo: repo)
                         } label: {
                             RepoRow(repo: repo)
                         }
                     }
-                    if repos.count >= 100 {
-                        Text("只显示前 100 个仓库，完整列表去 GitHub 网页看。")
+                    if repos.count >= 300 {
+                        Text("只显示前 300 个仓库，完整列表去 GitHub 网页看。")
                             .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                     }
@@ -406,6 +420,7 @@ struct OrgTeamDetailView: View {
         .appBackground()
         .navigationTitle(team.name)
         .navigationBarTitleDisplayMode(.inline)
+        .searchable(text: $query, prompt: "搜索已加载成员与仓库")
         .refreshable { await load() }
         .task { await load() }
     }

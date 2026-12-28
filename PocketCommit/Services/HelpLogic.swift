@@ -59,7 +59,7 @@ enum HelpCatalog {
             id: "edit", category: .editing, icon: "square.and.pencil",
             titleKey: "编辑与提交",
             summaryKey: "多文件编辑、本地草稿、一次提交、冲突提醒",
-            bodyKey: "在文件页点编辑就能改代码，有语法高亮、行号、查找替换、符号大纲和键盘上方的快捷符号栏。改动会自动存成本地草稿，关掉 App 也不会丢；新建、删除、改名、复制文件都先记成草稿。点提交时能逐个文件看改动对比，确认后多个文件一次提交成一个 commit。如果远程分支在你编辑期间被别人推了新提交，App 会提醒冲突，不会悄悄覆盖别人的改动。草稿箱在仓库列表工具栏，可以集中查看和丢弃所有未提交草稿。",
+            bodyKey: "在文件页点编辑就能改代码，有语法高亮、行号、查找替换、符号大纲和键盘上方的快捷符号栏。改动会自动存成本地草稿，关掉 App 也不会丢；新建、删除、改名、复制文件都先记成草稿。点提交时能逐个文件看改动对比，确认后多个文件一次提交成一个 commit。如果远程分支在你编辑期间被别人推了新提交，App 会提醒冲突，不会悄悄覆盖别人的改动。草稿箱在仓库列表工具栏，可以集中查看和丢弃所有未提交草稿。提交时可以用 Conventional Commits 模板拼提交信息，规范检查只提醒不拦截。编辑器能跳转到指定行、显示空白字符，非 UTF-8 编码的文件也能打开并标注编码，编辑保存会转成 UTF-8。",
             keywords: "编辑 提交 草稿 多文件 冲突 diff 新建 删除 改名 edit commit draft conflict"),
         HelpTopic(
             id: "preview", category: .editing, icon: "eye",
@@ -89,7 +89,7 @@ enum HelpCatalog {
             id: "notifications", category: .collaboration, icon: "bell",
             titleKey: "通知、搜索与深链接",
             summaryKey: "通知分类、全局快捷搜索、链接直达",
-            bodyKey: "通知页签按提及、指派、审查请求分类，点一条直达对应 Issue 或 PR，可以单条或全部标为已读。仓库列表工具栏的放大镜是全局快捷搜索，一个输入框同时搜仓库、Issue、PR 和代码。复制的 GitHub 链接可以在设置里点「打开剪贴板里的 GitHub 链接」直达，pocketcommit:// 深链接点开也能直达仓库、文件和 Issue，没登录时会先存着，登录后自动打开。",
+            bodyKey: "通知页签按提及、指派、审查请求分类，点一条直达对应 Issue 或 PR，可以单条或全部标为已读。仓库列表工具栏的放大镜是全局快捷搜索，一个输入框同时搜仓库、Issue、PR 和代码。复制的 GitHub 链接可以在设置里点「打开剪贴板里的 GitHub 链接」直达，pocketcommit:// 深链接点开也能直达仓库、文件和 Issue，没登录时会先存着，登录后自动打开。通知可以多选批量标为已读，也可以按当前分类全部标为已读。",
             keywords: "通知 搜索 深链接 剪贴板 提及 notification search deeplink clipboard"),
         HelpTopic(
             id: "gist", category: .collaboration, icon: "doc.text",
@@ -101,13 +101,13 @@ enum HelpCatalog {
             id: "repo-admin", category: .management, icon: "gearshape",
             titleKey: "仓库管理",
             summaryKey: "设置、协作者、分支保护、危险区",
-            bodyKey: "仓库设置里能改描述、主页、主题标签、默认分支和可见性，改公开前会逐条列出影响并要求手输仓库全名确认。管理页签里有协作者邀请和移除、待接受邀请、分支保护规则、Webhook 和部署记录。危险区可以转让仓库和删除仓库；删除需要 delete_repo 权限，本 App 的登录授权没有这个权限，被 GitHub 拒绝时会显示原因并指引去网页删除，不会假装能删。",
+            bodyKey: "仓库设置里能改描述、主页、主题标签、默认分支和可见性，改公开前会逐条列出影响并要求手输仓库全名确认。管理页签里有协作者邀请和移除、待接受邀请、分支保护规则、Webhook 和部署记录。危险区可以转让仓库和删除仓库；删除需要 delete_repo 权限，本 App 的登录授权没有这个权限，被 GitHub 拒绝时会显示原因并指引去网页删除，不会假装能删。协作者邀请、我收到的邀请、转让待接受状态和 Fork 同步上游都在仓库相关页面处理。",
             keywords: "设置 协作者 分支保护 转让 删除 可见性 归档 settings collaborator protection transfer delete"),
         HelpTopic(
             id: "security", category: .management, icon: "shield",
             titleKey: "安全与规则",
             summaryKey: "Dependabot 警报、依赖图、规则集、赞助",
-            bodyKey: "仓库概览的「安全与规则」里有 Dependabot 警报（按严重度排序，未关闭的排前面）、安全公告、依赖图清单、仓库规则集（含组织继承的）和赞助链接。警报和依赖图需要仓库开启对应功能，没开启或没权限时会显示说明，不会刷一堆错误。处置警报需要去 GitHub 网页，App 里如实说明。",
+            bodyKey: "仓库概览的「安全与规则」里有 Dependabot 警报（按严重度排序，未关闭的排前面）、安全公告、依赖图清单、仓库规则集（含组织继承的）和赞助链接。警报和依赖图需要仓库开启对应功能，没开启或没权限时会显示说明，不会刷一堆错误。处置警报需要去 GitHub 网页，App 里如实说明。代码扫描和秘密扫描警报也能看，秘密扫描只显示位置和状态，密钥明文不会进 App。",
             keywords: "安全 dependabot 警报 依赖 规则集 赞助 security alert dependency ruleset sponsor"),
         HelpTopic(
             id: "pages-stats", category: .management, icon: "chart.bar",
@@ -119,7 +119,7 @@ enum HelpCatalog {
             id: "downloads", category: .management, icon: "arrow.down.circle",
             titleKey: "下载与离线",
             summaryKey: "保存路径、下载记录、离线缓存",
-            bodyKey: "所有下载（构建产物、Release 附件、源码 ZIP、单个文件、日志）都可以选保存路径，默认保存在 App 文档目录，在设置里可以改成文件 App 或 iCloud Drive 的文件夹。下载页签有全部记录，ZIP 可以点开看里面的文件。仓库列表、文件内容和头像有离线缓存，断网也能看上次的内容，界面会标注是离线缓存和缓存时间，联网后重新打开就是最新内容。",
+            bodyKey: "所有下载（构建产物、Release 附件、源码 ZIP、单个文件、日志）都可以选保存路径，默认保存在 App 文档目录，在设置里可以改成文件 App 或 iCloud Drive 的文件夹。下载页签有全部记录，ZIP 可以点开看里面的文件。仓库列表、文件内容和头像有离线缓存，断网也能看上次的内容，界面会标注是离线缓存和缓存时间，联网后重新打开就是最新内容。下载记录可以导出成 Markdown、JSON 或 CSV，导出的只是记录清单，不打包文件本身。",
             keywords: "下载 保存路径 记录 离线 缓存 download offline cache"),
         HelpTopic(
             id: "appearance", category: .management, icon: "paintbrush",
@@ -127,6 +127,42 @@ enum HelpCatalog {
             summaryKey: "主题、双语、编辑器字号都可手动固定",
             bodyKey: "主题黑白、语言中英文默认跟随系统，在设置里可以手动固定，切换立即生效不用重启。编辑器字号可以拖动调节，设置页有实时预览。界面是 iOS 26 的液态玻璃材质，深色浅色自动适配；系统开启「降低透明度」时玻璃会退回实色，保证看得清。VoiceOver 标签和动态字体都已适配。",
             keywords: "主题 深色 浅色 语言 中文 英文 字号 外观 theme language font dark"),
+        HelpTopic(
+            id: "explore", category: .gettingStarted, icon: "safari",
+            titleKey: "发现、趋势与收藏搜索",
+            summaryKey: "趋势仓库、主题与语言探索、收藏和导出搜索",
+            bodyKey: "发现页可以按仓库、用户、Issue 与 PR、代码四种范围搜索，结果能收藏这条搜索以后一键重搜，也可以导出成 Markdown 或 JSON 保存分享。趋势仓库按今天、本周、本月和语言筛选；GitHub 没有公开的趋势接口，这里用搜索近似，界面会明说口径，和网页趋势榜不完全一样。点仓库的主题标签或主要语言可以按主题、按语言继续探索同类仓库。搜索只包含已加载的结果，导出前先翻页加载够再导出。",
+            keywords: "发现 趋势 主题 语言 收藏搜索 导出搜索 trending topics languages saved search export"),
+        HelpTopic(
+            id: "composer", category: .collaboration, icon: "text.bubble",
+            titleKey: "评论编辑与批量操作",
+            summaryKey: "Markdown 工具栏、引用补全、表情反应、批量处理",
+            bodyKey: "写 Issue、PR 和评论时，输入框上方有 Markdown 工具栏，加粗、标题、列表、代码块、表格一键插入；在文末打 # 会弹出 Issue 和 PR 编号候选，打 @ 弹出用户候选，点选自动补全。Issue 和 PR 正文与评论下面可以加表情反应，长按看谁点的。列表页点「批量」可以多选 Issue 或 PR，一次批量关闭、重开、加标签或移除标签；通知也可以多选批量标为已读。批量是逐条调用 GitHub 接口，失败的会保留选中并显示原因，可以直接重试。",
+            keywords: "markdown 工具栏 引用补全 提及 反应 批量关闭 批量标签 toolbar mention reaction batch"),
+        HelpTopic(
+            id: "pr-advanced", category: .collaboration, icon: "arrow.triangle.merge",
+            titleKey: "PR 进阶操作",
+            summaryKey: "逐行评论、自动合并、草稿转换、更新分支、清理分支",
+            bodyKey: "PR 的变更文件 diff 里，每一行都能新建行内评论，删除行和新增行会自动选对侧边，不用去网页。检查全绿想省事可以开启自动合并，条件满足后 GitHub 自动合并；草稿 PR 可以标记为可评审，评审中的也能转回草稿。分支落后目标分支时可以一键用目标分支更新，有冲突会如实提示去网页处理，不会强行覆盖。合并后已合并的分支可以批量清理，只删确认已完全合并的，默认分支和受保护分支不会动。",
+            keywords: "逐行评论 行内评论 自动合并 草稿转换 更新分支 清理分支 inline comment auto merge draft update branch"),
+        HelpTopic(
+            id: "insights", category: .management, icon: "chart.pie",
+            titleKey: "仓库洞察与健康检查",
+            summaryKey: "语言构成、作者统计、提交统计、健康打分",
+            bodyKey: "仓库洞察里有语言构成（每种语言的字节占比和累计占比，小语种会合并成「其余语言」）、提交作者统计（每人的提交数、增删行、活跃周和近 26 周活跃，机器人单独标记）、近一年提交统计（星期分布、增删趋势、所有者占比）。健康检查按 12 项给仓库打分，缺 README、许可证、Issue 模板等会列出先补哪项。统计数据 GitHub 有时要现算，显示「计算中」时稍等重新加载即可；语言占比是 Linguist 字节口径，不是行数。",
+            keywords: "洞察 语言构成 作者统计 提交统计 健康检查 insights languages authors health score"),
+        HelpTopic(
+            id: "data-transfer", category: .management, icon: "arrow.left.arrow.right",
+            titleKey: "草稿、设置与缓存迁移",
+            summaryKey: "草稿导出导入、设置备份、缓存清理",
+            bodyKey: "换手机或重装前，草稿箱可以把全部或某一组草稿导出成 JSON 文件保存或分享，新手机上导入时先预览冲突，再选合并、只加新的或替换全部，导入只动本机草稿箱，不会直接提交。设置页可以导出主题、语言、字号等偏好，导入立即生效；导出不含账号和令牌。缓存清理页能看离线缓存、图片缓存、网络缓存和历史记录各占多少，逐项清理，只删缓存和历史，不动草稿、已下载文件和登录凭据。",
+            keywords: "草稿导出 草稿导入 设置导出 设置导入 缓存清理 换手机 备份 export import backup cache"),
+        HelpTopic(
+            id: "subscriptions", category: .management, icon: "eye",
+            titleKey: "订阅、邀请与 API 配额",
+            summaryKey: "Watch 设置、待接受邀请、Fork 同步、配额查看",
+            bodyKey: "仓库的 Watch 可以选全部通知、只看参与的或忽略，我 Watch 的仓库能集中查看和取消。仓库概览能看星标者、Fork 和订阅者列表。收到仓库或组织邀请时可以在 App 里接受或拒绝，自己发出的邀请能撤销和重发；转让仓库后对方需要在网页接受，App 会记录待接受状态帮你核对。Fork 的仓库落后上游时可以一键同步，有冲突会提示。设置里能看 API 配额，核心、搜索、代码搜索、GraphQL 分开计数，含重置倒计时，配额快用完时先停一停等重置。",
+            keywords: "订阅 watch 邀请 转让 fork同步 配额 限流 subscription invitation transfer rate limit quota"),
         HelpTopic(
             id: "faq", category: .gettingStarted, icon: "questionmark.circle",
             titleKey: "常见问题",
@@ -160,6 +196,8 @@ enum HelpSearch {
                 resolve(topic.summaryKey),
                 resolve(topic.bodyKey),
                 topic.titleKey,
+                topic.summaryKey,
+                topic.bodyKey,
                 topic.keywords,
             ].joined(separator: " ").lowercased()
             return terms.allSatisfy { haystack.contains($0) }

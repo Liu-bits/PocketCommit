@@ -141,13 +141,14 @@ enum DraftTransferLogic {
         // 仓库名 owner/repo，两段都非空、无空白与控制字符
         let parts = change.repoFullName.split(separator: "/",
                                               omittingEmptySubsequences: false)
+        // 与 App 内口径一致：owner 须是合法用户名、仓库名须合法，
+        // 且不许靠首尾空白蒙混（" main " 这类槽位永远对不上真分支）
         guard parts.count == 2,
-              parts.allSatisfy({ !$0.isEmpty }),
-              !change.repoFullName.contains(where: {
-                  $0.isWhitespace || $0.unicodeScalars.contains {
-                      CharacterSet.controlCharacters.contains($0)
-                  }
-              }) else { return false }
+              InputValidation.isValidGitHubUsername(String(parts[0])),
+              String(parts[0]) == parts[0].trimmingCharacters(in: .whitespaces),
+              InputValidation.isValidRepositoryName(String(parts[1])),
+              String(parts[1]) == parts[1].trimmingCharacters(in: .whitespaces)
+        else { return false }
         guard isValidBranch(change.branch),
               isValidPath(change.path) else { return false }
         switch change.kind {
@@ -165,14 +166,10 @@ enum DraftTransferLogic {
     }
 
     static func isValidBranch(_ branch: String) -> Bool {
-        !branch.isEmpty && branch.count <= 255
-            && !branch.contains(where: {
-                $0.unicodeScalars.contains {
-                    CharacterSet.controlCharacters.contains($0)
-                }
-            })
-            && !branch.hasPrefix("/") && !branch.hasSuffix("/")
-            && !branch.contains("..")
+        // 直接复用 App 内分支名校验（空格 ~^:?*[、.lock、HEAD、// 等
+        // git 不认的都拒），且不许首尾空白——导入的槽位必须能对上真分支
+        branch == branch.trimmingCharacters(in: .whitespaces)
+            && InputValidation.isValidBranchName(branch)
     }
 
     /// 仓库内相对路径：非空、不以 / 开头、没有 .. / . 段与空段。

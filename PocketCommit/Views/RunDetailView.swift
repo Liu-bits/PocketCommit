@@ -107,6 +107,37 @@ struct RunDetailView: View {
                 }
             }
 
+            if !jobs.isEmpty {
+                Section("耗时") {
+                    let timing = RunTimingLogic.timing(run: run, jobs: jobs)
+                    if let queue = timing.queueSeconds {
+                        timingRow("排队等待", RunTimingLogic.formatSeconds(queue))
+                    }
+                    if let execution = timing.executionSeconds {
+                        timingRow("执行", RunTimingLogic.formatSeconds(execution))
+                    }
+                    if let total = timing.totalSeconds {
+                        timingRow("总时长", RunTimingLogic.formatSeconds(total))
+                    }
+                    if let fraction = RunTimingLogic.queueFraction(timing) {
+                        timingRow("排队占比", "\(Int((fraction * 100).rounded()))%")
+                    }
+                    if let name = timing.slowestJobName,
+                       let seconds = timing.slowestJobSeconds {
+                        timingRow("最慢的 Job",
+                                  "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
+                    }
+                    if let name = timing.slowestStepName,
+                       let seconds = timing.slowestStepSeconds {
+                        timingRow("最慢的步骤",
+                                  "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
+                    }
+                    Text("排队等待按第一个 Job 开始时间近似；并行 Job 的耗时合计会重复计算。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+
             ForEach(jobs) { job in
                 Section {
                     if let steps = job.steps, !steps.isEmpty {
@@ -118,6 +149,11 @@ struct RunDetailView: View {
                                     .foregroundStyle(step.conclusion == "failure"
                                                      ? Theme.red : Theme.textPrimary)
                                 Spacer()
+                                if let seconds = RunTimingLogic.stepSeconds(step) {
+                                    Text(RunTimingLogic.formatSeconds(seconds))
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
                                 Text(stepStatus(step))
                                     .font(.caption)
                                     .foregroundStyle(Theme.textSecondary)
@@ -131,6 +167,16 @@ struct RunDetailView: View {
                         Image(systemName: jobIcon(job))
                             .foregroundStyle(jobColor(job))
                         Text(job.name)
+                        if let seconds = RunTimingLogic.jobSeconds(job) {
+                            Text(RunTimingLogic.formatSeconds(seconds))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if let runner = job.runnerName, !runner.isEmpty {
+                            Text(runner)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
                     }
                 }
             }
@@ -175,6 +221,15 @@ struct RunDetailView: View {
                 pendingArtifact = nil
             }
         }
+    }
+
+    private func timingRow(_ title: LocalizedStringKey, _ value: String) -> some View {
+        HStack {
+            Text(title).foregroundStyle(Theme.textPrimary)
+            Spacer()
+            Text(value).foregroundStyle(Theme.textSecondary)
+        }
+        .font(.subheadline)
     }
 
     @ViewBuilder

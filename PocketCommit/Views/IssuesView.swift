@@ -18,6 +18,18 @@ struct IssuesView: View {
     @State private var prHasMore = false
     @State private var loadingMore = false
     private let perPage = 50
+    // 批量操作（切片51）：多选模式只作用当前类型已加载的条目
+    @State private var selecting = false
+    @State private var selectedNumbers: Set<Int> = []
+    @State private var batchBusy = false
+    @State private var batchProgress: String?
+    @State private var batchNotice: String?
+    @State private var confirmBatchAction: BatchStateAction?
+    @State private var showAddLabel = false
+    @State private var showRemoveLabel = false
+    @State private var repoLabels: [IssueLabel] = []
+    @State private var labelsLoading = false
+    @State private var labelsError: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -38,9 +50,27 @@ struct IssuesView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
 
+            if let batchNotice {
+                Text(batchNotice)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.green)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+
             content
+
+            if selecting { batchBar }
         }
         .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button(selecting ? "完成" : "批量") {
+                    selecting.toggle()
+                    if !selecting { selectedNumbers = [] }
+                }
+                .disabled(batchBusy)
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     if kind == 0 { showCreateIssue = true } else { showCreatePR = true }
@@ -48,8 +78,33 @@ struct IssuesView: View {
                     Image(systemName: "plus")
                 }
                 .accessibilityLabel(kind == 0 ? "新建 Issue" : "新建 Pull Request")
+                .disabled(selecting)
             }
         }
+        .onChange(of: kind) { _, _ in selectedNumbers = [] }
+        .onChange(of: stateFilter) { _, _ in selectedNumbers = [] }
+        .confirmationDialog(
+            confirmBatchAction == .close ? "批量关闭" : "批量重开",
+            isPresented: Binding(
+                get: { confirmBatchAction != nil },
+                set: { if !$0 { confirmBatchAction = nil } }),
+            titleVisibility: .visible
+        ) {
+            if let action = confirmBatchAction {
+                Button(action == .close ? "关闭选中的" : "重开选中的",
+                       role: action == .close ? .destructive : nil) {
+                    confirmBatchAction = nil
+                    Task { await runBatchState(action) }
+                }
+            }
+            Button("取消", role: .cancel) { confirmBatchAction = nil }
+        } message: {
+            if let action = confirmBatchAction {
+                Text(batchConfirmMessage(action))
+            }
+        }
+        .sheet(isPresented: $showAddLabel) { addLabelSheet }
+        .sheet(isPresented: $showRemoveLabel) { removeLabelSheet }
         .sheet(isPresented: $showCreateIssue) {
             CreateIssueView(repo: repo) { Task { await load() } }
         }
@@ -81,12 +136,26 @@ struct IssuesView: View {
                         }
                     }
                     ForEach(issues) { issue in
-                        NavigationLink {
-                            IssueDetailView(repo: repo, issue: issue) {
-                                Task { await load() }
+                        if selecting {
+                            Button {
+                                selectedNumbers = BatchIssueLogic.toggled(
+                                    selectedNumbers, number: issue.number)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    selectionMark(issue.number)
+                                    IssueRow(issue: issue)
+                                }
                             }
-                        } label: {
-                            IssueRow(issue: issue)
+                            .buttonStyle(.plain)
+                            .disabled(batchBusy)
+                        } else {
+                            NavigationLink {
+                                IssueDetailView(repo: repo, issue: issue) {
+                                    Task { await load() }
+                                }
+                            } label: {
+                                IssueRow(issue: issue)
+                            }
                         }
                     }
                     if issueHasMore { loadMoreRow }
@@ -111,12 +180,26 @@ struct IssuesView: View {
                         }
                     }
                     ForEach(pullRequests) { pr in
-                        NavigationLink {
-                            PullRequestDetailView(repo: repo, pullRequest: pr) {
-                                Task { await load() }
+                        if selecting {
+                            Button {
+                                selectedNumbers = BatchIssueLogic.toggled(
+                                    selectedNumbers, number: pr.number)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    selectionMark(pr.number)
+                                    PullRequestRow(pullRequest: pr)
+                                }
                             }
-                        } label: {
-                            PullRequestRow(pullRequest: pr)
+                            .buttonStyle(.plain)
+                            .disabled(batchBusy)
+                        } else {
+                            NavigationLink {
+                                PullRequestDetailView(repo: repo, pullRequest: pr) {
+                                    Task { await load() }
+                                }
+                            } label: {
+                                PullRequestRow(pullRequest: pr)
+                            }
                         }
                     }
                     if prHasMore { loadMoreRow }
@@ -125,6 +208,299 @@ struct IssuesView: View {
                 .scrollContentBackground(.hidden)
             }
         }
+    }
+
+    // MARK: - 批量操作
+
+    private func selectionMark(_ number: Int) -> some View {
+        Image(systemName: selectedNumbers.contains(number)
+              ? "checkmark.circle.fill" : "circle")
+            .foregroundStyle(selectedNumbers.contains(number)
+                             ? Theme.accent : Theme.textSecondary)
+            .accessibilityLabel(selectedNumbers.contains(number) ? "已选中" : "未选中")
+    }
+
+    private var currentTargets: [BatchTarget] {
+        if kind == 0 {
+            return issues.map {
+                BatchTarget(number: $0.number, isOpen: $0.isOpen,
+                            labelNames: $0.labels.map(\.name))
+            }
+        }
+        return pullRequests.map {
+            BatchTarget(number: $0.number, isOpen: $0.isOpen,
+                        labelNames: ($0.labels ?? []).map(\.name))
+        }
+    }
+
+    private var batchBar: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Text("已选 \(selectedNumbers.count) 个")
+                    .font(.subheadline.weight(.semibold))
+                if let batchProgress {
+                    Text(batchProgress)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Button("全选已加载") {
+                    selectedNumbers = BatchIssueLogic.selectAllLoaded(
+                        currentTargets.map(\.number))
+                }
+                .disabled(batchBusy || currentTargets.isEmpty)
+                Button("清空选择") { selectedNumbers = [] }
+                    .disabled(batchBusy || selectedNumbers.isEmpty)
+            }
+            .font(.subheadline)
+            HStack(spacing: 8) {
+                Button {
+                    confirmBatchAction = .close
+                } label: {
+                    Label("批量关闭", systemImage: "checkmark.circle")
+                }
+                Button {
+                    confirmBatchAction = .reopen
+                } label: {
+                    Label("批量重开", systemImage: "arrow.uturn.backward.circle")
+                }
+                Button {
+                    showAddLabel = true
+                    Task { await loadRepoLabels() }
+                } label: {
+                    Label("加标签", systemImage: "tag")
+                }
+                Button {
+                    showRemoveLabel = true
+                } label: {
+                    Label("移除标签", systemImage: "tag.slash")
+                }
+            }
+            .buttonStyle(.glass)
+            .controlSize(.small)
+            .disabled(batchBusy || selectedNumbers.isEmpty)
+            Text("批量只作用已加载并选中的条目，逐条调用 GitHub 接口；已是目标状态或已有/没有该标签的会跳过。")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+    }
+
+    private func batchConfirmMessage(_ action: BatchStateAction) -> String {
+        let plan = BatchIssueLogic.statePlan(
+            targets: currentTargets, selected: selectedNumbers, action: action)
+        let skipped = BatchIssueLogic.stateSkippedCount(
+            targets: currentTargets, selected: selectedNumbers, action: action)
+        var text = String(
+            format: NSLocalizedString(
+                "将逐条%@ %lld 个，跳过已是该状态的 %lld 个。",
+                comment: ""),
+            NSLocalizedString(action == .close ? "关闭" : "重开", comment: ""),
+            plan.count, skipped)
+        if kind == 1, action == .reopen {
+            text += NSLocalizedString(
+                "已合并的 PR 不能重开，会逐条报错保留选中。", comment: "")
+        }
+        return text
+    }
+
+    private var addLabelSheet: some View {
+        NavigationStack {
+            Group {
+                if labelsLoading {
+                    ProgressView()
+                } else if let labelsError {
+                    ErrorRetryView(message: labelsError) {
+                        Task { await loadRepoLabels() }
+                    }
+                } else if repoLabels.isEmpty {
+                    EmptyStateView(icon: "tag", title: "这个仓库还没有标签",
+                                   message: "先到仓库设置的标签管理里新建标签。")
+                } else {
+                    List(repoLabels) { label in
+                        Button {
+                            showAddLabel = false
+                            Task { await runBatchLabel(label.name, adding: true) }
+                        } label: {
+                            HStack {
+                                LabelChip(label: label)
+                                Spacer()
+                                Text("加到 \(BatchIssueLogic.addLabelPlan(targets: currentTargets, selected: selectedNumbers, label: label.name).count) 个")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .disabled(batchBusy)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("批量加标签")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { showAddLabel = false }
+                }
+            }
+            .interactiveDismissDisabled(batchBusy)
+        }
+    }
+
+    private var removeLabelSheet: some View {
+        let present = BatchIssueLogic.labelsPresent(
+            targets: currentTargets, selected: selectedNumbers)
+        return NavigationStack {
+            Group {
+                if present.isEmpty {
+                    EmptyStateView(icon: "tag.slash", title: "选中的条目没有标签",
+                                   message: "没有可移除的标签。")
+                } else {
+                    List(present, id: \.self) { name in
+                        Button(role: .destructive) {
+                            showRemoveLabel = false
+                            Task { await runBatchLabel(name, adding: false) }
+                        } label: {
+                            HStack {
+                                Text(name)
+                                Spacer()
+                                Text("从 \(BatchIssueLogic.removeLabelPlan(targets: currentTargets, selected: selectedNumbers, label: name).count) 个移除")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                        .disabled(batchBusy)
+                    }
+                    .listStyle(.plain)
+                }
+            }
+            .navigationTitle("批量移除标签")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { showRemoveLabel = false }
+                }
+            }
+            .interactiveDismissDisabled(batchBusy)
+        }
+    }
+
+    private func loadRepoLabels() async {
+        labelsLoading = true
+        defer { labelsLoading = false }
+        do {
+            repoLabels = try await GitHubAPI.shared.labels(repo: repo)
+            labelsError = nil
+        } catch {
+            if error.isCancellationError { return }
+            labelsError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    /// 逐条执行一批编号，收集成功/失败；进度实时显示，失败保留选中。
+    private func runBatch(numbers: [Int], skipped: Int,
+                          operation: (Int) async throws -> Void) async -> BatchOutcome {
+        var outcome = BatchOutcome(skipped: skipped)
+        for (index, number) in numbers.enumerated() {
+            batchProgress = "\(index + 1)/\(numbers.count)"
+            do {
+                try await operation(number)
+                outcome.succeeded.append(number)
+            } catch {
+                if error.isCancellationError { break }
+                outcome.failures.append((
+                    number: number,
+                    message: (error as? LocalizedError)?.errorDescription
+                        ?? error.localizedDescription))
+            }
+        }
+        batchProgress = nil
+        return outcome
+    }
+
+    private func finishBatch(_ outcome: BatchOutcome, verb: String) async {
+        if outcome.failures.isEmpty {
+            batchNotice = String(
+                format: NSLocalizedString("已%@ %lld 个，跳过 %lld 个",
+                                          comment: ""),
+                verb, outcome.succeeded.count, outcome.skipped)
+            selectedNumbers = []
+            errorMessage = nil
+        } else {
+            let detail = outcome.failures
+                .map { "#\($0.number)：\($0.message)" }
+                .joined(separator: "；")
+            errorMessage = String(
+                format: NSLocalizedString(
+                    "成功 %lld 个，失败 %lld 个（已保留选中可重试）：%@",
+                    comment: ""),
+                outcome.succeeded.count, outcome.failures.count, detail)
+            selectedNumbers = outcome.remainingSelection
+        }
+        await load()
+    }
+
+    private func runBatchState(_ action: BatchStateAction) async {
+        guard !batchBusy else { return }
+        let plan = BatchIssueLogic.statePlan(
+            targets: currentTargets, selected: selectedNumbers, action: action)
+        let skipped = BatchIssueLogic.stateSkippedCount(
+            targets: currentTargets, selected: selectedNumbers, action: action)
+        guard !plan.isEmpty else {
+            batchNotice = NSLocalizedString("选中的都已是该状态，无需操作", comment: "")
+            return
+        }
+        batchBusy = true
+        defer { batchBusy = false }
+        let isPR = kind == 1
+        let outcome = await runBatch(numbers: plan, skipped: skipped) { number in
+            if isPR {
+                try await GitHubAPI.shared.setPullRequestState(
+                    repo: repo, number: number, state: action.targetState)
+            } else {
+                try await GitHubAPI.shared.setIssueState(
+                    repo: repo, number: number, state: action.targetState)
+            }
+        }
+        await finishBatch(
+            outcome,
+            verb: NSLocalizedString(action == .close ? "关闭" : "重开",
+                                    comment: ""))
+    }
+
+    private func runBatchLabel(_ label: String, adding: Bool) async {
+        guard !batchBusy else { return }
+        let plan = adding
+            ? BatchIssueLogic.addLabelPlan(
+                targets: currentTargets, selected: selectedNumbers, label: label)
+            : BatchIssueLogic.removeLabelPlan(
+                targets: currentTargets, selected: selectedNumbers, label: label)
+        let skipped = selectedNumbers.count - plan.count
+        guard !plan.isEmpty else {
+            batchNotice = adding
+                ? NSLocalizedString("选中的都已有这个标签，无需操作", comment: "")
+                : NSLocalizedString("选中的都没有这个标签，无需操作", comment: "")
+            return
+        }
+        batchBusy = true
+        defer { batchBusy = false }
+        let outcome = await runBatch(numbers: plan, skipped: skipped) { number in
+            if adding {
+                try await GitHubAPI.shared.addLabels(
+                    repo: repo, number: number, labels: [label])
+            } else {
+                try await GitHubAPI.shared.removeLabel(
+                    repo: repo, number: number, label: label)
+            }
+        }
+        await finishBatch(
+            outcome,
+            verb: adding
+                ? NSLocalizedString("加标签", comment: "")
+                : NSLocalizedString("移除标签", comment: ""))
     }
 
     private var loadMoreRow: some View {
@@ -958,6 +1334,12 @@ struct PullRequestDetailView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
+            }
+
+            Section("请求审查") {
+                ReviewRequestSection(repo: repo, number: pullRequest.number,
+                                     authorLogin: pullRequest.user?.login,
+                                     isOpen: pullRequest.isOpen)
             }
 
             Section("行内评论") {

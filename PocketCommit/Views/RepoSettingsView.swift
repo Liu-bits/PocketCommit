@@ -46,6 +46,8 @@ struct RepoBasicSettingsView: View {
     @State private var defaultBranch: String
     @State private var branchNames: [String] = []
     @State private var pendingDefaultBranch: String?
+    @State private var stateHistory: [RepoStateHistoryEntry] = []
+    @State private var confirmClearHistory = false
     @State private var showTransfer = false
     @State private var showDelete = false
     @State private var deleted = false
@@ -153,6 +155,35 @@ struct RepoBasicSettingsView: View {
                 }
                 .disabled(saving)
             }
+            Section("归档与可见性历史") {
+                if stateHistory.isEmpty {
+                    Text("本机还没有这个仓库的归档/可见性记录。在这里改公开/私有或归档/取消归档后，会记在这里。")
+                        .font(.caption).foregroundStyle(Theme.textSecondary)
+                } else {
+                    ForEach(stateHistory) { entry in
+                        HStack(spacing: 10) {
+                            Image(systemName: entry.kind.isObserved
+                                  ? "eye" : "clock.arrow.circlepath")
+                                .foregroundStyle(entry.kind.isObserved
+                                                 ? Theme.orange : Theme.accent)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(LocalizedStringKey(entry.titleKey))
+                                    .foregroundStyle(Theme.textPrimary)
+                                Text(entry.date.formatted(
+                                    date: .abbreviated, time: .shortened))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                        }
+                    }
+                    Button("清除本机历史…", role: .destructive) {
+                        confirmClearHistory = true
+                    }
+                    .disabled(saving)
+                }
+                Text("GitHub 没有公开的可见性/归档变更历史接口，这里只记本机亲手改的，以及打开设置时发现与上次记录不一致的变化（发现时间不等于确切变更时间）。")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+            }
             Section("危险区") {
                 Text("转让和删除都不可轻易撤销，操作前请确认。")
                     .font(.caption).foregroundStyle(Theme.textSecondary)
@@ -197,6 +228,18 @@ struct RepoBasicSettingsView: View {
                            : RepoChangeKind.archive.impacts)
                 .map { "• \($0)" }.joined(separator: "\n"))
         }
+        .confirmationDialog("清除本机历史？",
+                            isPresented: $confirmClearHistory,
+                            titleVisibility: .visible) {
+            Button("清除", role: .destructive) {
+                _ = RepoStateHistoryStore.clear(repoFullName: repo.fullName)
+                stateHistory = []
+                notice = NSLocalizedString("本机历史已清除", comment: "")
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只清这台手机上记的归档/可见性历史，不影响仓库本身。")
+        }
         .confirmationDialog("切换默认分支？",
                             isPresented: Binding(
                                 get: { pendingDefaultBranch != nil },
@@ -229,6 +272,17 @@ struct RepoBasicSettingsView: View {
 
     private func load() async {
         guard !loaded else { return }
+        let stored = RepoStateHistoryStore.load()
+        let observed = RepoStateHistoryLogic.observedEntries(
+            repoFullName: repo.fullName, isPrivate: isPrivate,
+            archived: archived, entries: stored)
+        var all = stored
+        for entry in observed {
+            all = RepoStateHistoryLogic.appending(entry, to: all)
+        }
+        if !observed.isEmpty { RepoStateHistoryStore.save(all) }
+        stateHistory = RepoStateHistoryLogic.entries(
+            for: repo.fullName, in: all)
         let initialTopics = topicsText
         do {
             let fetched = try await GitHubAPI.shared.repositoryTopics(repo: repo)
@@ -286,6 +340,11 @@ struct RepoBasicSettingsView: View {
                 repo: repo, description: nil, homepage: nil,
                 isPrivate: !isPrivate, archived: nil)
             isPrivate = updated.isPrivate
+            let all = RepoStateHistoryStore.record(
+                repoFullName: repo.fullName,
+                kind: updated.isPrivate ? .madePrivate : .madePublic)
+            stateHistory = RepoStateHistoryLogic.entries(
+                for: repo.fullName, in: all)
             notice = NSLocalizedString("可见性已更新", comment: ""); errorMessage = nil
             return true
         } catch {
@@ -302,6 +361,11 @@ struct RepoBasicSettingsView: View {
                 repo: repo, description: nil, homepage: nil,
                 isPrivate: nil, archived: !archived)
             archived = updated.archived ?? !archived
+            let all = RepoStateHistoryStore.record(
+                repoFullName: repo.fullName,
+                kind: archived ? .archived : .unarchived)
+            stateHistory = RepoStateHistoryLogic.entries(
+                for: repo.fullName, in: all)
             notice = NSLocalizedString("归档状态已更新", comment: ""); errorMessage = nil
         } catch { if !error.isCancellationError { fail(error) } }
     }

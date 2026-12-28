@@ -49,6 +49,8 @@ struct OrganizationsView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+        // 我的角色独立加载：不是成员回 404 就不显示，不刷错误
+        membership = try? await GitHubAPI.shared.myOrganizationMembership(login: login)
     }
 }
 
@@ -91,6 +93,7 @@ struct OrganizationDetailView: View {
     let login: String
 
     @State private var org: Organization?
+    @State private var membership: OrgMembership?
     @State private var repos: [Repository] = []
     @State private var loading = true
     @State private var errorMessage: String?
@@ -118,10 +121,33 @@ struct OrganizationDetailView: View {
                         }
                     }
                     Section {
+                        if let membership {
+                            HStack(spacing: 8) {
+                                Label("我的角色", systemImage: "person.badge.key")
+                                Spacer()
+                                if let key = OrgMemberLogic.roleTitleKey(membership.role) {
+                                    StatusBadge(text: LocalizedStringKey(key),
+                                                color: Theme.accent)
+                                } else if let role = membership.role, !role.isEmpty {
+                                    StatusBadge(text: LocalizedStringKey(role),
+                                                color: Theme.orange)
+                                }
+                                if let key = OrgMemberLogic.stateTitleKey(membership.state) {
+                                    StatusBadge(text: LocalizedStringKey(key),
+                                                color: membership.state == "active"
+                                                    ? Theme.green : Theme.orange)
+                                }
+                            }
+                        }
+                        NavigationLink {
+                            OrgMembersView(orgLogin: login)
+                        } label: {
+                            Label("组织成员", systemImage: "person.2")
+                        }
                         NavigationLink {
                             OrgTeamsView(orgLogin: login)
                         } label: {
-                            Label("组织团队", systemImage: "person.2")
+                            Label("组织团队", systemImage: "person.3")
                         }
                     }
                     Section("组织仓库") {

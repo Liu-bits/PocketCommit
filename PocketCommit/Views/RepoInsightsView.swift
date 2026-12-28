@@ -23,6 +23,16 @@ struct RepoInsightsView: View {
     @State private var activityComputing = false
     @State private var activityError: String?
     @State private var activityLoaded = false
+    @State private var commitWeeks: [CommitActivityWeek] = []
+    @State private var codeWeeks: [CodeFrequencyWeek] = []
+    @State private var participation: ParticipationStats?
+    @State private var statsComputing = false
+    @State private var statsError: String?
+    @State private var statsLoaded = false
+    @State private var languageBytes: [String: Int] = [:]
+    @State private var languagesError: String?
+    @State private var languagesLoaded = false
+    @State private var authorSort: AuthorStatsLogic.Sort = .commits
 
     var body: some View {
         List {
@@ -30,6 +40,9 @@ struct RepoInsightsView: View {
             sourcesSection
             collaboratorsSection
             contributorsSection
+            languageSection
+            authorStatsSection
+            commitStatsSection
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
@@ -399,6 +412,403 @@ struct RepoInsightsView: View {
         .padding(.vertical, 6)
     }
 
+
+    // MARK: - 语言构成详情
+
+    @ViewBuilder
+    private var languageSection: some View {
+        Section("语言构成") {
+            if !languagesLoaded && languagesError == nil {
+                loadingRow("正在加载语言构成…")
+            } else if let languagesError {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(languagesError).foregroundStyle(Theme.red).font(.subheadline)
+                    Button("重试") { Task { await loadLanguages() } }
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                }
+            } else {
+                let summary = LanguageDetailLogic.summary(from: languageBytes)
+                if summary.languageCount == 0 {
+                    Text("GitHub 没有识别到这个仓库的语言（空仓库或全是生成文件）。")
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(String(format: NSLocalizedString(
+                            "共 %lld 种语言 · 代码 %@，主语言 %@ 占 %lld%%",
+                            comment: ""),
+                            summary.languageCount,
+                            formatBytes(Int64(summary.totalBytes)),
+                            summary.topName ?? "",
+                            Int((summary.topFraction * 100).rounded())))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        Text(String(format: NSLocalizedString(
+                            "有效语言数 %.1f（1 为单一语言，等于语言数表示完全均分）",
+                            comment: ""), summary.effectiveLanguages))
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .padding(.vertical, 4)
+                    let rows = LanguageDetailLogic.displayRows(
+                        from: languageBytes,
+                        otherName: NSLocalizedString("其余语言", comment: ""))
+                    ForEach(rows) { row in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 8) {
+                                Circle().fill(languageColor(row.name))
+                                    .frame(width: 10, height: 10)
+                                Text(row.name).foregroundStyle(Theme.textPrimary)
+                                Spacer()
+                                Text(String(format: NSLocalizedString(
+                                    "%@ · %.1f%% · 累计 %.1f%%", comment: ""),
+                                    formatBytes(Int64(row.bytes)),
+                                    row.fraction * 100,
+                                    row.cumulativeFraction * 100))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            GeometryReader { geometry in
+                                RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                    .fill(languageColor(row.name).opacity(0.7))
+                                    .frame(width: max(3, geometry.size.width
+                                        * CGFloat(min(max(row.fraction, 0), 1))),
+                                           height: 6)
+                            }
+                            .frame(height: 6)
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    let merged = LanguageDetailLogic.mergedCount(from: languageBytes)
+                    if merged > 0 {
+                        Text(String(format: NSLocalizedString(
+                            "占比不足 1%% 的 %lld 种语言已合并为「其余语言」。",
+                            comment: ""), merged))
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text("按 GitHub Linguist 的字节数统计，生成文件与第三方 vendored 代码已被排除；字节数不是行数，也不是文件数。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+
+    private func languageColor(_ name: String) -> Color {
+        let hex = LanguageSlice(name: name, bytes: 0, fraction: 0).colorHex
+        guard let value = UInt64(hex, radix: 16) else { return Theme.accent }
+        return Color(red: Double((value >> 16) & 0xFF) / 255,
+                     green: Double((value >> 8) & 0xFF) / 255,
+                     blue: Double(value & 0xFF) / 255)
+    }
+
+    // MARK: - 提交作者统计
+
+    @ViewBuilder
+    private var authorStatsSection: some View {
+        Section("提交作者统计") {
+            if !activityLoaded && activityError == nil {
+                loadingRow("正在加载作者统计…")
+            } else if activityComputing {
+                Text("GitHub 正在计算这个仓库的周统计，稍后下拉刷新再看。")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            } else if let activityError {
+                Text(activityError).foregroundStyle(Theme.red).font(.subheadline)
+            } else {
+                let rows = AuthorStatsLogic.rows(from: activity)
+                if rows.isEmpty {
+                    Text("近一年没有可统计的提交作者。")
+                        .foregroundStyle(Theme.textSecondary)
+                } else {
+                    let total = AuthorStatsLogic.totalCommits(rows)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(String(format: NSLocalizedString(
+                            "共 %lld 位作者 · %lld 次提交", comment: ""),
+                            rows.count, total))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.textPrimary)
+                        if let botShare = AuthorStatsLogic.botShare(rows),
+                           botShare > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "其中机器人提交占 %lld%%", comment: ""),
+                                Int((botShare * 100).rounded())))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    .padding(.vertical, 4)
+                    Picker("排序", selection: $authorSort) {
+                        Text("按提交").tag(AuthorStatsLogic.Sort.commits)
+                        Text("按新增行").tag(AuthorStatsLogic.Sort.additions)
+                        Text("按删除行").tag(AuthorStatsLogic.Sort.deletions)
+                        Text("按近 26 周").tag(AuthorStatsLogic.Sort.recent)
+                    }
+                    .pickerStyle(.segmented)
+                    ForEach(Array(AuthorStatsLogic.sorted(rows, by: authorSort)
+                        .prefix(20))) { row in
+                        VStack(alignment: .leading, spacing: 4) {
+                            HStack(spacing: 12) {
+                                avatar(url: row.avatarUrl)
+                                Text(row.name).foregroundStyle(Theme.textPrimary)
+                                if row.isBot {
+                                    Text("机器人")
+                                        .font(.caption2.weight(.semibold))
+                                        .padding(.horizontal, 6)
+                                        .padding(.vertical, 2)
+                                        .glassEffect(.regular, in: Capsule())
+                                        .foregroundStyle(Theme.orange)
+                                }
+                                Spacer()
+                                Text(String(format: NSLocalizedString(
+                                    "%lld 次提交 · %lld%%", comment: ""),
+                                    row.commits,
+                                    Int((AuthorStatsLogic.share(
+                                        commits: row.commits, total: total)
+                                        * 100).rounded())))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            Text(String(format: NSLocalizedString(
+                                "+%lld / -%lld 行 · 活跃 %lld 周 · 近 26 周 %lld 次",
+                                comment: ""),
+                                row.additions, row.deletions,
+                                row.activeWeeks, row.recentCommits))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .padding(.leading, 44)
+                            if let last = row.lastActiveWeek {
+                                Text(String(format: NSLocalizedString(
+                                    "最近活跃周：%@", comment: ""),
+                                    last.formatted(date: .abbreviated,
+                                                   time: .omitted)))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                                    .padding(.leading, 44)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                    if rows.count > 20 {
+                        Text(String(format: NSLocalizedString(
+                            "只显示前 20 位，共 %lld 位作者。", comment: ""),
+                            rows.count))
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Text("按 GitHub stats/contributors 近一年逐周数据聚合到人；增删行是默认分支历史口径，合并提交与改名会影响数字。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+        }
+    }
+
+    // MARK: - 提交统计（stats 三接口）
+
+    @ViewBuilder
+    private var commitStatsSection: some View {
+        Section("提交统计（近一年）") {
+            if !statsLoaded && statsError == nil {
+                loadingRow("正在加载提交统计…")
+            } else if statsComputing {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("GitHub 正在计算这个仓库的提交统计，稍后下拉刷新再看。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                    Button("重新加载") { Task { await loadCommitStats() } }
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                }
+            } else if let statsError {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(statsError)
+                        .font(.caption)
+                        .foregroundStyle(Theme.red)
+                    Button("重试") { Task { await loadCommitStats() } }
+                        .buttonStyle(.glass)
+                        .controlSize(.small)
+                }
+            } else if RepoCommitStatsLogic.totalCommits(commitWeeks) == 0
+                        && codeWeeks.isEmpty {
+                Text("近一年没有提交统计数据")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                commitStatsSummary
+                weekdayChart
+                codeFrequencyChart
+                participationRow
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var commitStatsSummary: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(String(format: NSLocalizedString(
+                "共 %lld 次提交 · %lld 个活跃周", comment: ""),
+                RepoCommitStatsLogic.totalCommits(commitWeeks),
+                RepoCommitStatsLogic.activeWeekCount(commitWeeks)))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+            if let busiest = RepoCommitStatsLogic.busiestWeek(commitWeeks) {
+                Text(String(format: NSLocalizedString(
+                    "最活跃的一周：%@ 当周 %lld 次", comment: ""),
+                    busiest.weekStart.formatted(date: .abbreviated,
+                                                time: .omitted),
+                    busiest.total))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            let streak = RepoCommitStatsLogic.currentStreak(commitWeeks)
+            if streak > 0 {
+                Text(String(format: NSLocalizedString(
+                    "已连续 %lld 周有提交", comment: ""), streak))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var weekdayChart: some View {
+        let totals = RepoCommitStatsLogic.weekdayTotals(commitWeeks)
+        let names: [LocalizedStringKey] = ["周日", "周一", "周二", "周三",
+                                           "周四", "周五", "周六"]
+        let peak = max(totals.max() ?? 0, 1)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("按星期分布")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+            HStack(alignment: .bottom, spacing: 8) {
+                ForEach(Array(totals.enumerated()), id: \.offset) { index, count in
+                    VStack(spacing: 4) {
+                        Text("\(count)")
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                        RoundedRectangle(cornerRadius: 3, style: .continuous)
+                            .fill(Theme.accent.opacity(count == 0 ? 0.15 : 0.8))
+                            .frame(height: max(3, 44 * CGFloat(count)
+                                               / CGFloat(peak)))
+                        Text(names[index])
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+            .frame(height: 84, alignment: .bottom)
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var codeFrequencyChart: some View {
+        let recent = RepoCommitStatsLogic.recentCodeWeeks(codeWeeks)
+        VStack(alignment: .leading, spacing: 8) {
+            Text("代码增删（近 26 周）")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textPrimary)
+            if recent.isEmpty {
+                Text("暂时没有代码增删数据")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            } else {
+                Text(String(format: NSLocalizedString(
+                    "近一年新增 %lld 行 · 删除 %lld 行 · 净增 %lld 行",
+                    comment: ""),
+                    RepoCommitStatsLogic.totalAdditions(codeWeeks),
+                    RepoCommitStatsLogic.totalDeletions(codeWeeks),
+                    RepoCommitStatsLogic.netLines(codeWeeks)))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                let scale = RepoCommitStatsLogic.codeScale(recent)
+                HStack(alignment: .center, spacing: 2) {
+                    ForEach(recent) { week in
+                        VStack(spacing: 1) {
+                            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                                .fill(Theme.green.opacity(
+                                    week.additions == 0 ? 0.15 : 0.8))
+                                .frame(height: max(1, 26 * CGFloat(week.additions)
+                                                   / CGFloat(scale)))
+                            RoundedRectangle(cornerRadius: 1, style: .continuous)
+                                .fill(Theme.red.opacity(
+                                    week.deletions == 0 ? 0.15 : 0.8))
+                                .frame(height: max(1, 26 * CGFloat(week.deletions)
+                                                   / CGFloat(scale)))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityLabel(Text(String(format:
+                            NSLocalizedString(
+                                "%@ 当周新增 %lld 行、删除 %lld 行",
+                                comment: ""),
+                            week.weekStart.formatted(date: .abbreviated,
+                                                     time: .omitted),
+                            week.additions, week.deletions)))
+                    }
+                }
+                .frame(height: 56)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var participationRow: some View {
+        if let participation,
+           let share = RepoCommitStatsLogic.ownerShare(participation) {
+            let totals = RepoCommitStatsLogic.participationTotals(participation)
+            VStack(alignment: .leading, spacing: 6) {
+                Text("所有者参与")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Text(String(format: NSLocalizedString(
+                    "所有者提交 %lld 次，占全部 %lld 次的 %lld%%",
+                    comment: ""),
+                    totals.owner, totals.all, Int((share * 100).rounded())))
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                ProgressView(value: share)
+                    .tint(Theme.accent)
+                    .accessibilityLabel(Text("所有者提交占比"))
+                    .accessibilityValue(Text(String(format: NSLocalizedString(
+                        "%lld%%", comment: ""),
+                        Int((share * 100).rounded()))))
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func loadCommitStats() async {
+        do {
+            async let activityResult = GitHubAPI.shared.commitActivity(repo: repo)
+            async let codeResult = GitHubAPI.shared.codeFrequency(repo: repo)
+            async let partResult = GitHubAPI.shared.participation(repo: repo)
+            let activity = try await activityResult
+            let code = try await codeResult
+            let part = try await partResult
+            commitWeeks = activity.weeks
+            codeWeeks = code.weeks
+            participation = part.stats
+            statsComputing = activity.computing || code.computing
+                || part.computing
+            statsError = nil
+        } catch {
+            if error.isCancellationError { return }
+            commitWeeks = []
+            codeWeeks = []
+            participation = nil
+            statsComputing = false
+            statsError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+        statsLoaded = true
+    }
+
     private func avatar(url: URL?) -> some View {
         CachedAsyncImage(url: url) { image in
             image.resizable().scaledToFill()
@@ -427,7 +837,9 @@ struct RepoInsightsView: View {
         async let collabs: Void = loadCollaborators()
         async let contribs: Void = loadContributors()
         async let weekly: Void = loadActivity()
-        _ = await (traffic, sources, collabs, contribs, weekly)
+        async let stats: Void = loadCommitStats()
+        async let langs: Void = loadLanguages()
+        _ = await (traffic, sources, collabs, contribs, weekly, stats, langs)
     }
 
     private func loadTraffic() async {
@@ -502,6 +914,19 @@ struct RepoInsightsView: View {
                 ?? error.localizedDescription
         }
         activityLoaded = true
+    }
+
+    private func loadLanguages() async {
+        do {
+            languageBytes = try await GitHubAPI.shared.languages(repo: repo)
+            languagesError = nil
+        } catch {
+            if error.isCancellationError { return }
+            languageBytes = [:]
+            languagesError = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+        languagesLoaded = true
     }
 
     private func loadContributors() async {

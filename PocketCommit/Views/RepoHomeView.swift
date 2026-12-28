@@ -88,6 +88,13 @@ struct RepoHomeView: View {
                     Label("\(repo.forksCount ?? 0)",
                           systemImage: "arrow.triangle.branch")
                 }
+                if let subscribers = repo.subscribersCount {
+                    NavigationLink {
+                        RepoAudienceView(repo: repo, initialTab: .watchers)
+                    } label: {
+                        Label("\(subscribers)", systemImage: "eye.fill")
+                    }
+                }
                 Label(repo.defaultBranch, systemImage: "arrow.triangle.branch")
             }
             .font(.caption)
@@ -189,7 +196,7 @@ struct RepoHomeView: View {
             NavigationLink {
                 RepoAudienceView(repo: repo)
             } label: {
-                Label("星标者与 Fork", systemImage: "star")
+                Label("星标者、Fork 与订阅者", systemImage: "star")
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 6)
             }

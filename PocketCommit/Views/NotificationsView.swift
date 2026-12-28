@@ -12,6 +12,11 @@ struct NotificationsView: View {
     @State private var markingAll = false
     @State private var markingIDs: Set<String> = []
     @State private var threadBusyIDs: Set<String> = []
+    // 批量已读（切片51）
+    @State private var selecting = false
+    @State private var selectedIDs: Set<String> = []
+    @State private var batchBusy = false
+    @State private var batchProgress: String?
 
     private var unreadCount: Int { notifications.filter(\.unread).count }
     private var filtered: [GitHubNotification] { filter.apply(to: notifications) }
@@ -38,9 +43,13 @@ struct NotificationsView: View {
             }
 
             content
+
+            if selecting { batchBar }
         }
         .appBackground()
         .navigationTitle("通知")
+        .onChange(of: filter) { _, _ in selectedIDs = [] }
+        .onChange(of: showAll) { _, _ in selectedIDs = [] }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
@@ -59,16 +68,35 @@ struct NotificationsView: View {
                 .iconButtonAccessibility("我 Watch 的仓库")
             }
             ToolbarItem(placement: .topBarTrailing) {
-                Button {
-                    Task { await markAllRead() }
+                Menu {
+                    Button(selecting ? "完成选择" : "选择多条") {
+                        selecting.toggle()
+                        if !selecting { selectedIDs = [] }
+                    }
+                    Button {
+                        Task {
+                            await markBatchRead(
+                                ids: BatchNotificationLogic.unreadIDs(in: filtered))
+                        }
+                    } label: {
+                        Label("当前分类全部已读", systemImage: "checkmark.circle")
+                    }
+                    .disabled(batchBusy
+                              || BatchNotificationLogic.unreadIDs(in: filtered).isEmpty)
+                    Button {
+                        Task { await markAllRead() }
+                    } label: {
+                        Label("全部已读", systemImage: "checkmark.circle.fill")
+                    }
+                    .disabled(markingAll || unreadCount == 0)
                 } label: {
-                    if markingAll {
+                    if markingAll || batchBusy {
                         ProgressView()
                     } else {
-                        Label("全部已读", systemImage: "checkmark.circle")
+                        Label("批量已读", systemImage: "checkmark.circle")
                     }
                 }
-                .disabled(markingAll || unreadCount == 0)
+                .disabled(markingAll || batchBusy)
             }
         }
         .refreshable { await load() }
@@ -99,6 +127,28 @@ struct NotificationsView: View {
                     }
                 }
                 ForEach(filtered) { item in
+                    if selecting {
+                        Button {
+                            if selectedIDs.contains(item.id) {
+                                selectedIDs.remove(item.id)
+                            } else {
+                                selectedIDs.insert(item.id)
+                            }
+                        } label: {
+                            HStack(spacing: 10) {
+                                Image(systemName: selectedIDs.contains(item.id)
+                                      ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(selectedIDs.contains(item.id)
+                                                     ? Theme.accent
+                                                     : Theme.textSecondary)
+                                    .accessibilityLabel(selectedIDs.contains(item.id)
+                                                        ? "已选中" : "未选中")
+                                NotificationRow(item: item)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(batchBusy)
+                    } else {
                     NavigationLink {
                         RepoDetailView(repo: item.repository)
                     } label: {
@@ -136,6 +186,7 @@ struct NotificationsView: View {
                             Label("取消订阅此话题", systemImage: "bell")
                         }
                         .disabled(threadBusyIDs.contains(item.id))
+                    }
                     }
                 }
             }
@@ -178,6 +229,85 @@ struct NotificationsView: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 10)
+        }
+    }
+
+    private var batchBar: some View {
+        let selectedUnread = BatchNotificationLogic.selectedUnreadIDs(
+            items: notifications, selected: selectedIDs)
+        return VStack(spacing: 8) {
+            HStack {
+                Text("已选 \(selectedIDs.count) 条")
+                    .font(.subheadline.weight(.semibold))
+                if let batchProgress {
+                    Text(batchProgress)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                Button("全选当前分类未读") {
+                    selectedIDs = Set(
+                        BatchNotificationLogic.unreadIDs(in: filtered))
+                }
+                .disabled(batchBusy)
+                Button("清空选择") { selectedIDs = [] }
+                    .disabled(batchBusy || selectedIDs.isEmpty)
+            }
+            .font(.subheadline)
+            Button {
+                Task { await markBatchRead(ids: selectedUnread) }
+            } label: {
+                Label("选中标为已读（\(selectedUnread.count) 条未读）",
+                      systemImage: "checkmark.circle.fill")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.glassProminent)
+            .disabled(batchBusy || selectedUnread.isEmpty)
+            Text("逐条调用 GitHub 接口标已读；已读的自动跳过，失败的保留选中可重试。「全部已读」走 GitHub 的一键接口，「当前分类全部已读」只标当前筛选下的未读。")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+        .padding(.horizontal, 10)
+        .padding(.bottom, 8)
+    }
+
+    /// 逐条标已读：成功的本地更新，失败的保留选中并报原因。
+    private func markBatchRead(ids: [String]) async {
+        guard !batchBusy, !ids.isEmpty else { return }
+        batchBusy = true
+        defer { batchBusy = false; batchProgress = nil }
+        var succeeded: Set<String> = []
+        var failures: [String] = []
+        for (index, id) in ids.enumerated() {
+            batchProgress = "\(index + 1)/\(ids.count)"
+            do {
+                try await GitHubAPI.shared.markNotificationRead(id: id)
+                succeeded.insert(id)
+            } catch {
+                if error.isCancellationError { break }
+                failures.append((error as? LocalizedError)?.errorDescription
+                                ?? error.localizedDescription)
+            }
+        }
+        notifications = BatchNotificationLogic.applyingRead(
+            items: notifications, readIDs: succeeded, showAll: showAll)
+        selectedIDs.subtract(succeeded)
+        if failures.isEmpty {
+            notice = String(
+                format: NSLocalizedString("已标为已读 %lld 条", comment: ""),
+                succeeded.count)
+            errorMessage = nil
+        } else {
+            errorMessage = String(
+                format: NSLocalizedString(
+                    "成功 %lld 条，失败 %lld 条（已保留选中可重试）：%@",
+                    comment: ""),
+                succeeded.count, failures.count,
+                failures.first ?? "")
         }
     }
 

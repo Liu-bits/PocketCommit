@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
 
 /// 发现：全局搜索 GitHub 仓库 / 用户 / Issue·PR / 代码（跨仓库）；新建仓库。
 struct ExploreView: View {
@@ -19,6 +21,45 @@ struct ExploreView: View {
     @State private var openedCode: OpenedCodeFile?
     @State private var openingCodeID: String?
     @State private var starringID: Int?
+    @ObservedObject private var savedSearches = SavedSearchStore.shared
+    @State private var showExport = false
+    @State private var exportData: Data?
+    @State private var exportFilename = "search.md"
+    @State private var exportType: UTType = .plainText
+    @State private var shareItem: ShareFileItem?
+    @State private var exportMessage: String?
+
+    struct ShareFileItem: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
+
+    private var trimmedQuery: String {
+        query.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private var isSavedSearch: Bool {
+        SavedSearchLogic.contains(scope: scope, query: trimmedQuery,
+                                  in: savedSearches.items)
+    }
+
+    private var exportItems: [SearchExportItem] {
+        switch scope {
+        case .repositories: return SearchExportLogic.items(repos: repos)
+        case .users: return SearchExportLogic.items(users: users)
+        case .issues: return SearchExportLogic.items(issues: issues)
+        case .code: return SearchExportLogic.items(code: codeItems)
+        }
+    }
+
+    private var scopeTitle: String {
+        switch scope {
+        case .repositories: return NSLocalizedString("仓库", comment: "")
+        case .users: return NSLocalizedString("用户", comment: "")
+        case .issues: return "Issue/PR"
+        case .code: return NSLocalizedString("代码", comment: "")
+        }
+    }
 
     /// 全局搜索点开 Issue/PR：先拉仓库（PR 还要拉 PR 对象）再进详情。
     struct OpenedIssue: Identifiable, Hashable {
@@ -129,6 +170,62 @@ struct ExploreView: View {
                 .iconButtonAccessibility("语言探索")
             }
             ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    SavedSearchesView { saved in
+                        scope = saved.scope
+                        query = saved.query
+                        Task { await search() }
+                    }
+                } label: {
+                    Label("收藏的搜索", systemImage: "bookmark")
+                }
+                .iconButtonAccessibility("收藏的搜索")
+            }
+            if !trimmedQuery.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        savedSearches.toggle(scope: scope, query: trimmedQuery)
+                        notice = NSLocalizedString(
+                            isSavedSearch ? "已收藏这次搜索" : "已取消收藏这次搜索",
+                            comment: "")
+                    } label: {
+                        Label(isSavedSearch ? "取消收藏搜索" : "收藏这次搜索",
+                              systemImage: isSavedSearch
+                                  ? "bookmark.fill" : "bookmark")
+                    }
+                    .iconButtonAccessibility(
+                        isSavedSearch ? "取消收藏搜索" : "收藏这次搜索")
+                }
+            }
+            if searched && resultCount > 0 {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            UIPasteboard.general.string = markdownExport
+                            notice = NSLocalizedString("已复制 Markdown 结果",
+                                                       comment: "")
+                        } label: {
+                            Label("复制 Markdown", systemImage: "doc.on.doc")
+                        }
+                        Button { startExport(json: false) } label: {
+                            Label("保存 Markdown 文件",
+                                  systemImage: "square.and.arrow.down")
+                        }
+                        Button { startExport(json: true) } label: {
+                            Label("保存 JSON 文件",
+                                  systemImage: "square.and.arrow.down")
+                        }
+                        Button { startShare() } label: {
+                            Label("分享 Markdown 文件",
+                                  systemImage: "square.and.arrow.up")
+                        }
+                    } label: {
+                        Label("导出结果", systemImage: "square.and.arrow.up.on.square")
+                    }
+                    .iconButtonAccessibility("导出结果")
+                }
+            }
+            ToolbarItem(placement: .topBarTrailing) {
                 Button {
                     showCreate = true
                 } label: {
@@ -156,6 +253,62 @@ struct ExploreView: View {
         .navigationDestination(item: $openedCode) { opened in
             FileView(repo: opened.repo, branch: opened.branch,
                      path: opened.path, headSHA: opened.headSHA)
+        }
+        .fileExporter(isPresented: $showExport,
+                      document: RawFileDocument(data: exportData ?? Data()),
+                      contentType: exportType,
+                      defaultFilename: exportFilename) { result in
+            if case .failure(let error) = result {
+                exportMessage = error.localizedDescription
+            }
+        }
+        .sheet(item: $shareItem) { item in
+            DraftShareSheet(url: item.url)
+        }
+        .alert("导出结果", isPresented: Binding(
+            get: { exportMessage != nil },
+            set: { if !$0 { exportMessage = nil } })) {
+            Button("好", role: .cancel) { exportMessage = nil }
+        } message: {
+            Text(exportMessage ?? "")
+        }
+    }
+
+    private var markdownExport: String {
+        SearchExportLogic.markdown(scopeTitle: scopeTitle,
+                                   query: trimmedQuery, items: exportItems)
+    }
+
+    private func startExport(json: Bool) {
+        if json {
+            guard let data = SearchExportLogic.json(
+                scope: scope, query: trimmedQuery, items: exportItems) else {
+                exportMessage = NSLocalizedString("导出失败，请重试", comment: "")
+                return
+            }
+            exportData = data
+            exportType = .json
+            exportFilename = SearchExportLogic.fileName(
+                scope: scope, query: trimmedQuery, fileExtension: "json")
+        } else {
+            exportData = Data(markdownExport.utf8)
+            exportType = .plainText
+            exportFilename = SearchExportLogic.fileName(
+                scope: scope, query: trimmedQuery, fileExtension: "md")
+        }
+        showExport = true
+    }
+
+    private func startShare() {
+        let name = SearchExportLogic.fileName(
+            scope: scope, query: trimmedQuery, fileExtension: "md")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(name)
+        do {
+            try Data(markdownExport.utf8).write(to: url, options: .atomic)
+            shareItem = ShareFileItem(url: url)
+        } catch {
+            exportMessage = error.localizedDescription
         }
     }
 
@@ -293,8 +446,9 @@ struct ExploreView: View {
         guard !trimmed.isEmpty, !searching else { return }
         searching = true
         defer { searching = false }
+        let scopeAtStart = scope
         do {
-            switch scope {
+            switch scopeAtStart {
             case .repositories:
                 repos = try await GitHubAPI.shared.searchRepositories(query: trimmed)
             case .users:
@@ -304,10 +458,13 @@ struct ExploreView: View {
             case .code:
                 codeItems = try await GitHubAPI.shared.searchCodeGlobal(query: trimmed)
             }
+            // 搜索期间切了范围，旧结果不冒充新范围的结果
+            guard scopeAtStart == scope else { return }
             searched = true
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }
+            guard scopeAtStart == scope else { return }
             searched = true
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription

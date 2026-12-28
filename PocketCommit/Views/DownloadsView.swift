@@ -1,10 +1,42 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
 
 /// 下载页：进行中下载（进度/暂停/继续/取消）+ 下载记录（分享给 SideStore）。
 struct DownloadsView: View {
     @EnvironmentObject var downloads: DownloadManager
     @State private var showFolderPicker = false
     @State private var confirmClear = false
+    @State private var showExport = false
+    @State private var exportData: Data?
+    @State private var exportFilename = "downloads.md"
+    @State private var exportType: UTType = .plainText
+    @State private var shareItem: DownloadShareItem?
+    @State private var exportMessage: String?
+    @State private var notice: String?
+
+    struct DownloadShareItem: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
+
+    private var exportItems: [DownloadExportItem] {
+        DownloadExportLogic.items(records: downloads.records) {
+            FileManager.default.fileExists(atPath: $0)
+        }
+    }
+
+    private var markdownExport: String {
+        let items = exportItems
+        let summary = DownloadExportLogic.summary(items)
+        return DownloadExportLogic.markdown(
+            title: NSLocalizedString("下载记录", comment: ""),
+            countLabel: String(
+                format: NSLocalizedString("共 %lld 条 · %@", comment: ""),
+                summary.count, formatBytes(summary.totalBytes)),
+            missingLabel: NSLocalizedString("文件已移动", comment: ""),
+            items: items)
+    }
 
     var body: some View {
         List {
@@ -32,6 +64,17 @@ struct DownloadsView: View {
             }
 
             Section {
+                if let notice {
+                    Text(notice).foregroundStyle(Theme.green).font(.subheadline)
+                }
+                if !downloads.records.isEmpty {
+                    let summary = DownloadExportLogic.summary(exportItems)
+                    Text(String(
+                        format: NSLocalizedString("共 %lld 条 · %@", comment: ""),
+                        summary.count, formatBytes(summary.totalBytes)))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
                 if downloads.records.isEmpty {
                     Text("还没有下载记录。在 Actions 产物或 Release 里点下载，文件会保存到你选的文件夹。")
                         .font(.subheadline)
@@ -58,6 +101,11 @@ struct DownloadsView: View {
                         }
                     }
                 }
+                if !downloads.records.isEmpty {
+                    Text("导出只含记录列表（文件名、来源、大小、保存路径），不打包已下载文件本身。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
             } header: {
                 HStack {
                     Text("下载记录")
@@ -72,6 +120,59 @@ struct DownloadsView: View {
         .scrollContentBackground(.hidden)
         .appBackground()
         .navigationTitle("下载")
+        .toolbar {
+            if !downloads.records.isEmpty {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Menu {
+                        Button {
+                            UIPasteboard.general.string = markdownExport
+                            notice = NSLocalizedString("已复制下载记录",
+                                                       comment: "")
+                        } label: {
+                            Label("复制 Markdown", systemImage: "doc.on.doc")
+                        }
+                        Button { startExport(kind: .markdown) } label: {
+                            Label("保存 Markdown 文件",
+                                  systemImage: "square.and.arrow.down")
+                        }
+                        Button { startExport(kind: .json) } label: {
+                            Label("保存 JSON 文件",
+                                  systemImage: "square.and.arrow.down")
+                        }
+                        Button { startExport(kind: .csv) } label: {
+                            Label("保存 CSV 文件",
+                                  systemImage: "square.and.arrow.down")
+                        }
+                        Button { startShare() } label: {
+                            Label("分享 Markdown 文件",
+                                  systemImage: "square.and.arrow.up")
+                        }
+                    } label: {
+                        Label("导出下载记录",
+                              systemImage: "square.and.arrow.up.on.square")
+                    }
+                    .iconButtonAccessibility("导出下载记录")
+                }
+            }
+        }
+        .fileExporter(isPresented: $showExport,
+                      document: RawFileDocument(data: exportData ?? Data()),
+                      contentType: exportType,
+                      defaultFilename: exportFilename) { result in
+            if case .failure(let error) = result {
+                exportMessage = error.localizedDescription
+            }
+        }
+        .sheet(item: $shareItem) { item in
+            DraftShareSheet(url: item.url)
+        }
+        .alert("导出下载记录", isPresented: Binding(
+            get: { exportMessage != nil },
+            set: { if !$0 { exportMessage = nil } })) {
+            Button("好", role: .cancel) { exportMessage = nil }
+        } message: {
+            Text(exportMessage ?? "")
+        }
         .sheet(isPresented: $showFolderPicker) {
             FolderPicker { url in downloads.setDestination(url) }
         }
@@ -81,6 +182,44 @@ struct DownloadsView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text("只删记录列表，已经下载的文件还在原处。")
+        }
+    }
+}
+
+extension DownloadsView {
+    enum ExportKind { case markdown, json, csv }
+
+    fileprivate func startExport(kind: ExportKind) {
+        switch kind {
+        case .markdown:
+            exportData = Data(markdownExport.utf8)
+            exportType = .plainText
+            exportFilename = DownloadExportLogic.fileName(fileExtension: "md")
+        case .json:
+            guard let data = DownloadExportLogic.json(items: exportItems) else {
+                exportMessage = NSLocalizedString("导出失败，请重试", comment: "")
+                return
+            }
+            exportData = data
+            exportType = .json
+            exportFilename = DownloadExportLogic.fileName(fileExtension: "json")
+        case .csv:
+            exportData = Data(DownloadExportLogic.csv(items: exportItems).utf8)
+            exportType = .commaSeparatedText
+            exportFilename = DownloadExportLogic.fileName(fileExtension: "csv")
+        }
+        showExport = true
+    }
+
+    fileprivate func startShare() {
+        let name = DownloadExportLogic.fileName(fileExtension: "md")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(name)
+        do {
+            try Data(markdownExport.utf8).write(to: url, options: .atomic)
+            shareItem = DownloadShareItem(url: url)
+        } catch {
+            exportMessage = error.localizedDescription
         }
     }
 }

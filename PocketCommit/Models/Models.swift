@@ -63,6 +63,9 @@ struct Repository: Codable, Identifiable, Hashable {
     var source: ParentRepo? = nil
     /// 仓库许可证摘要（GitHub 识别到 LICENSE 时带，缺失不猜）。
     var license: RepoLicenseSummary? = nil
+    /// Watch 这个仓库的人数（单仓库接口才带 subscribers_count，
+    /// 列表接口的 watchers_count 其实是星标数别名，不用它冒充）。
+    var subscribersCount: Int? = nil
 
     struct ParentRepo: Codable, Hashable {
         let fullName: String
@@ -105,6 +108,7 @@ struct Repository: Codable, Identifiable, Hashable {
         case allowAutoMerge = "allow_auto_merge"
         case deleteBranchOnMerge = "delete_branch_on_merge"
         case parent, source, license
+        case subscribersCount = "subscribers_count"
     }
 
     var ownerLogin: String { owner.login }
@@ -247,6 +251,16 @@ struct WorkflowJob: Codable, Identifiable, Hashable {
     let status: String
     let conclusion: String?
     let steps: [JobStep]?
+    var startedAt: Date? = nil
+    var completedAt: Date? = nil
+    var runnerName: String? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, status, conclusion, steps
+        case startedAt = "started_at"
+        case completedAt = "completed_at"
+        case runnerName = "runner_name"
+    }
 }
 
 struct JobStep: Codable, Identifiable, Hashable {
@@ -255,6 +269,14 @@ struct JobStep: Codable, Identifiable, Hashable {
     let status: String
     let conclusion: String?
     let number: Int
+    var startedAt: Date? = nil
+    var completedAt: Date? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case name, status, conclusion, number
+        case startedAt = "started_at"
+        case completedAt = "completed_at"
+    }
 }
 
 struct ArtifactsResponse: Codable { let totalCount: Int; let artifacts: [Artifact]
@@ -1120,6 +1142,12 @@ final class RecentFilesStore: ObservableObject {
         save()
     }
 
+    /// 清空全部最近文件（缓存清理页用）。
+    func clearAll() {
+        items = []
+        save()
+    }
+
     func items(repoFullName: String, branch: String) -> [RecentFile] {
         RecentFilesLogic.filtered(items, repoFullName: repoFullName, branch: branch)
     }
@@ -1483,7 +1511,7 @@ struct ActionsEnvironmentsResponse: Codable {
 
 // MARK: - 全局搜索增强（用户 / Issue·PR / 跨仓库代码）
 
-enum GlobalSearchScope: String, CaseIterable, Identifiable {
+enum GlobalSearchScope: String, CaseIterable, Identifiable, Codable {
     case repositories, users, issues, code
     var id: String { rawValue }
 }
