@@ -3,7 +3,7 @@ import UIKit
 
 /// 深链接目标解析成可直接展示的页面（拉仓库/分支/Issue 对象）。
 /// 快捷搜索点结果、pocketcommit:// 深链接、剪贴板链接共用这一条路。
-enum ResolvedDestination: Identifiable {
+enum ResolvedDestination: Identifiable, Hashable {
     case repository(Repository)
     case file(repo: Repository, branch: String, path: String,
               headSHA: String, line: Int?)
