@@ -21,7 +21,7 @@ enum RepoSizeLogic {
     }
 
     struct Bucket: Identifiable, Hashable {
-        var id: Int { lowerBound }
+        var id: Int64 { lowerBound }
         let lowerBound: Int64
         var files = 0
         var bytes: Int64 = 0

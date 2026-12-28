@@ -44,6 +44,8 @@ enum RepoSizeNavLogic {
         Item(id: "repo-size-histogram", titleKey: "文件大小分布", groupKey: "分布与体检"),
         Item(id: "repo-size-tiny", titleKey: "空文件与极小文件", groupKey: "分布与体检"),
         Item(id: "repo-size-mode", titleKey: "可执行文件与符号链接", groupKey: "分布与体检"),
+        Item(id: "repo-size-same-name", titleKey: "同名文件分布", groupKey: "分布与体检"),
+        Item(id: "repo-size-submodule", titleKey: "子模块清单", groupKey: "分布与体检"),
     ]
 
     /// 分组按首次出现顺序去重，导航条分组展示用。

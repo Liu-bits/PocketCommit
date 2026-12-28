@@ -119,11 +119,12 @@ enum DownloadStatsLogic {
                 topAssetName: top?.name,
                 topAssetDownloads: top.map { max(0, $0.downloadCount) } ?? 0)
         }
-        .sorted {
-            $0.totalDownloads != $1.totalDownloads
-                ? $0.totalDownloads > $1.totalDownloads
-                : $0.tagName < $1.tagName
-        }
+        .sorted(by: Self.releaseStatOrder)
+    }
+
+    private static func releaseStatOrder(_ a: ReleaseDownloadStat, _ b: ReleaseDownloadStat) -> Bool {
+        if a.totalDownloads != b.totalDownloads { return a.totalDownloads > b.totalDownloads }
+        return a.tagName < b.tagName
     }
 
     /// 跨 Release 的附件下载排行，取前 limit 个。

@@ -118,5 +118,11 @@ final class RepoModeFilesTests: XCTestCase {
         let built = TreeEntry(path: "x", type: "blob",
                               sha: "s", size: nil)
         XCTAssertNil(built.mode)
+        // 回归：mode 必须是 var 带默认值，let 带默认值不进
+        // 成员初始化器，传 mode: 会编译失败（切片77）
+        let withModeBuilt = TreeEntry(
+            path: "y.sh", type: "blob", sha: "s", size: 1,
+            mode: "100755")
+        XCTAssertEqual(withModeBuilt.mode, "100755")
     }
 }

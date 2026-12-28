@@ -216,11 +216,16 @@ struct SecretScanningLocation: Codable, Identifiable, Hashable {
 
         /// 这个位置能点开的网页链接（按类型取第一个有的），没有返回 nil。
         var webURL: URL? {
-            issueTitleUrl ?? issueBodyUrl ?? issueCommentUrl
-                ?? discussionTitleUrl ?? discussionBodyUrl
-                ?? discussionCommentUrl ?? pullRequestTitleUrl
-                ?? pullRequestBodyUrl ?? pullRequestCommentUrl
-                ?? pullRequestReviewUrl ?? pullRequestReviewCommentUrl
+            let candidates: [URL?] = [
+                issueTitleUrl, issueBodyUrl, issueCommentUrl,
+                discussionTitleUrl, discussionBodyUrl, discussionCommentUrl,
+                pullRequestTitleUrl, pullRequestBodyUrl, pullRequestCommentUrl,
+                pullRequestReviewUrl, pullRequestReviewCommentUrl,
+            ]
+            for candidate in candidates {
+                if let candidate { return candidate }
+            }
+            return nil
         }
 
         var displayText: String? {

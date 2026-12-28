@@ -79,6 +79,8 @@ struct RepoSizeView: View {
                 histogramSection().id("repo-size-histogram")
                 tinyFilesSection().id("repo-size-tiny")
                 modeFilesSection().id("repo-size-mode")
+                sameNameSection().id("repo-size-same-name")
+                submoduleSection().id("repo-size-submodule")
             }
         }
         .listStyle(.plain)
@@ -2284,6 +2286,198 @@ struct RepoSizeView: View {
             Text("可执行文件与符号链接")
         } footer: {
             Text("按 Git 记录的 mode 分：100755 是可执行、120000 是符号链接、100644 是普通文件，不是按扩展名猜的；只有「疑似脚本/疑似二进制」是按文件名粗分，不读内容、不看 shebang，可能猜错。符号链接的大小是目标路径文本的长度，不是目标文件的体积，点开看到的也是那段路径文本。第三方目录里的单独标记；文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    private func submoduleSection() -> some View {
+        let summary = RepoSubmoduleLogic.analyze(entries: entries)
+        return Section {
+            if summary.submodules.isEmpty {
+                Text("没有子模块。")
+                    .foregroundStyle(.secondary)
+                if summary.staleGitmodules {
+                    Text("根目录有 .gitmodules 却没有子模块，多半是删子模块后留下的残留，可以考虑删掉。")
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+            } else {
+                LabeledContent(
+                    "子模块",
+                    value: String(format: NSLocalizedString(
+                        "%lld 个 · 最深 %lld 层", comment: ""),
+                        summary.submodules.count, summary.maxDepth))
+                if summary.missingGitmodules {
+                    Text("有子模块却没有根目录 .gitmodules，克隆下来会拉不到子模块地址，建议补上。")
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if summary.vendoredCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "其中 %lld 个在第三方目录里。",
+                        comment: ""), summary.vendoredCount))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                ForEach(summary.submodules.prefix(30)) { item in
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(item.path)
+                            .font(.subheadline)
+                            .lineLimit(2)
+                        Text(String(format: NSLocalizedString(
+                            "钉住提交 %@", comment: ""),
+                            item.shortSHA))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                if summary.submodules.count > 30 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 个未显示。", comment: ""),
+                        summary.submodules.count - 30))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                if !summary.duplicatePins.isEmpty {
+                    Text(String(format: NSLocalizedString(
+                        "有 %lld 个提交被钉在多处，可能是同一子模块重复引入。",
+                        comment: ""),
+                        summary.duplicatePins.count))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            if !summary.strayGitmodules.isEmpty {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 个 .gitmodules 在子目录里，Git 只认根目录那份，不生效。",
+                    comment: ""), summary.strayGitmodules.count))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("子模块清单")
+        } footer: {
+            Text("按文件树里的 commit 条目（mode 160000）识别，只看路径和钉住的提交，不下载 .gitmodules 内容，所以这里没有子模块的远程地址。子模块内部文件不在本仓库文件树里，它的体积不计入仓库合计，克隆时要另外拉取。文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    /// 同名文件分布：大小写敏感组与折叠冲突组分开报，
+    /// 复用已拉文件树不重拉；同名不等于内容重复。
+    private func sameNameSection() -> some View {
+        let summary = RepoSameNameLogic.analyze(entries: entries)
+        return Section {
+            if summary.groups.isEmpty
+                && summary.caseConflicts.isEmpty {
+                Text("没有同名文件，每个文件名都只出现一次。")
+                    .foregroundStyle(.secondary)
+            } else {
+                Text(String(format: NSLocalizedString(
+                    "同名组 %lld 组 · 涉及 %lld 个文件 · 大小写折叠冲突 %lld 组",
+                    comment: ""),
+                    summary.groups.count,
+                    summary.groupedFileCount,
+                    summary.caseConflicts.count))
+                if summary.commonGroupCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "其中 %lld 组是常见约定名（如 index、README），只标记不豁免。",
+                        comment: ""), summary.commonGroupCount))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                if summary.vendoredInGroups > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "同名组里有 %lld 个文件在第三方目录里。",
+                        comment: ""), summary.vendoredInGroups))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups.prefix(20)) { group in
+                    sameNameGroupRows(group)
+                }
+                if summary.groups.count > 20 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 组未显示。", comment: ""),
+                        summary.groups.count - 20))
+                        .font(.caption2).foregroundStyle(.secondary)
+                }
+                if !summary.caseConflicts.isEmpty {
+                    Text("大小写折叠冲突")
+                        .font(.subheadline).bold()
+                    ForEach(summary.caseConflicts.prefix(20)) {
+                        group in
+                        sameNameGroupRows(group, isConflict: true)
+                    }
+                    if summary.caseConflicts.count > 20 {
+                        Text(String(format: NSLocalizedString(
+                            "另有 %lld 组未显示。", comment: ""),
+                            summary.caseConflicts.count - 20))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if summary.submoduleCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 个子模块，不算文件，未计入。",
+                    comment: ""), summary.submoduleCount))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("同名文件分布")
+        } footer: {
+            Text("同名不等于内容重复：这里只按文件名分组，内容是否相同看上面的「重复文件」段。大小写敏感组是拼写完全相同；折叠冲突组是只差大小写，在大小写不敏感的文件系统上检出会互相覆盖。常见约定名（如 index、README、__init__.py）只标记不豁免；第三方目录单独标记；文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    @ViewBuilder
+    private func sameNameGroupRows(
+        _ group: RepoSameNameLogic.Group,
+        isConflict: Bool = false) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            HStack(spacing: 6) {
+                Text(group.name).font(.subheadline).bold()
+                    .lineLimit(1).truncationMode(.middle)
+                if group.isCommonName {
+                    Text("常见约定名").font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                if group.hasCaseVariant && !isConflict {
+                    Text("含大小写变体").font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Text(String(format: NSLocalizedString(
+                "%lld 份 · 合计 %@ · 分布在 %lld 个目录",
+                comment: ""),
+                group.count, formatBytes(group.totalBytes),
+                group.directoryCount))
+                .font(.caption).foregroundStyle(.secondary)
+            if isConflict {
+                Text(String(format: NSLocalizedString(
+                    "拼写有 %lld 种：%@", comment: ""),
+                    group.variantNames.count,
+                    group.variantNames.joined(separator: " / ")))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if let largest = group.largestPath {
+                Text(String(format: NSLocalizedString(
+                    "最大一份：%@", comment: ""), largest))
+                    .font(.caption2).foregroundStyle(.secondary)
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            if group.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 份大小未知，未计入合计。",
+                    comment: ""), group.unknownSizeCount))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+            if group.vendoredCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "其中 %lld 个在第三方目录里。", comment: ""),
+                    group.vendoredCount))
+                    .font(.caption2).foregroundStyle(.secondary)
+            }
+        }
+        ForEach(group.files.prefix(5)) { file in
+            treeFileRow(path: file.path, detail: "",
+                        bytes: file.bytes)
+        }
+        if group.files.count > 5 {
+            Text(String(format: NSLocalizedString(
+                "组内另有 %lld 份未显示。", comment: ""),
+                group.files.count - 5))
+                .font(.caption2).foregroundStyle(.secondary)
         }
     }
 

@@ -142,7 +142,9 @@ struct TreeEntry: Codable, Identifiable, Hashable {
     /// Git 模式：100644 普通 / 100755 可执行 / 120000 符号链接 /
     /// 040000 目录 / 160000 子模块。旧数据或本地拼的条目可能没有，
     /// 缺失如实报数不猜；带默认值，旧构造点不用改。
-    let mode: String? = nil
+    /// 必须是 var：let 带默认值不进成员初始化器，
+    /// 传 mode: 构造会编译失败（切片77 审计发现）。
+    var mode: String? = nil
     var isDirectory: Bool { type == "tree" }
     var name: String { (path as NSString).lastPathComponent }
 }

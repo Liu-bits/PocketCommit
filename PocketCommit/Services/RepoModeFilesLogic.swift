@@ -67,7 +67,15 @@ enum RepoModeFilesLogic {
         "ko", "sys", "ocx", "cpl", "scr",
     ]
 
+    /// 无扩展名但本身就是脚本的约定文件名
+    static let scriptNames: Set<String> = [
+        "makefile", "justfile", "rakefile", "gemfile",
+        "brewfile", "vagrantfile", "podfile", "fastfile",
+    ]
+
     static func guess(path: String) -> ExecGuess {
+        let name = (path as NSString).lastPathComponent.lowercased()
+        if scriptNames.contains(name) { return .script }
         let ext = (path as NSString).pathExtension.lowercased()
         if scriptExtensions.contains(ext) { return .script }
         if ext.isEmpty || binaryExtensions.contains(ext) {

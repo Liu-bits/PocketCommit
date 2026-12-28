@@ -4,10 +4,10 @@ import XCTest
 final class RepoSizeNavTests: XCTestCase {
     func testCatalogOrderAndUniqueIDs() {
         let items = RepoSizeNavLogic.items
-        XCTAssertEqual(items.count, 27)
+        XCTAssertEqual(items.count, 29)
         XCTAssertEqual(Set(items.map(\.id)).count, items.count)
         XCTAssertEqual(items.first?.id, "repo-size-summary")
-        XCTAssertEqual(items.last?.id, "repo-size-mode")
+        XCTAssertEqual(items.last?.id, "repo-size-submodule")
         // 瘦身建议在概览组、排在导出之后，与页面顺序一致
         XCTAssertEqual(items[3].titleKey, "瘦身建议")
         XCTAssertFalse(items.contains { $0.id == RepoSizeNavLogic.topID })
@@ -30,7 +30,7 @@ final class RepoSizeNavTests: XCTestCase {
             titles[item.id] ?? item.titleKey
         }
         XCTAssertEqual(RepoSizeNavLogic.filtered(
-            query: "  ", localizedTitle: title).count, 27)
+            query: "  ", localizedTitle: title).count, 29)
         XCTAssertEqual(RepoSizeNavLogic.filtered(
             query: "slimming", localizedTitle: title).map(\.id),
             ["repo-size-slimming"])
