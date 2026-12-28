@@ -1,4 +1,6 @@
 import SwiftUI
+import UniformTypeIdentifiers
+import UIKit
 
 /// 仓库体积分析：只拉文件树大小，不下载文件内容。
 /// 合计是所选分支当前快照，不含 Git 历史；LFS 真实体积不在内（界面明说）。
@@ -16,6 +18,25 @@ struct RepoSizeView: View {
     @State private var analyzedBranch = ""
     @State private var loading = false
     @State private var error: String?
+    @State private var showExport = false
+    @State private var exportData: Data?
+    @State private var exportFilename = "health.md"
+    @State private var exportType: UTType = .plainText
+    @State private var shareItem: HealthShareItem?
+    @State private var exportMessage: String?
+    @State private var notice: String?
+
+    struct HealthShareItem: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
+
+    private var healthReport: RepoHealthReportLogic.Report {
+        RepoHealthReportLogic.makeReport(
+            repository: repo.fullName,
+            branch: analyzedBranch.isEmpty ? branch : analyzedBranch,
+            entries: entries, treeTruncated: treeTruncated)
+    }
 
     init(repo: Repository) {
         self.repo = repo
@@ -27,12 +48,20 @@ struct RepoSizeView: View {
             controlSection
             if let analysis {
                 summarySection(analysis)
+                exportSection()
                 largestSection(analysis)
                 largeFilesSection(analysis)
                 duplicatesSection()
                 dependencyFilesSection()
                 ciConfigSection()
                 licenseFilesSection()
+                configFilesSection()
+                docFilesSection()
+                testFilesSection()
+                imageFilesSection()
+                mediaFilesSection()
+                fontFilesSection()
+                pathSection()
                 directorySection(analysis)
                 extensionSection(analysis)
                 bucketSection(analysis)
@@ -41,9 +70,98 @@ struct RepoSizeView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .navigationTitle("仓库体积分析")
+        .fileExporter(isPresented: $showExport,
+                      document: RawFileDocument(data: exportData ?? Data()),
+                      contentType: exportType,
+                      defaultFilename: exportFilename) { result in
+            if case .failure(let error) = result {
+                exportMessage = error.localizedDescription
+            }
+        }
+        .sheet(item: $shareItem) { item in
+            DraftShareSheet(url: item.url)
+        }
+        .alert("导出体检报告", isPresented: Binding(
+            get: { exportMessage != nil },
+            set: { if !$0 { exportMessage = nil } })) {
+            Button("好", role: .cancel) { exportMessage = nil }
+        } message: {
+            Text(exportMessage ?? "")
+        }
         .task {
             await loadBranches()
             await load()
+        }
+    }
+
+    private func exportSection() -> some View {
+        Section {
+            Menu {
+                Button {
+                    UIPasteboard.general.string =
+                        RepoHealthReportLogic.markdown(report: healthReport)
+                    notice = NSLocalizedString("已复制体检报告", comment: "")
+                } label: {
+                    Label("复制 Markdown", systemImage: "doc.on.doc")
+                }
+                Button { startExport(json: false) } label: {
+                    Label("保存 Markdown 文件",
+                          systemImage: "square.and.arrow.down")
+                }
+                Button { startExport(json: true) } label: {
+                    Label("保存 JSON 文件",
+                          systemImage: "square.and.arrow.down")
+                }
+                Button { startShare() } label: {
+                    Label("分享 Markdown 文件",
+                          systemImage: "square.and.arrow.up")
+                }
+            } label: {
+                Label("导出体检报告",
+                      systemImage: "square.and.arrow.up.on.square")
+            }
+            if let notice {
+                Text(notice).font(.footnote).foregroundStyle(.secondary)
+            }
+        } footer: {
+            Text("把汇总、提醒项、分类清单与最大的文件导出成一份报告；只基于文件树，不下载内容。")
+        }
+    }
+
+    private func startExport(json: Bool) {
+        let report = healthReport
+        if json {
+            guard let data = RepoHealthReportLogic.json(report: report)
+            else {
+                exportMessage = NSLocalizedString("导出失败，请重试",
+                                                  comment: "")
+                return
+            }
+            exportData = data
+            exportType = .json
+            exportFilename = RepoHealthReportLogic.fileName(
+                repository: repo.fullName, fileExtension: "json")
+        } else {
+            exportData = Data(
+                RepoHealthReportLogic.markdown(report: report).utf8)
+            exportType = .plainText
+            exportFilename = RepoHealthReportLogic.fileName(
+                repository: repo.fullName, fileExtension: "md")
+        }
+        showExport = true
+    }
+
+    private func startShare() {
+        let name = RepoHealthReportLogic.fileName(
+            repository: repo.fullName, fileExtension: "md")
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(name)
+        do {
+            try Data(RepoHealthReportLogic.markdown(
+                report: healthReport).utf8).write(to: url, options: .atomic)
+            shareItem = HealthShareItem(url: url)
+        } catch {
+            exportMessage = error.localizedDescription
         }
     }
 
@@ -406,6 +524,492 @@ struct RepoSizeView: View {
             Text("许可证文件")
         } footer: {
             Text("按文件名找全仓库的 LICENSE/COPYING/NOTICE 等文件，根目录与子目录分开报；文件名后缀（如 LICENSE-MIT）只是提示，真正条款以文件内容为准。GitHub 识别的那一份在仓库概览的许可证详情里。")
+        }
+    }
+
+    private func pathSection() -> some View {
+        let summary = RepoPathLogic.summarize(entries: entries)
+        return Section {
+            LabeledContent(
+                String(format: NSLocalizedString("最深 %lld 层", comment: ""),
+                       summary.maxDepth),
+                value: String(format: NSLocalizedString("隐藏 %lld · 含空格 %lld · 非 ASCII %lld", comment: ""),
+                              summary.hiddenCount, summary.spaceCount,
+                              summary.nonASCIICount))
+            if summary.problemCount == 0 {
+                Text("没有发现大小写冲突、Windows 保留名或结尾点/空格问题。")
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(summary.caseCollisionGroups, id: \.self) { group in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("大小写冲突（在 Windows/macOS 上会互相覆盖）")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(.orange)
+                    ForEach(group, id: \.self) { path in
+                        treeFileRow(path: path,
+                                    detail: NSLocalizedString("冲突", comment: ""),
+                                    bytes: nil)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            ForEach(summary.reservedNameFiles, id: \.self) { path in
+                treeFileRow(path: path,
+                            detail: NSLocalizedString("Windows 保留名", comment: ""),
+                            bytes: nil)
+            }
+            ForEach(summary.trailingDotOrSpaceFiles, id: \.self) { path in
+                treeFileRow(path: path,
+                            detail: NSLocalizedString("结尾点/空格", comment: ""),
+                            bytes: nil)
+            }
+            ForEach(summary.veryLongPaths.prefix(10), id: \.self) { path in
+                treeFileRow(path: path,
+                            detail: NSLocalizedString("路径很长", comment: ""),
+                            bytes: nil)
+            }
+            if let deepest = summary.deepestFiles.first, deepest.depth > 0 {
+                treeFileRow(path: deepest.path,
+                            detail: String(format: NSLocalizedString("最深 · %lld 层", comment: ""),
+                                           deepest.depth),
+                            bytes: deepest.bytes)
+            }
+        } header: {
+            Text("路径与命名体检")
+        } footer: {
+            Text("只看文件树路径：大小写冲突与 Windows 保留名（CON、NUL 等）在 Windows/macOS 上克隆会出事；隐藏、空格、非 ASCII 与深路径只是统计。")
+        }
+    }
+
+    private func configFilesSection() -> some View {
+        let summary = RepoConfigFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现常见的配置文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 类 · %lld 个文件", comment: ""),
+                           summary.groups.count, summary.fileCount),
+                    value: String(format: NSLocalizedString("根目录 %lld 个", comment: ""),
+                                  summary.rootCount))
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(configCategoryTitle(group.category))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(formatBytes(group.totalBytes))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files) { file in
+                            treeFileRow(
+                                path: file.path,
+                                detail: file.mayContainSecrets
+                                    ? NSLocalizedString("可能含密钥", comment: "")
+                                    : (file.isRoot
+                                        ? NSLocalizedString("根目录", comment: "")
+                                        : NSLocalizedString("子目录", comment: "")),
+                                bytes: file.bytes)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.secretRiskCount > 0 {
+                Text(String(format: NSLocalizedString("有 %lld 个 .env 类文件可能含密钥：不要把内容发给别人，确认它们本就该进仓库。", comment: ""),
+                            summary.secretRiskCount))
+                    .font(.footnote).foregroundStyle(.orange)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个配置文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("配置文件清单")
+        } footer: {
+            Text("按约定文件名识别 .gitignore、.editorconfig、格式化与检查、构建与容器、版本钉选等配置，只看文件树不解析内容；同名普通文件可能误认。")
+        }
+    }
+
+    private func docFilesSection() -> some View {
+        let summary = RepoDocTestFilesLogic.summarizeDocs(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现文档文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 类 · %lld 个文件", comment: ""),
+                           summary.groups.count, summary.fileCount),
+                    value: String(format: NSLocalizedString("根目录 README %lld 个", comment: ""),
+                                  summary.rootReadmeCount))
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(docCategoryTitle(group.category))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(formatBytes(group.totalBytes))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(30)) { file in
+                            treeFileRow(
+                                path: file.path,
+                                detail: file.localeHint.map {
+                                    String(format: NSLocalizedString("语言变体 %@", comment: ""), $0)
+                                } ?? (file.isRoot
+                                    ? NSLocalizedString("根目录", comment: "")
+                                    : NSLocalizedString("子目录", comment: "")),
+                                bytes: file.bytes)
+                        }
+                        if group.files.count > 30 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 30))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if !summary.hasRootReadme {
+                Text("根目录没有 README：别人打开仓库时看不到项目介绍。")
+                    .font(.footnote).foregroundStyle(.orange)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文档文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("文档文件清单")
+        } footer: {
+            Text("按约定文件名与扩展名识别 README、贡献指南、更新日志、docs 目录与文档站点配置，只看文件树不判断内容质量；同名普通文件可能误认。")
+        }
+    }
+
+    private func docCategoryTitle(
+        _ category: RepoDocTestFilesLogic.DocCategory
+    ) -> String {
+        switch category {
+        case .readme: return "README"
+        case .guide: return NSLocalizedString("社区与指南", comment: "")
+        case .changelog: return NSLocalizedString("更新日志", comment: "")
+        case .docsDir: return NSLocalizedString("文档目录", comment: "")
+        case .site: return NSLocalizedString("文档站点配置", comment: "")
+        case .other: return NSLocalizedString("其它文档", comment: "")
+        }
+    }
+
+    private func testFilesSection() -> some View {
+        let summary = RepoDocTestFilesLogic.summarizeTests(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现测试文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个测试文件", comment: ""),
+                           summary.fileCount),
+                    value: summary.percent.map {
+                        String(format: NSLocalizedString("占全部文件 %lld%%", comment: ""), $0)
+                    } ?? "")
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(testKindTitle(group.kind))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(formatBytes(group.totalBytes))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(30)) { file in
+                            treeFileRow(
+                                path: file.path,
+                                detail: file.frameworkHint ?? "",
+                                bytes: file.bytes)
+                        }
+                        if group.files.count > 30 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 30))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if !summary.hasTests {
+                Text("没发现测试文件：改代码时没有自动检查兜底（也可能测试在别处或命名不合约定）。")
+                    .font(.footnote).foregroundStyle(.orange)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个测试文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("测试文件清单")
+        } footer: {
+            Text("按测试目录与各语言约定命名识别（XCTest、pytest、Jest 等只是痕迹提示），只看文件树不判断覆盖率与能否跑过；单元与集成测试分不清时不硬分。")
+        }
+    }
+
+    private func imageFilesSection() -> some View {
+        let summary = RepoImageFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现图片资源。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个图片文件", comment: ""),
+                           summary.fileCount),
+                    value: summary.percentOfProject.map {
+                        String(format: NSLocalizedString("占仓库体积 %lld%%", comment: ""), $0)
+                    } ?? formatBytes(summary.totalBytes))
+                if summary.over1MBCount > 0 {
+                    Text(String(format: NSLocalizedString("%lld 张图片超过 1 MB（其中 %lld 张超过 5 MB），克隆与下载会变慢，可考虑压缩或改用 WebP。", comment: ""),
+                                summary.over1MBCount, summary.over5MBCount))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if summary.retinaVariantCount > 0
+                    || summary.screenshotCount > 0
+                    || summary.assetCatalogCount > 0 {
+                    Text(String(format: NSLocalizedString("高清变体 @2x/@3x %lld 个 · 截图 %lld 张 · 资产目录内 %lld 个", comment: ""),
+                                summary.retinaVariantCount,
+                                summary.screenshotCount,
+                                summary.assetCatalogCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("." + group.format)
+                                .font(.subheadline.weight(.medium))
+                            Text(imageCategoryTitle(group.category))
+                                .font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        group.files.count,
+                                        formatBytes(group.totalBytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(20)) { file in
+                            treeFileRow(
+                                path: file.path,
+                                detail: file.scale.map { "@\($0)x" } ?? "",
+                                bytes: file.bytes)
+                        }
+                        if group.files.count > 20 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 20))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个图片大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个图片在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("图片资源清单")
+        } footer: {
+            Text("按扩展名识别位图、矢量图、图标与设计源文件，只看文件树不判断像素尺寸；LFS 图片在文件树里只是指针，真实体积看不到。")
+        }
+    }
+
+    private func mediaFilesSection() -> some View {
+        let summary = RepoMediaFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现二进制/媒体文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个二进制/媒体文件", comment: ""),
+                           summary.fileCount),
+                    value: summary.percentOfProject.map {
+                        String(format: NSLocalizedString("占仓库体积 %lld%%", comment: ""), $0)
+                    } ?? formatBytes(summary.totalBytes))
+                if summary.over10MBCount > 0 {
+                    Text(String(format: NSLocalizedString("%lld 个文件超过 10 MB（其中 %lld 个超过 50 MB），克隆会明显变慢，可考虑 Git LFS 或移出仓库。", comment: ""),
+                                summary.over10MBCount, summary.over50MBCount))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if summary.executableCount > 0 || summary.archiveCount > 0 {
+                    Text(String(format: NSLocalizedString("可执行文件与库 %lld 个 · 压缩包 %lld 个", comment: ""),
+                                summary.executableCount, summary.archiveCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("." + group.format)
+                                .font(.subheadline.weight(.medium))
+                            Text(mediaCategoryTitle(group.category))
+                                .font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        group.files.count,
+                                        formatBytes(group.totalBytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(20)) { file in
+                            treeFileRow(path: file.path, detail: "",
+                                        bytes: file.bytes)
+                        }
+                        if group.files.count > 20 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 20))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("二进制/媒体文件清单")
+        } footer: {
+            Text("按扩展名识别视频、音频、压缩包、可执行文件与库、安装包与镜像、3D 模型、数据库与 PDF 等二进制文档；图片与字体在各自清单里不重复计。无扩展名的可执行文件认不出来，LFS 文件在文件树里只是指针，真实体积看不到。")
+        }
+    }
+
+    private func mediaCategoryTitle(
+        _ category: RepoMediaFilesLogic.Category
+    ) -> String {
+        switch category {
+        case .video: return NSLocalizedString("视频", comment: "")
+        case .audio: return NSLocalizedString("音频", comment: "")
+        case .archive: return NSLocalizedString("压缩包", comment: "")
+        case .executable: return NSLocalizedString("可执行文件与库", comment: "")
+        case .package: return NSLocalizedString("安装包与镜像", comment: "")
+        case .model3d: return NSLocalizedString("3D 模型", comment: "")
+        case .database: return NSLocalizedString("数据库", comment: "")
+        case .document: return NSLocalizedString("二进制文档", comment: "")
+        }
+    }
+
+    private func fontFilesSection() -> some View {
+        let summary = RepoFontFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现字体文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个字体文件 · 约 %lld 个字体族", comment: ""),
+                           summary.fileCount, summary.familyCount),
+                    value: summary.percentOfProject.map {
+                        String(format: NSLocalizedString("占仓库体积 %lld%%", comment: ""), $0)
+                    } ?? formatBytes(summary.totalBytes))
+                if summary.over1MBCount > 0 {
+                    Text(String(format: NSLocalizedString("%lld 个字体超过 1 MB，网页或移动端可考虑子集化或改用 woff2。", comment: ""),
+                                summary.over1MBCount))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if summary.variableCount > 0 || summary.webFontCount > 0 {
+                    Text(String(format: NSLocalizedString("可变字体 %lld 个 · 网页字体 %lld 个", comment: ""),
+                                summary.variableCount, summary.webFontCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("." + group.format)
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        group.files.count,
+                                        formatBytes(group.totalBytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(20)) { file in
+                            treeFileRow(
+                                path: file.path,
+                                detail: file.isVariable
+                                    ? "\(file.family) · \(NSLocalizedString("可变", comment: ""))"
+                                    : file.family,
+                                bytes: file.bytes)
+                        }
+                        if group.files.count > 20 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 20))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个字体大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个字体在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("字体文件清单")
+        } footer: {
+            Text("按扩展名识别 ttf/otf/woff/woff2 等字体，字体族按文件名剥掉字重与斜体后缀近似估算，不解析字体内部信息；这里不判断授权条款，商用前请自己核对字体许可证。")
+        }
+    }
+
+    private func imageCategoryTitle(
+        _ category: RepoImageFilesLogic.Category
+    ) -> String {
+        switch category {
+        case .raster: return NSLocalizedString("位图", comment: "")
+        case .vector: return NSLocalizedString("矢量图", comment: "")
+        case .icon: return NSLocalizedString("图标", comment: "")
+        case .design: return NSLocalizedString("设计源文件", comment: "")
+        }
+    }
+
+    private func testKindTitle(
+        _ kind: RepoDocTestFilesLogic.TestKind
+    ) -> String {
+        switch kind {
+        case .e2e: return NSLocalizedString("端到端测试", comment: "")
+        case .snapshot: return NSLocalizedString("快照测试", comment: "")
+        case .fixture: return NSLocalizedString("测试数据", comment: "")
+        case .helper: return NSLocalizedString("测试辅助", comment: "")
+        case .unit: return NSLocalizedString("单元与集成测试", comment: "")
+        }
+    }
+
+    private func configCategoryTitle(
+        _ category: RepoConfigFilesLogic.Category
+    ) -> String {
+        switch category {
+        case .versionControl: return NSLocalizedString("版本控制", comment: "")
+        case .editor: return NSLocalizedString("编辑器", comment: "")
+        case .formatLint: return NSLocalizedString("格式化与检查", comment: "")
+        case .buildContainer: return NSLocalizedString("构建与容器", comment: "")
+        case .versionPin: return NSLocalizedString("版本钉选", comment: "")
+        case .environment: return NSLocalizedString("环境变量", comment: "")
+        case .github: return "GitHub"
         }
     }
 
