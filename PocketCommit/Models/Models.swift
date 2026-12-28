@@ -136,9 +136,13 @@ struct GitTreeResponse: Codable {
 struct TreeEntry: Codable, Identifiable, Hashable {
     var id: String { path }
     let path: String
-    let type: String          // blob / tree
+    let type: String          // blob / tree / commit（子模块）
     let sha: String
     let size: Int?
+    /// Git 模式：100644 普通 / 100755 可执行 / 120000 符号链接 /
+    /// 040000 目录 / 160000 子模块。旧数据或本地拼的条目可能没有，
+    /// 缺失如实报数不猜；带默认值，旧构造点不用改。
+    let mode: String? = nil
     var isDirectory: Bool { type == "tree" }
     var name: String { (path as NSString).lastPathComponent }
 }

@@ -59,6 +59,10 @@ enum RepoSizeHistoryLogic {
             && a.headSHA == b.headSHA
             && a.totalBytes == b.totalBytes
             && a.fileCount == b.fileCount
+            && a.directoryCount == b.directoryCount
+            && a.submoduleCount == b.submoduleCount
+            && a.unknownSizeCount == b.unknownSizeCount
+            && a.emptyFileCount == b.emptyFileCount
             && a.treeTruncated == b.treeTruncated
     }
 
@@ -76,7 +80,11 @@ enum RepoSizeHistoryLogic {
             return sorted
         }
         var counts: [String: Int] = [:]
-        let trimmed = ([snapshot] + sorted).filter { item in
+        // 按记录时间排序再裁剪：新快照时间不一定最新
+        //（时钟回拨/并发写入），不能让它顶掉更新的记录
+        let merged = ([snapshot] + sorted)
+            .sorted { $0.recordedAt > $1.recordedAt }
+        let trimmed = merged.filter { item in
             let key = item.repository.lowercased()
             let count = (counts[key] ?? 0) + 1
             counts[key] = count

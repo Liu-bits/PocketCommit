@@ -5,13 +5,13 @@ import XCTest
 final class HelpAuditTests: XCTestCase {
     private let identity: (String) -> String = { $0 }
 
-    func testHelpCatalogExpandedTo21Topics() {
-        XCTAssertEqual(HelpCatalog.topics.count, 21)
+    func testHelpCatalogExpandedTo22Topics() {
+        XCTAssertEqual(HelpCatalog.topics.count, 22)
         for id in ["explore", "composer", "pr-advanced",
                    "insights", "data-transfer", "subscriptions"] {
             XCTAssertNotNil(HelpCatalog.topic(id: id), "缺少帮助主题 \(id)")
         }
-        XCTAssertEqual(Set(HelpCatalog.topics.map(\.id)).count, 21)
+        XCTAssertEqual(Set(HelpCatalog.topics.map(\.id)).count, 22)
     }
 
     func testHelpSearchChineseBodyInEnglishUI() {

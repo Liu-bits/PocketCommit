@@ -164,6 +164,12 @@ enum HelpCatalog {
             bodyKey: "仓库的 Watch 可以选全部通知、只看参与的或忽略，我 Watch 的仓库能集中查看和取消。仓库概览能看星标者、Fork 和订阅者列表。收到仓库或组织邀请时可以在 App 里接受或拒绝，自己发出的邀请能撤销和重发；转让仓库后对方需要在网页接受，App 会记录待接受状态帮你核对。Fork 的仓库落后上游时可以一键同步，有冲突会提示。设置里能看 API 配额，核心、搜索、代码搜索、GraphQL 分开计数，含重置倒计时，配额快用完时先停一停等重置。",
             keywords: "订阅 watch 邀请 转让 fork同步 配额 限流 subscription invitation transfer rate limit quota"),
         HelpTopic(
+            id: "repo-size", category: .management, icon: "externaldrive",
+            titleKey: "仓库体积分析与瘦身",
+            summaryKey: "大文件、重复文件、各类清单、瘦身建议与体检报告",
+            bodyKey: "入口在仓库洞察页顶部的「仓库体积分析」，选分支后只用文件树的大小统计，不下载文件内容。汇总里有文件数、合计、中位数和最大文件，下面依次是瘦身建议、体检报告导出、大小历史快照，以及大文件、重复文件、依赖、CI 配置、许可证、配置文件、文档、测试、图片、媒体、字体、数据、本地化、生成文件与系统垃圾、空文件等专项清单，还有文件类型、目录、扩展名分布和大小直方图。瘦身建议把生成文件、重复副本、超大文件、压缩包与安装包、超大图片与字体、空文件噪音汇总成按可省体积排序的行动清单，同一文件只算一次；「删掉即可省」是删掉就省的体积，「移出/压缩后可能再省」是移 LFS 或 Release、压缩图片、子集化字体后的上限估计，不是保证值，只给建议不自动删，删之前逐个确认是不是故意提交的。体检报告可以复制、保存或分享 Markdown 和 JSON。口径要知道：LFS 文件只算指针大小，文件树被 GitHub 截断时只覆盖返回部分，大小未知的文件不计入体积，各清单按文件名和扩展名识别、同名普通文件可能误认，界面页脚都会明说。快照只在打开体积页分析时记一条，不是后台定时采集。",
+            keywords: "体积 大文件 重复文件 瘦身 体检报告 快照 清单 垃圾 空文件 lfs size large duplicate slimming health report snapshot"),
+        HelpTopic(
             id: "faq", category: .gettingStarted, icon: "questionmark.circle",
             titleKey: "常见问题",
             summaryKey: "登录卡住、构建排队、权限被拒怎么办",

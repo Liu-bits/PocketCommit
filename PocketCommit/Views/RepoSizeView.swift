@@ -27,6 +27,7 @@ struct RepoSizeView: View {
     @State private var notice: String?
     @State private var sizeHistory: [RepoSizeHistoryLogic.Snapshot] = []
     @State private var showClearHistory = false
+    @State private var navSelectedID: String?
 
     struct HealthShareItem: Identifiable {
         let url: URL
@@ -46,33 +47,38 @@ struct RepoSizeView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
         List {
-            controlSection
+            controlSection.id(RepoSizeNavLogic.topID)
             if let analysis {
-                summarySection(analysis)
-                sizeHistorySection()
-                exportSection()
-                largestSection(analysis)
-                largeFilesSection(analysis)
-                duplicatesSection()
-                dependencyFilesSection()
-                ciConfigSection()
-                licenseFilesSection()
-                configFilesSection()
-                docFilesSection()
-                testFilesSection()
-                imageFilesSection()
-                mediaFilesSection()
-                fontFilesSection()
-                dataFilesSection()
-                localeFilesSection()
-                pathSection()
-                fileTypeSection()
-                directoryVolumeSection()
-                directorySection(analysis)
-                extensionVolumeSection()
-                generatedFilesSection()
-                histogramSection()
+                navigationSection(proxy: proxy)
+                summarySection(analysis).id("repo-size-summary")
+                sizeHistorySection().id("repo-size-history")
+                exportSection().id("repo-size-export")
+                slimmingSection().id("repo-size-slimming")
+                largestSection(analysis).id("repo-size-largest")
+                largeFilesSection(analysis).id("repo-size-large")
+                duplicatesSection().id("repo-size-duplicates")
+                dependencyFilesSection().id("repo-size-dependency")
+                ciConfigSection().id("repo-size-ci")
+                licenseFilesSection().id("repo-size-license")
+                configFilesSection().id("repo-size-config")
+                docFilesSection().id("repo-size-doc")
+                testFilesSection().id("repo-size-test")
+                imageFilesSection().id("repo-size-image")
+                mediaFilesSection().id("repo-size-media")
+                fontFilesSection().id("repo-size-font")
+                dataFilesSection().id("repo-size-data")
+                localeFilesSection().id("repo-size-locale")
+                pathSection().id("repo-size-path")
+                fileTypeSection().id("repo-size-file-type")
+                directoryVolumeSection().id("repo-size-directory")
+                directorySection(analysis).id("repo-size-top-directory")
+                extensionVolumeSection().id("repo-size-extension")
+                generatedFilesSection().id("repo-size-generated")
+                histogramSection().id("repo-size-histogram")
+                tinyFilesSection().id("repo-size-tiny")
+                modeFilesSection().id("repo-size-mode")
             }
         }
         .listStyle(.plain)
@@ -100,6 +106,59 @@ struct RepoSizeView: View {
             await loadBranches()
             await load()
         }
+        }
+    }
+
+    /// 段落导航：体积页有二十多段，横向 chips 点哪段跳哪段，
+    /// 顺序与页面段落顺序一致；标题复用各段 header 的文案。
+    private func navigationSection(proxy: ScrollViewProxy) -> some View {
+        Section {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    navChip(title: NSLocalizedString("回到顶部", comment: ""),
+                            id: RepoSizeNavLogic.topID, proxy: proxy)
+                    ForEach(RepoSizeNavLogic.items) { item in
+                        navChip(
+                            title: NSLocalizedString(item.titleKey, comment: ""),
+                            id: item.id, proxy: proxy)
+                    }
+                }
+                .padding(.vertical, 2)
+            }
+            .listRowInsets(EdgeInsets(top: 4, leading: 12,
+                                      bottom: 4, trailing: 12))
+        } header: {
+            Text("段落导航")
+        } footer: {
+            Text("点一段直接跳过去，不用从头滑。共 \(RepoSizeNavLogic.items.count) 段。")
+        }
+    }
+
+    private func navChip(title: String, id: String,
+                         proxy: ScrollViewProxy) -> some View {
+        let selected = navSelectedID == id
+        return Button {
+            navSelectedID = id
+            withAnimation(.easeInOut(duration: 0.35)) {
+                proxy.scrollTo(id, anchor: .top)
+            }
+        } label: {
+            Text(title)
+                .font(.footnote.weight(selected ? .semibold : .regular))
+                .lineLimit(1)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 7)
+                .background(selected ? Color.accentColor.opacity(0.18)
+                                     : Color.secondary.opacity(0.12),
+                            in: Capsule())
+                .overlay(Capsule().stroke(
+                    selected ? Color.accentColor.opacity(0.6)
+                             : Color.secondary.opacity(0.25)))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(String(
+            format: NSLocalizedString("跳转到%@", comment: ""), title))
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
     /// 大小历史快照：分析成功自动记一条（同分支同状态不重复记），
@@ -115,6 +174,13 @@ struct RepoSizeView: View {
             if mine.isEmpty {
                 Text("还没有历史快照，分析成功后会自动记一条，下次打开就能看到涨跌。")
                     .foregroundStyle(.secondary)
+                if otherBranches > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "其它分支还有 %lld 条快照，切到对应分支查看。",
+                        comment: ""), otherBranches))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    clearHistoryButton()
+                }
             } else {
                 if mine.count >= 2 {
                     let delta = RepoSizeHistoryLogic.delta(
@@ -206,23 +272,7 @@ struct RepoSizeView: View {
                         comment: ""), otherBranches))
                         .font(.footnote).foregroundStyle(.secondary)
                 }
-                Button(role: .destructive) {
-                    showClearHistory = true
-                } label: {
-                    Label("清除本仓库大小历史", systemImage: "trash")
-                }
-                .confirmationDialog(
-                    "清除本仓库大小历史？",
-                    isPresented: $showClearHistory,
-                    titleVisibility: .visible) {
-                    Button("清除", role: .destructive) {
-                        sizeHistory = RepoSizeHistoryStore.clear(
-                            repository: repo.fullName)
-                    }
-                    Button("取消", role: .cancel) {}
-                } message: {
-                    Text("只清本机记录，不影响 GitHub 上的任何数据。")
-                }
+                clearHistoryButton()
             }
         } header: {
             Text("大小历史快照")
@@ -231,11 +281,204 @@ struct RepoSizeView: View {
         }
     }
 
+    private func clearHistoryButton() -> some View {
+        Button(role: .destructive) {
+            showClearHistory = true
+        } label: {
+            Label("清除本仓库大小历史", systemImage: "trash")
+        }
+        .confirmationDialog(
+            "清除本仓库大小历史？",
+            isPresented: $showClearHistory,
+            titleVisibility: .visible) {
+            Button("清除", role: .destructive) {
+                sizeHistory = RepoSizeHistoryStore.clear(
+                    repository: repo.fullName)
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("只清本机记录，不影响 GitHub 上的任何数据。")
+        }
+    }
+
     private func signedBytes(_ bytes: Int64) -> String {
         if bytes == 0 {
             return NSLocalizedString("没有变化", comment: "")
         }
         return (bytes > 0 ? "+" : "−") + formatBytes(abs(bytes))
+    }
+
+    /// 瘦身建议汇总：各专项清单汇总成按可省体积排序的行动清单，
+    /// 同一文件只算一次；只给建议不自动删，代表文件可点开确认。
+    private func slimmingSection() -> some View {
+        let summary = RepoSlimmingLogic.summarize(entries: entries)
+        return Section {
+            if summary.clean {
+                Label("没有发现明显的瘦身空间，仓库已经很精简。",
+                      systemImage: "checkmark.circle")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    "瘦身空间",
+                    value: slimmingGradeText(summary.gradeCode))
+                if summary.directBytes > 0 {
+                    LabeledContent(
+                        "删掉即可省",
+                        value: formatBytes(summary.directBytes))
+                }
+                if summary.processBytes > 0 {
+                    LabeledContent(
+                        "移出/压缩后可能再省",
+                        value: String(format: NSLocalizedString(
+                            "最多约 %@", comment: ""),
+                            formatBytes(summary.processBytes)))
+                }
+                if summary.potentialBytes > 0 {
+                    LabeledContent(
+                        "全部做完预计",
+                        value: String(format: NSLocalizedString(
+                            "%@ → %@（省 %@）", comment: ""),
+                            formatBytes(summary.totalBytes),
+                            formatBytes(summary.projectedBytes),
+                            summary.potentialShare.map(percent) ?? "—"))
+                }
+                if summary.overLimitCount > 0 {
+                    Label(
+                        String(format: NSLocalizedString(
+                            "有 %lld 个文件超过 GitHub 100 MB 上限，不移走推不上去。",
+                            comment: ""), summary.overLimitCount),
+                        systemImage: "exclamationmark.triangle")
+                        .foregroundStyle(.red)
+                }
+                ForEach(summary.actions) { action in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(slimmingActionTitle(action.code))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            if action.reclaimableBytes > 0 {
+                                Text(String(format: NSLocalizedString(
+                                    "可省 %@", comment: ""),
+                                    formatBytes(action.reclaimableBytes)))
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(.orange)
+                            }
+                        }
+                        Text(slimmingActionDetail(action))
+                            .font(.caption).foregroundStyle(.secondary)
+                        ForEach(action.samplePaths, id: \.self) { path in
+                            treeFileRow(path: path, detail: "",
+                                        bytes: nil)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                Button {
+                    UIPasteboard.general.string =
+                        slimmingPlanText(summary)
+                    notice = NSLocalizedString("已复制瘦身清单",
+                                                comment: "")
+                } label: {
+                    Label("复制瘦身清单", systemImage: "doc.on.doc")
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 个文件大小未知，未计入建议。",
+                    comment: ""), summary.unknownSizeCount))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("瘦身建议")
+        } footer: {
+            Text("把生成文件、重复副本、超大文件、压缩包与安装包、超大图片与字体、空文件噪音汇总成行动清单，按可省体积排序，同一文件只算一次不重复计。「删掉即可省」是删掉就省的体积；「移出/压缩后可能再省」是移 LFS/Release、压缩图片、子集化字体后的上限估计（图片与字体只算超过 1 MB 的部分），不是保证值。只给建议不自动删，删之前逐个确认是不是故意提交的；文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    private func slimmingGradeText(_ code: String) -> String {
+        switch code {
+        case "blocked":
+            return NSLocalizedString("有文件超上限，先处理", comment: "")
+        case "lean":
+            return NSLocalizedString("很精简", comment: "")
+        case "light":
+            return NSLocalizedString("轻微（可省不到 1%）", comment: "")
+        case "moderate":
+            return NSLocalizedString("中等（可省 1%–10%）", comment: "")
+        case "heavy":
+            return NSLocalizedString("明显（可省 10%–30%）", comment: "")
+        case "veryHeavy":
+            return NSLocalizedString("很大（可省 30% 以上）", comment: "")
+        default:
+            return NSLocalizedString("无法判断", comment: "")
+        }
+    }
+
+    private func slimmingActionTitle(
+        _ code: RepoSlimmingLogic.ActionCode) -> String {
+        switch code {
+        case .deleteGenerated:
+            return NSLocalizedString("删除生成文件与系统垃圾", comment: "")
+        case .removeDuplicateCopies:
+            return NSLocalizedString("删除重复文件的多余副本", comment: "")
+        case .moveOversizeToLFS:
+            return NSLocalizedString("超大文件移 LFS 或 Release", comment: "")
+        case .moveArchivesPackages:
+            return NSLocalizedString("压缩包/安装包/可执行文件移出仓库",
+                                     comment: "")
+        case .compressImages:
+            return NSLocalizedString("压缩超过 1 MB 的图片", comment: "")
+        case .subsetFonts:
+            return NSLocalizedString("子集化超过 1 MB 的字体", comment: "")
+        case .cleanEmptyNoise:
+            return NSLocalizedString("清理空文件噪音", comment: "")
+        }
+    }
+
+    private func slimmingActionDetail(
+        _ action: RepoSlimmingLogic.Action) -> String {
+        let effort: String
+        switch action.effort {
+        case .easy: effort = NSLocalizedString("容易", comment: "")
+        case .medium: effort = NSLocalizedString("中等", comment: "")
+        case .hard: effort = NSLocalizedString("较难", comment: "")
+        }
+        if action.code == .cleanEmptyNoise {
+            return String(format: NSLocalizedString(
+                "%lld 个 · 不占体积 · 难度 %@", comment: ""),
+                action.files, effort)
+        }
+        return String(format: NSLocalizedString(
+            "%lld 个文件 · 涉及 %@ · 难度 %@", comment: ""),
+            action.files, formatBytes(action.bytes), effort)
+    }
+
+    private func slimmingPlanText(
+        _ summary: RepoSlimmingLogic.Summary) -> String {
+        var lines = [String(format: NSLocalizedString(
+            "仓库瘦身清单（%@ · %@）", comment: ""),
+            repo.fullName,
+            analyzedBranch.isEmpty ? branch : analyzedBranch)]
+        for action in summary.actions {
+            var line = "- \(slimmingActionTitle(action.code))："
+                + slimmingActionDetail(action)
+            if action.reclaimableBytes > 0 {
+                line += String(format: NSLocalizedString(
+                    " · 可省 %@", comment: ""),
+                    formatBytes(action.reclaimableBytes))
+            }
+            lines.append(line)
+            for path in action.samplePaths {
+                lines.append("  - \(path)")
+            }
+        }
+        lines.append(String(format: NSLocalizedString(
+            "合计可省最多约 %@，预计 %@ → %@。只给建议，删之前逐个确认。",
+            comment: ""),
+            formatBytes(summary.potentialBytes),
+            formatBytes(summary.totalBytes),
+            formatBytes(summary.projectedBytes)))
+        return lines.joined(separator: "\n")
     }
 
     private func exportSection() -> some View {
@@ -1778,6 +2021,284 @@ struct RepoSizeView: View {
 
     /// 文件大小分布直方图：对数分档，条长按文件数，
     /// 每档同时报体积与累计占比；百分位与集中度在上方。
+    /// 空文件与极小文件：占位/包标记与该清理的分开报，
+    /// 只给建议不自动删（删除走文件页逐个确认）。
+    private func tinyFilesSection() -> some View {
+        let summary = RepoTinyFilesLogic.analyze(entries: entries)
+        return Section {
+            if summary.knownFiles == 0 {
+                Text("没有已知大小的文件可统计。")
+                    .foregroundStyle(.secondary)
+            } else if summary.emptyFiles == 0 && summary.tinyFiles == 0 {
+                Text("没有空文件，也没有 64 字节以内的极小文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    "空文件",
+                    value: String(format: NSLocalizedString(
+                        "%lld 个 · 占文件数 %@", comment: ""),
+                        summary.emptyFiles,
+                        summary.emptyShare.map(percent) ?? "—"))
+                if summary.tinyFiles > 0 {
+                    LabeledContent(
+                        "极小文件（64 字节以内）",
+                        value: String(format: NSLocalizedString(
+                            "%lld 个 · 合计 %@", comment: ""),
+                            summary.tinyFiles,
+                            formatBytes(summary.tinyBytes)))
+                }
+                ForEach(summary.adviceCodes, id: \.self) { code in
+                    Text(tinyAdviceText(code, summary: summary))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if let directory = summary.busiestEmptyDirectory,
+                   summary.busiestEmptyCount >= 3 {
+                    Text(String(format: NSLocalizedString(
+                        "空文件最集中的目录：%@（%lld 个）。",
+                        comment: ""),
+                        directory.isEmpty
+                            ? NSLocalizedString("根目录", comment: "")
+                            : directory,
+                        summary.busiestEmptyCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(tinyKindTitle(group.kind))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(format: NSLocalizedString(
+                                "%lld 个", comment: ""), group.files))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if group.vendoredFiles > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "其中 %lld 个在第三方目录里。",
+                                comment: ""), group.vendoredFiles))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(group.paths.prefix(5), id: \.self) { path in
+                            treeFileRow(
+                                path: path,
+                                detail: tinyKindTitle(group.kind),
+                                bytes: 0)
+                        }
+                        if group.files > 5 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个未显示。", comment: ""),
+                                group.files - 5))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                ForEach(summary.tinyDuplicates) { duplicate in
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(String(format: NSLocalizedString(
+                            "同名同大小的极小文件：%@（%@，%lld 个）",
+                            comment: ""), duplicate.name,
+                            formatBytes(duplicate.bytes),
+                            duplicate.paths.count))
+                            .font(.subheadline.weight(.medium))
+                        ForEach(duplicate.paths.prefix(5), id: \.self) {
+                            path in
+                            treeFileRow(
+                                path: path, detail: duplicate.name,
+                                bytes: duplicate.bytes)
+                        }
+                        if duplicate.paths.count > 5 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个未显示。", comment: ""),
+                                duplicate.paths.count - 5))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                if summary.unknownSizeCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 个文件大小未知，未计入。",
+                        comment: ""), summary.unknownSizeCount))
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("空文件与极小文件")
+        } footer: {
+            Text("空文件不占体积，清理是为减少噪音：.gitkeep 占位在目录已有其它文件时多余、空 README/LICENSE 多半是残留；__init__.py 等包标记空着正常，不要删。极小文件多为版本号/开关配置，本身正常，只提示同名同大小的疑似复制。只看文件树不下载内容，删除前逐个确认；文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    private func tinyKindTitle(
+        _ kind: RepoTinyFilesLogic.EmptyKind) -> String {
+        switch kind {
+        case .placeholder:
+            return NSLocalizedString("占位文件（目录为空，有用）",
+                                     comment: "")
+        case .redundantPlaceholder:
+            return NSLocalizedString("多余的占位文件", comment: "")
+        case .packageMarker:
+            return NSLocalizedString("包标记（空着正常）", comment: "")
+        case .emptyImportantDoc:
+            return NSLocalizedString("空的重要文档", comment: "")
+        case .other:
+            return NSLocalizedString("其它空文件", comment: "")
+        }
+    }
+
+    private func tinyAdviceText(
+        _ code: String,
+        summary: RepoTinyFilesLogic.Summary) -> String {
+        switch code {
+        case "redundantPlaceholders":
+            return String(format: NSLocalizedString(
+                "有 %lld 个 .gitkeep 所在目录已有其它文件，占位已多余，可以删掉。",
+                comment: ""), summary.redundantPlaceholders)
+        case "emptyImportantDocs":
+            return String(format: NSLocalizedString(
+                "有 %lld 个 README/LICENSE 等重要文档是空的，补内容或删掉。",
+                comment: ""), summary.emptyImportantDocs)
+        case "manyEmptyFiles":
+            return String(format: NSLocalizedString(
+                "空文件有 %lld 个，偏多，建议逐类看看是不是占位残留。",
+                comment: ""), summary.emptyFiles)
+        default:
+            return NSLocalizedString(
+                "有同名同大小的极小文件，看看是不是复制出来的配置，能不能合并。",
+                comment: "")
+        }
+    }
+
+    /// 可执行文件与符号链接：按文件树 mode 真实属性分，
+    /// 脚本/二进制只按文件名粗分并明说；符号链接点开看到
+    /// 的是目标路径文本，不是目标文件内容。
+    private func modeFilesSection() -> some View {
+        let summary = RepoModeFilesLogic.analyze(entries: entries)
+        return Section {
+            if summary.executables.isEmpty
+                && summary.symlinks.isEmpty {
+                Text("没有可执行文件，也没有符号链接。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    "可执行文件",
+                    value: String(format: NSLocalizedString(
+                        "%lld 个 · 合计 %@", comment: ""),
+                        summary.executables.count,
+                        formatBytes(summary.executableBytes)))
+                if !summary.executables.isEmpty {
+                    Text(String(format: NSLocalizedString(
+                        "疑似脚本 %lld 个 · 疑似二进制 %lld 个 · 其它 %lld 个（只按文件名猜，不读内容）。",
+                        comment: ""),
+                        summary.scriptCount, summary.binaryCount,
+                        summary.otherExecCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    if summary.vendoredExecutables > 0 {
+                        Text(String(format: NSLocalizedString(
+                            "其中 %lld 个在第三方目录里。",
+                            comment: ""),
+                            summary.vendoredExecutables))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(summary.executables.prefix(20)) { file in
+                        treeFileRow(
+                            path: file.path,
+                            detail: execGuessTitle(file.guess),
+                            bytes: file.bytes)
+                    }
+                    if summary.executables.count > 20 {
+                        Text(String(format: NSLocalizedString(
+                            "另有 %lld 个未显示。", comment: ""),
+                            summary.executables.count - 20))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    if summary.executableUnknownSize > 0 {
+                        Text(String(format: NSLocalizedString(
+                            "另有 %lld 个可执行文件大小未知，未计入合计。",
+                            comment: ""),
+                            summary.executableUnknownSize))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                LabeledContent(
+                    "符号链接",
+                    value: String(format: NSLocalizedString(
+                        "%lld 个 · 目标路径合计 %@", comment: ""),
+                        summary.symlinks.count,
+                        formatBytes(summary.symlinkBytes)))
+                if !summary.symlinks.isEmpty {
+                    if summary.vendoredSymlinks > 0 {
+                        Text(String(format: NSLocalizedString(
+                            "其中 %lld 个在第三方目录里。",
+                            comment: ""),
+                            summary.vendoredSymlinks))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    ForEach(summary.symlinks.prefix(20)) { file in
+                        treeFileRow(
+                            path: file.path,
+                            detail: NSLocalizedString(
+                                "符号链接", comment: ""),
+                            bytes: file.bytes)
+                    }
+                    if summary.symlinks.count > 20 {
+                        Text(String(format: NSLocalizedString(
+                            "另有 %lld 个未显示。", comment: ""),
+                            summary.symlinks.count - 20))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    if summary.symlinkUnknownSize > 0 {
+                        Text(String(format: NSLocalizedString(
+                            "另有 %lld 个符号链接大小未知，未计入合计。",
+                            comment: ""),
+                            summary.symlinkUnknownSize))
+                            .font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            if summary.missingModeCount > 0
+                || summary.unknownModeCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 个文件没有 mode 信息、%lld 个 mode 无法识别，分不出是不是可执行或符号链接，未计入上面两类。",
+                    comment: ""),
+                    summary.missingModeCount,
+                    summary.unknownModeCount))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+            if summary.submoduleCount > 0 {
+                Text(String(format: NSLocalizedString(
+                    "另有 %lld 个子模块，不算文件，未计入。",
+                    comment: ""), summary.submoduleCount))
+                    .font(.caption).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("可执行文件与符号链接")
+        } footer: {
+            Text("按 Git 记录的 mode 分：100755 是可执行、120000 是符号链接、100644 是普通文件，不是按扩展名猜的；只有「疑似脚本/疑似二进制」是按文件名粗分，不读内容、不看 shebang，可能猜错。符号链接的大小是目标路径文本的长度，不是目标文件的体积，点开看到的也是那段路径文本。第三方目录里的单独标记；文件树被截断时只覆盖返回部分。")
+        }
+    }
+
+    private func execGuessTitle(
+        _ guess: RepoModeFilesLogic.ExecGuess?) -> String {
+        switch guess {
+        case .script:
+            return NSLocalizedString("疑似脚本", comment: "")
+        case .binary:
+            return NSLocalizedString("疑似二进制", comment: "")
+        case .other, nil:
+            return NSLocalizedString("可执行", comment: "")
+        }
+    }
+
     private func histogramSection() -> some View {
         let histogram = RepoSizeHistogramLogic.histogram(entries: entries)
         let maxFiles = max(histogram.buckets.map(\.files).max() ?? 0, 1)
