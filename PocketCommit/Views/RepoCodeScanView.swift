@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// 仓库代码扫描：文件行数统计（按语言/最大文件）+ TODO/FIXME 标记扫描。
 /// 逐个文件拉取（上限 300 个、单文件 256 KB），进度可见可取消；
@@ -21,6 +22,10 @@ struct RepoCodeScanView: View {
     @State private var markerFilter: RepoCodeScanLogic.Marker?
     @State private var query = ""
     @State private var scanTask: Task<Void, Never>?
+    /// 结果对应的分支：扫描后切换 Picker 不能让文件链接串到新分支
+    @State private var scannedBranch = ""
+    @State private var scanCancelled = false
+    @State private var copiedReport = false
 
     init(repo: Repository) {
         self.repo = repo
@@ -40,6 +45,7 @@ struct RepoCodeScanView: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .navigationTitle("行数与待办扫描")
+        .searchable(text: $query, prompt: "搜索标记内容或路径")
         .task { await loadBranches() }
         .onDisappear { scanTask?.cancel() }
     }
@@ -75,6 +81,10 @@ struct RepoCodeScanView: View {
             if let error {
                 Text(error).font(.footnote).foregroundStyle(.red)
             }
+            if scanCancelled, selection == nil, !scanning {
+                Text("扫描已取消，以下是已扫部分的结果。")
+                    .font(.footnote).foregroundStyle(.orange)
+            }
         } footer: {
             Text("逐个拉取文本文件统计（最多 300 个、单文件 256 KB），大文件、二进制与第三方目录会跳过并报数；注释行按行首符号近似。")
         }
@@ -85,6 +95,13 @@ struct RepoCodeScanView: View {
     private var summarySection: some View {
         Section("汇总") {
             if let selection {
+                if scanCancelled {
+                    Text("扫描已取消，以下是已扫部分的结果。")
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if !scannedBranch.isEmpty, scannedBranch != branch {
+                    LabeledContent("已扫描分支", value: scannedBranch)
+                }
                 LabeledContent("已扫描文件", value: "\(fileStats.count)")
                 LabeledContent("代码行", value: "\(fileStats.reduce(0) { $0 + $1.codeLines })")
                 LabeledContent("注释行", value: "\(fileStats.reduce(0) { $0 + $1.commentLines })")
@@ -99,6 +116,18 @@ struct RepoCodeScanView: View {
                     Text("仓库文件树被 GitHub 截断，统计只覆盖返回的部分。")
                         .font(.footnote).foregroundStyle(.orange)
                 }
+                Button {
+                    UIPasteboard.general.string = markdownReport
+                    copiedReport = true
+                } label: {
+                    Label(copiedReport ? "已复制扫描报告" : "复制扫描报告",
+                          systemImage: copiedReport ? "checkmark" : "doc.on.doc")
+                }
+                .disabled(scanning)
+                ShareLink(item: markdownReport) {
+                    Label("分享扫描报告", systemImage: "square.and.arrow.up")
+                }
+                .disabled(scanning)
             }
         }
     }
@@ -159,7 +188,7 @@ struct RepoCodeScanView: View {
         Section("行数最多的文件") {
             ForEach(RepoCodeScanLogic.largestFiles(fileStats)) { file in
                 NavigationLink {
-                    FileView(repo: repo, branch: branch, path: file.path,
+                    FileView(repo: repo, branch: scannedBranch.isEmpty ? branch : scannedBranch, path: file.path,
                              headSHA: headSHA)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -199,7 +228,7 @@ struct RepoCodeScanView: View {
             }
             ForEach(shown) { hit in
                 NavigationLink {
-                    FileView(repo: repo, branch: branch, path: hit.path,
+                    FileView(repo: repo, branch: scannedBranch.isEmpty ? branch : scannedBranch, path: hit.path,
                              headSHA: headSHA, initialLine: hit.line)
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
@@ -220,7 +249,6 @@ struct RepoCodeScanView: View {
         } footer: {
             Text("只认大写独立成词的 TODO / FIXME / HACK / XXX，点一条打开文件对应行。")
         }
-        .searchable(text: $query, prompt: "搜索标记内容或路径")
     }
 
     private func markerChip(title: String, count: Int,
@@ -237,6 +265,26 @@ struct RepoCodeScanView: View {
                             in: Capsule())
         }
         .buttonStyle(.plain)
+    }
+
+    private var markdownReport: String {
+        RepoCodeScanLogic.markdownReport(
+            repoFullName: repo.fullName,
+            branch: scannedBranch.isEmpty ? branch : scannedBranch,
+            files: fileStats, hits: hits,
+            labels: .init(
+                title: NSLocalizedString("行数与待办扫描", comment: ""),
+                branch: NSLocalizedString("分支", comment: ""),
+                summary: NSLocalizedString("汇总", comment: ""),
+                scannedFiles: NSLocalizedString("已扫描文件", comment: ""),
+                codeLines: NSLocalizedString("代码行", comment: ""),
+                commentLines: NSLocalizedString("注释行", comment: ""),
+                blankLines: NSLocalizedString("空行", comment: ""),
+                totalLines: NSLocalizedString("总行数", comment: ""),
+                byLanguage: NSLocalizedString("按语言（代码行）", comment: ""),
+                largestFiles: NSLocalizedString("行数最多的文件", comment: ""),
+                markers: NSLocalizedString("待办标记", comment: ""),
+                note: NSLocalizedString("逐个拉取文本文件统计（最多 300 个、单文件 256 KB），大文件、二进制与第三方目录会跳过并报数；注释行按行首符号近似。", comment: "")))
     }
 
     // MARK: - 扫描
@@ -256,6 +304,9 @@ struct RepoCodeScanView: View {
         failedFiles = 0
         progressDone = 0
         progressTotal = 0
+        scanCancelled = false
+        copiedReport = false
+        scannedBranch = branch
         defer { scanning = false }
         do {
             headSHA = try await GitHubAPI.shared.branchHeadSHA(repo: repo, branch: branch)
@@ -265,7 +316,7 @@ struct RepoCodeScanView: View {
             selection = selected
             progressTotal = selected.candidates.count
             for entry in selected.candidates {
-                if Task.isCancelled { break }
+                if Task.isCancelled { scanCancelled = true; break }
                 do {
                     let file = try await GitHubAPI.shared.fileContent(
                         repo: repo, path: entry.path, branch: branch)
@@ -278,14 +329,16 @@ struct RepoCodeScanView: View {
                         failedFiles += 1
                     }
                 } catch {
-                    if error.isCancellationError { break }
+                    if error.isCancellationError { scanCancelled = true; break }
                     failedFiles += 1
                 }
                 progressDone += 1
             }
             hits.sort { ($0.path, $0.line) < ($1.path, $1.line) }
         } catch {
-            if !error.isCancellationError {
+            if error.isCancellationError {
+                scanCancelled = true
+            } else {
                 self.error = error.localizedDescription
             }
         }

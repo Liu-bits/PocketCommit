@@ -42,8 +42,13 @@ struct RepoInsightsView: View {
                 } label: {
                     Label("行数与待办扫描", systemImage: "text.magnifyingglass")
                 }
+                NavigationLink {
+                    RepoSizeView(repo: repo)
+                } label: {
+                    Label("仓库体积分析", systemImage: "externaldrive")
+                }
             } footer: {
-                Text("统计各语言代码行数，并扫描 TODO / FIXME 等待办标记。")
+                Text("统计各语言代码行数并扫描 TODO / FIXME 等待办标记；体积分析只用文件树大小，不下载文件。")
             }
             trafficSection
             sourcesSection

@@ -38272,6 +38272,1270 @@
           }
         }
       }
+    },
+    "仓库体积分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository Size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库体积分析"
+          }
+        }
+      }
+    },
+    "统计各语言代码行数并扫描 TODO / FIXME 等待办标记；体积分析只用文件树大小，不下载文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count code lines by language and scan TODO / FIXME markers; size analysis uses tree sizes only, without downloading files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计各语言代码行数并扫描 TODO / FIXME 等待办标记；体积分析只用文件树大小，不下载文件。"
+          }
+        }
+      }
+    },
+    "正在拉取文件树…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetching the file tree…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在拉取文件树…"
+          }
+        }
+      }
+    },
+    "开始分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start analysis"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始分析"
+          }
+        }
+      }
+    },
+    "重新分析": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyze again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新分析"
+          }
+        }
+      }
+    },
+    "只用文件树里的大小，不下载文件内容；合计是所选分支当前快照，不含 Git 历史。Git LFS 文件在树里只是指针，真实体积不在内。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uses sizes from the file tree only, without downloading contents. The total is the selected branch's current snapshot, excluding Git history. Git LFS files appear as pointers, so their real size is not included."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只用文件树里的大小，不下载文件内容；合计是所选分支当前快照，不含 Git 历史。Git LFS 文件在树里只是指针，真实体积不在内。"
+          }
+        }
+      }
+    },
+    "文件总大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total file size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件总大小"
+          }
+        }
+      }
+    },
+    "目录数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directories"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录数"
+          }
+        }
+      }
+    },
+    "空文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空文件"
+          }
+        }
+      }
+    },
+    "单个文件大小中位数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Median file size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单个文件大小中位数"
+          }
+        }
+      }
+    },
+    "单个文件平均大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mean file size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单个文件平均大小"
+          }
+        }
+      }
+    },
+    "最大的 10 个文件占比": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share of 10 largest files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大的 10 个文件占比"
+          }
+        }
+      }
+    },
+    "GitHub 报告的仓库大小": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository size reported by GitHub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 报告的仓库大小"
+          }
+        }
+      }
+    },
+    "GitHub 报告值含 Git 历史等，与上面当前分支文件合计口径不同，不能直接相减。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub's reported size includes Git history and more, so it is not directly comparable to the current-branch file total above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 报告值含 Git 历史等，与上面当前分支文件合计口径不同，不能直接相减。"
+          }
+        }
+      }
+    },
+    "有 %lld 个文件 GitHub 没给大小，未计入合计。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub gave no size for %lld files; they are not included in the total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件 GitHub 没给大小，未计入合计。"
+          }
+        }
+      }
+    },
+    "最大的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最大的文件"
+          }
+        }
+      }
+    },
+    "这个分支没有文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This branch has no files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个分支没有文件。"
+          }
+        }
+      }
+    },
+    "按顶层目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By top-level directory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按顶层目录"
+          }
+        }
+      }
+    },
+    "按扩展名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By extension"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名"
+          }
+        }
+      }
+    },
+    "无扩展名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No extension"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无扩展名"
+          }
+        }
+      }
+    },
+    "还有 %lld 种扩展名未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more extensions are not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 种扩展名未显示。"
+          }
+        }
+      }
+    },
+    "按文件大小分布": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By file size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按文件大小分布"
+          }
+        }
+      }
+    },
+    "%lld 个 · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个 · %@"
+          }
+        }
+      }
+    },
+    "小于 1 KB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 1 KB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "小于 1 KB"
+          }
+        }
+      }
+    },
+    "10 MB 以上": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 MB and up"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 MB 以上"
+          }
+        }
+      }
+    },
+    "扫描已取消，以下是已扫部分的结果。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan cancelled. Results below cover only the files scanned so far."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "扫描已取消，以下是已扫部分的结果。"
+          }
+        }
+      }
+    },
+    "已扫描分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanned branch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已扫描分支"
+          }
+        }
+      }
+    },
+    "复制扫描报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy scan report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制扫描报告"
+          }
+        }
+      }
+    },
+    "已复制扫描报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan report copied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制扫描报告"
+          }
+        }
+      }
+    },
+    "分享扫描报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share scan report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享扫描报告"
+          }
+        }
+      }
+    },
+    "文件数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件数"
+          }
+        }
+      }
+    },
+    "大文件阈值": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large-file threshold"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大文件阈值"
+          }
+        }
+      }
+    },
+    "大于 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Larger than %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大于 %@"
+          }
+        }
+      }
+    },
+    "没有超过这个大小的文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files larger than this."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有超过这个大小的文件。"
+          }
+        }
+      }
+    },
+    "%lld 个大文件合计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld large files in total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个大文件合计"
+          }
+        }
+      }
+    },
+    "有 %lld 个文件超过 GitHub 100 MB 上限，正常推送会被拒绝（多半是 LFS 或历史遗留）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files exceed GitHub's 100 MB limit and would be rejected on push (likely LFS or legacy)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件超过 GitHub 100 MB 上限，正常推送会被拒绝（多半是 LFS 或历史遗留）。"
+          }
+        }
+      }
+    },
+    "有 %lld 个文件超过 50 MB，推送时 GitHub 会警告，建议改用 Git LFS。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files exceed 50 MB; GitHub warns on push. Consider Git LFS."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件超过 50 MB，推送时 GitHub 会警告，建议改用 Git LFS。"
+          }
+        }
+      }
+    },
+    "超过 100 MB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 100 MB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过 100 MB"
+          }
+        }
+      }
+    },
+    "超过 50 MB": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 50 MB"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过 50 MB"
+          }
+        }
+      }
+    },
+    "还有 %lld 个大文件未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more large files not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 个大文件未显示。"
+          }
+        }
+      }
+    },
+    "大文件清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大文件清单"
+          }
+        }
+      }
+    },
+    "GitHub 单文件超过 50 MB 推送警告、超过 100 MB 拒绝；LFS 文件在树里只是指针，不会出现在这里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub warns on push for files over 50 MB and rejects over 100 MB. LFS files are only pointers in the tree and won't appear here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 单文件超过 50 MB 推送警告、超过 100 MB 拒绝；LFS 文件在树里只是指针，不会出现在这里。"
+          }
+        }
+      }
+    },
+    "没有内容完全相同的文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files with identical content."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有内容完全相同的文件。"
+          }
+        }
+      }
+    },
+    "%lld 组重复 · %lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld duplicate groups · %lld files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 组重复 · %lld 个文件"
+          }
+        }
+      }
+    },
+    "可省 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可省 %@"
+          }
+        }
+      }
+    },
+    "%lld 份 · 每份 %@ · 可省 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld copies · %@ each · save %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 份 · 每份 %@ · 可省 %@"
+          }
+        }
+      }
+    },
+    "还有 %lld 组重复未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more duplicate groups not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还有 %lld 组重复未显示。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个空文件（不占体积，未计入重复）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus %lld empty files (no size, not counted as duplicates)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个空文件（不占体积，未计入重复）。"
+          }
+        }
+      }
+    },
+    "有 %lld 个文件 GitHub 没给大小，无法判定是否重复。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub gave no size for %lld files, so duplicates can't be determined for them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件 GitHub 没给大小，无法判定是否重复。"
+          }
+        }
+      }
+    },
+    "重复文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duplicate Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重复文件"
+          }
+        }
+      }
+    },
+    "按 Git blob SHA 判定：SHA 相同就是内容逐字节相同；大小相同但内容不同不算重复。只留一份能省的体积如上。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Judged by Git blob SHA: same SHA means byte-identical content; same size with different content is not a duplicate. Savings from keeping one copy are shown above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按 Git blob SHA 判定：SHA 相同就是内容逐字节相同；大小相同但内容不同不算重复。只留一份能省的体积如上。"
+          }
+        }
+      }
+    },
+    "已分析分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analyzed Branch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已分析分支"
+          }
+        }
+      }
+    },
+    "子模块": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Submodules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子模块"
+          }
+        }
+      }
+    },
+    "依赖文件清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dependency Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依赖文件清单"
+          }
+        }
+      }
+    },
+    "没有发现常见的依赖清单或锁文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No common dependency manifests or lockfiles found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现常见的依赖清单或锁文件。"
+          }
+        }
+      }
+    },
+    "%lld 个生态 · %lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ecosystems · %lld files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个生态 · %lld 个文件"
+          }
+        }
+      }
+    },
+    "清单 %lld · 锁文件 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld manifests · %lld lockfiles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清单 %lld · 锁文件 %lld"
+          }
+        }
+      }
+    },
+    "未发现锁文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No lockfile found"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未发现锁文件"
+          }
+        }
+      }
+    },
+    "清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifest"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清单"
+          }
+        }
+      }
+    },
+    "配置": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Config"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置"
+          }
+        }
+      }
+    },
+    "另有 %lld 个依赖文件在第三方目录里，未计入（不是本项目自己的）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more dependency files are inside vendored directories and not counted (they are not this project's own)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个依赖文件在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "按文件名识别各生态的清单与锁文件，只看文件树不解析依赖本身；解析依赖去安全页的依赖图（需要仓库开启）。同名普通文件可能误认。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manifests and lockfiles are recognized by filename from the file tree only; dependencies themselves are not parsed here. For that, use the dependency graph on the Security page (the repository must enable it). Ordinary files with the same name may be misidentified."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按文件名识别各生态的清单与锁文件，只看文件树不解析依赖本身；解析依赖去安全页的依赖图（需要仓库开启）。同名普通文件可能误认。"
+          }
+        }
+      }
+    },
+    "没有发现常见的 CI 配置文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No common CI configuration files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现常见的 CI 配置文件。"
+          }
+        }
+      }
+    },
+    "%lld 个服务 · %lld 个文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld services · %lld files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个服务 · %lld 个文件"
+          }
+        }
+      }
+    },
+    "GitHub Actions 工作流 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld GitHub Actions workflows"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Actions 工作流 %lld 个"
+          }
+        }
+      }
+    },
+    "另有 %lld 个 CI 配置文件在第三方目录里，未计入（不是本项目自己的）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more CI files are in vendored directories and not counted (not this project's own)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个 CI 配置文件在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "CI 配置文件清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CI Configuration Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CI 配置文件清单"
+          }
+        }
+      }
+    },
+    "按各家 CI 的约定路径识别，只看文件树不解析内容；通用文件名（如 pipeline.yml）不猜。GitHub Actions 的触发与运行在 Actions 页。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recognized by each CI service's conventional paths, from the file tree only — contents aren't parsed, and generic names (like pipeline.yml) aren't guessed. Trigger and watch GitHub Actions on the Actions page."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按各家 CI 的约定路径识别，只看文件树不解析内容；通用文件名（如 pipeline.yml）不猜。GitHub Actions 的触发与运行在 Actions 页。"
+          }
+        }
+      }
+    },
+    "流水线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pipeline"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "流水线"
+          }
+        }
+      }
+    },
+    "脚本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Script"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "脚本"
+          }
+        }
+      }
+    },
+    "没有发现许可证类文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No license files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现许可证类文件。"
+          }
+        }
+      }
+    },
+    "根目录许可证 %lld 份": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld root license files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录许可证 %lld 份"
+          }
+        }
+      }
+    },
+    "文件名无提示": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No filename hint"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件名无提示"
+          }
+        }
+      }
+    },
+    "根目录没有许可证文件：默认保留全部权利，别人不能合法复用（子目录或 NOTICE 不算）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No license file at the root: all rights are reserved by default and others can't legally reuse this (a subdirectory license or NOTICE doesn't count)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录没有许可证文件：默认保留全部权利，别人不能合法复用（子目录或 NOTICE 不算）。"
+          }
+        }
+      }
+    },
+    "根目录有多份许可证文件：可能是双重许可，也可能需要人工确认以哪份为准。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Multiple license files at the root: this may be dual licensing, or someone needs to confirm which one applies."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录有多份许可证文件：可能是双重许可，也可能需要人工确认以哪份为准。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个许可证类文件在第三方目录里，未计入（是依赖自己的）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more license files are in vendored directories and not counted (they belong to dependencies)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个许可证类文件在第三方目录里，未计入（是依赖自己的）。"
+          }
+        }
+      }
+    },
+    "许可证文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "License Files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "许可证文件"
+          }
+        }
+      }
+    },
+    "按文件名找全仓库的 LICENSE/COPYING/NOTICE 等文件，根目录与子目录分开报；文件名后缀（如 LICENSE-MIT）只是提示，真正条款以文件内容为准。GitHub 识别的那一份在仓库概览的许可证详情里。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Finds LICENSE/COPYING/NOTICE files across the repository by name, root and subdirectories reported separately; a filename suffix (like LICENSE-MIT) is only a hint — the file contents govern. The license GitHub recognizes is in the overview's license details."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按文件名找全仓库的 LICENSE/COPYING/NOTICE 等文件，根目录与子目录分开报；文件名后缀（如 LICENSE-MIT）只是提示，真正条款以文件内容为准。GitHub 识别的那一份在仓库概览的许可证详情里。"
+          }
+        }
+      }
+    },
+    "子目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subdirectory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子目录"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -66,6 +66,8 @@ struct Repository: Codable, Identifiable, Hashable {
     /// Watch 这个仓库的人数（单仓库接口才带 subscribers_count，
     /// 列表接口的 watchers_count 其实是星标数别名，不用它冒充）。
     var subscribersCount: Int? = nil
+    /// GitHub 报告的仓库大小（KB，含历史）；缺失不猜。
+    var sizeKB: Int? = nil
 
     struct ParentRepo: Codable, Hashable {
         let fullName: String
@@ -109,6 +111,7 @@ struct Repository: Codable, Identifiable, Hashable {
         case deleteBranchOnMerge = "delete_branch_on_merge"
         case parent, source, license
         case subscribersCount = "subscribers_count"
+        case sizeKB = "size"
     }
 
     var ownerLogin: String { owner.login }

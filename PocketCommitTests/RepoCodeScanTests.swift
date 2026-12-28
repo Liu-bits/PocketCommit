@@ -98,4 +98,54 @@ final class RepoCodeScanTests: XCTestCase {
         XCTAssertEqual(RepoCodeScanLogic.filteredHits(hits, marker: nil, query: "sources").count, 2)
         XCTAssertEqual(RepoCodeScanLogic.filteredHits(hits, marker: .todo, query: "崩溃").count, 0)
     }
+
+    func testCRLFAndNoCommentLanguages() {
+        let crlf = RepoCodeScanLogic.stats(path: "A.swift",
+                                           text: "// c\r\n\r\nlet a = 1\r\n")
+        XCTAssertEqual(crlf.totalLines, 3)
+        XCTAssertEqual(crlf.blankLines, 1)
+        XCTAssertEqual(crlf.commentLines, 1)
+        XCTAssertEqual(crlf.codeLines, 1)
+        // Markdown 列表符、JSON 内容不能误算注释
+        let md = RepoCodeScanLogic.stats(path: "README.md", text: "* item\n# Title")
+        XCTAssertEqual(md.commentLines, 0)
+        XCTAssertEqual(md.codeLines, 2)
+        let json = RepoCodeScanLogic.stats(path: "a.json", text: "// not comment")
+        XCTAssertEqual(json.commentLines, 0)
+        // 子模块（commit）不算文件
+        let sel = RepoCodeScanLogic.select(from: [entry("sub", type: "commit"),
+                                                  entry("a.swift")])
+        XCTAssertEqual(sel.candidates.map(\.path), ["a.swift"])
+        XCTAssertEqual(sel.totalBlobs, 1)
+    }
+
+    func testMarkerChineseAdjacencyAndCRLF() {
+        let hits = RepoCodeScanLogic.markerHits(
+            path: "A.swift", text: "// 修复TODO 这里\r\n// TODO修复\r\nlet myTODO = 1")
+        XCTAssertEqual(hits.map { "\($0.marker.rawValue)@\($0.line)" },
+                       ["TODO@1", "TODO@2"])
+        XCTAssertFalse(hits[0].text.contains("\r"))
+    }
+
+    func testMarkdownReportEscapesAndCounts() {
+        let files = [RepoCodeScanLogic.stats(path: "a|b.swift", text: "let a = 1\n// TODO: x|y")]
+        let hits = RepoCodeScanLogic.markerHits(path: "a|b.swift", text: "// TODO: x|y")
+        let labels = RepoCodeScanLogic.ReportLabels(
+            title: "Scan", branch: "Branch", summary: "Summary",
+            scannedFiles: "Files", codeLines: "Code", commentLines: "Comments",
+            blankLines: "Blank", totalLines: "Total", byLanguage: "By language",
+            largestFiles: "Largest", markers: "Markers", note: "Approx.")
+        let report = RepoCodeScanLogic.markdownReport(
+            repoFullName: "o/r", branch: "main", files: files, hits: hits,
+            labels: labels)
+        XCTAssertTrue(report.contains("# Scan — o/r"))
+        XCTAssertTrue(report.contains("- Files: 1"))
+        XCTAssertTrue(report.contains("a\\|b.swift"))
+        XCTAssertTrue(report.contains("**TODO**"))
+        XCTAssertTrue(report.contains("> Approx."))
+        // 空结果也生成完整报告，不崩
+        let empty = RepoCodeScanLogic.markdownReport(
+            repoFullName: "o/r", branch: "main", files: [], hits: [], labels: labels)
+        XCTAssertTrue(empty.contains("## Markers (0)"))
+    }
 }

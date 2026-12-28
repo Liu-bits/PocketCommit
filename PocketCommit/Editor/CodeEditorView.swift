@@ -429,6 +429,8 @@ struct CodeEditorView: UIViewRepresentable {
                         + self.parent.searchOptions.cacheKey
                 }
                 (textView.superview as? EditorContainerView)?.gutter.setNeedsDisplay()
+                // 程序化重高亮可能改变撤销栈，按钮状态重新对齐系统
+                self.refreshUndoState()
             }
             highlightWork = work
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)
