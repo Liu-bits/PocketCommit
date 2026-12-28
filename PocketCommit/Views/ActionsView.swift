@@ -37,6 +37,8 @@ struct ActionsView: View {
     @State private var showEnvironments = false
     @State private var showCaches = false
     @State private var favoriteIDs: Set<Int> = []
+    /// 收藏排序结果缓存：body 不再每次渲染重新排序
+    @State private var sortedWorkflows: [Workflow] = []
 
     var body: some View {
         Group {
@@ -51,130 +53,49 @@ struct ActionsView: View {
                     Task { await load() }
                 }
             } else {
-                List {
-                    if let notice {
-                        Section {
-                            Text(notice).foregroundStyle(Theme.green).font(.subheadline)
-                        }
-                    }
-                    if let errorMessage {
-                        Section {
-                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
-                        }
-                    }
-                    if workflows.isEmpty {
-                        Section("工作流") {
-                            Text("这个仓库还没有工作流。在 .github/workflows 下加一个 YAML 文件后，这里就能触发和查看构建。")
-                                .foregroundStyle(Theme.textSecondary)
+                // 卡片 + LazyVStack：只渲染可见行，长运行列表滑动不卡
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        if let notice {
+                            Text(notice).foregroundStyle(Theme.green)
                                 .font(.subheadline)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14).cardStyle()
                         }
+                        if let errorMessage {
+                            Text(errorMessage).foregroundStyle(Theme.red)
+                                .font(.subheadline)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(14).cardStyle()
+                        }
+                        runWorkflowCard
+                        workflowsCard
+                        recentRunsCard
                     }
-                    if !workflows.isEmpty {
-                        Section("工作流（点播放手动触发）") {
-                            ForEach(WorkflowFavorites.sorted(workflows, favorites: favoriteIDs)) { workflow in
-                                HStack(spacing: 12) {
-                                    Image(systemName: "play.circle.fill")
-                                        .foregroundStyle(Theme.green)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(workflow.name)
-                                            .foregroundStyle(Theme.textPrimary)
-                                        Text(workflow.path)
-                                            .font(.caption.monospaced())
-                                            .foregroundStyle(Theme.textSecondary)
-                                    }
-                                    Spacer()
-                                    Button {
-                                        favoriteIDs = WorkflowFavorites.toggle(
-                                            repoFullName: repo.fullName, workflowID: workflow.id)
-                                    } label: {
-                                        Image(systemName: favoriteIDs.contains(workflow.id)
-                                              ? "pin.fill" : "pin")
-                                            .foregroundStyle(favoriteIDs.contains(workflow.id)
-                                                             ? Theme.orange : Theme.textSecondary)
-                                    }
-                                    .buttonStyle(.plain)
-                                    .iconButtonAccessibility(
-                                        favoriteIDs.contains(workflow.id)
-                                            ? "取消收藏工作流" : "收藏工作流")
-                                    .accessibilityValue(
-                                        favoriteIDs.contains(workflow.id)
-                                            ? "已收藏" : "未收藏")
-                                    if workflow.state != "active" {
-                                        StatusBadge(text: workflowStateText(workflow.state), color: Theme.orange)
-                                    }
-                                    Button {
-                                        Task { await toggleWorkflow(workflow) }
-                                    } label: {
-                                        if togglingWorkflowID == workflow.id {
-                                            ProgressView().controlSize(.small)
-                                        } else {
-                                            Text(LocalizedStringKey(workflow.state == "active" ? "禁用" : "启用"))
-                                        }
-                                    }
-                                    .buttonStyle(.glass)
-                                    .controlSize(.small)
-                                    .disabled(togglingWorkflowID != nil)
-                                    Button("触发") { dispatchTarget = workflow }
-                                        .buttonStyle(.glass)
-                                        .controlSize(.small)
-                                        .disabled(workflow.state != "active")
-                                }
-                            }
-                        }
-                    }
-                    Section("仓库设置") {
-                        Button {
-                            showVariables = true
-                        } label: {
-                            Label("Actions 变量", systemImage: "slider.horizontal.3")
-                        }
-                        Button {
-                            showSecrets = true
-                        } label: {
-                            Label("Actions 密钥", systemImage: "lock.shield")
-                        }
-                        Button {
-                            showEnvironments = true
-                        } label: {
-                            Label("Actions 环境", systemImage: "shippingbox")
-                        }
-                        Button {
-                            showCaches = true
-                        } label: {
-                            Label("Actions 缓存", systemImage: "internaldrive")
-                        }
-                    }
-                    Section("最近运行") {
-                        if runs.isEmpty {
-                            Text("还没有运行记录").foregroundStyle(Theme.textSecondary)
-                        }
-                        ForEach(runs) { run in
-                            NavigationLink {
-                                RunDetailView(repo: repo, run: run)
-                            } label: {
-                                RunRow(run: run)
-                            }
-                        }
-                    }
+                    .padding(16)
                 }
-                .listStyle(.plain)
-                .scrollContentBackground(.hidden)
             }
         }
         .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    showSecrets = true
+            // 变量/密钥/环境/缓存收进 … 菜单，顶栏不再排一排图标
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    Button { showVariables = true } label: {
+                        Label("Actions 变量", systemImage: "slider.horizontal.3")
+                    }
+                    Button { showSecrets = true } label: {
+                        Label("Actions 密钥", systemImage: "lock.shield")
+                    }
+                    Button { showEnvironments = true } label: {
+                        Label("Actions 环境", systemImage: "shippingbox")
+                    }
+                    Button { showCaches = true } label: {
+                        Label("Actions 缓存", systemImage: "internaldrive")
+                    }
                 } label: {
-                    Image(systemName: "lock.shield")
+                    Image(systemName: "ellipsis.circle")
                 }
-                .iconButtonAccessibility("Secrets")
-                Button {
-                    showVariables = true
-                } label: {
-                    Image(systemName: "slider.horizontal.3")
-                }
-                .iconButtonAccessibility("变量")
+                .iconButtonAccessibility("更多操作")
             }
         }
         .refreshable { await load() }
@@ -200,6 +121,168 @@ struct ActionsView: View {
                 }
             }
         }
+    }
+
+    /// 演示图顶部：收藏/第一个可用工作流 + 蓝色 Run workflow 大按钮
+    @ViewBuilder
+    private var runWorkflowCard: some View {
+        if let primary = sortedWorkflows.first(where: { $0.state == "active" }) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.circle.fill")
+                        .foregroundStyle(Theme.green)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(primary.name)
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Text(primary.path)
+                            .font(.caption.monospaced())
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer()
+                    Label(branch, systemImage: "arrow.triangle.branch")
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .glassEffect(.regular, in: Capsule())
+                }
+                Button {
+                    dispatchTarget = primary
+                } label: {
+                    Label("触发运行", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 4)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.blue)
+                .controlSize(.large)
+            }
+            .padding(16)
+            .cardStyle()
+        }
+    }
+
+    @ViewBuilder
+    private var workflowsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("工作流")
+                .font(.headline)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.bottom, 8)
+            if workflows.isEmpty {
+                Text("这个仓库还没有工作流。在 .github/workflows 下加一个 YAML 文件后，这里就能触发和查看构建。")
+                    .foregroundStyle(Theme.textSecondary)
+                    .font(.subheadline)
+            } else {
+                ForEach(Array(sortedWorkflows.enumerated()), id: \.element.id) { index, workflow in
+                    if index > 0 { Divider().padding(.leading, 36) }
+                    workflowRow(workflow)
+                }
+            }
+        }
+        .padding(16)
+        .cardStyle()
+    }
+
+    private func workflowRow(_ workflow: Workflow) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: "play.circle.fill")
+                .foregroundStyle(workflow.state == "active"
+                                 ? Theme.green : Theme.textSecondary)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(workflow.name)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                Text(workflow.path)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+            }
+            Spacer()
+            if workflow.state != "active" {
+                StatusBadge(text: workflowStateText(workflow.state), color: Theme.orange)
+            }
+            // 收藏/启用禁用/触发收进行尾 …，行面只留名字与状态
+            Menu {
+                Button {
+                    favoriteIDs = WorkflowFavorites.toggle(
+                        repoFullName: repo.fullName, workflowID: workflow.id)
+                    sortedWorkflows = WorkflowFavorites.sorted(
+                        workflows, favorites: favoriteIDs)
+                } label: {
+                    Label(favoriteIDs.contains(workflow.id)
+                          ? "取消收藏工作流" : "收藏工作流",
+                          systemImage: favoriteIDs.contains(workflow.id)
+                              ? "pin.slash" : "pin")
+                }
+                Button {
+                    Task { await toggleWorkflow(workflow) }
+                } label: {
+                    Label(LocalizedStringKey(workflow.state == "active" ? "禁用" : "启用"),
+                          systemImage: workflow.state == "active"
+                              ? "pause.circle" : "play.circle")
+                }
+                .disabled(togglingWorkflowID != nil)
+                Button {
+                    dispatchTarget = workflow
+                } label: {
+                    Label("触发", systemImage: "play.fill")
+                }
+                .disabled(workflow.state != "active")
+            } label: {
+                if togglingWorkflowID == workflow.id {
+                    ProgressView().controlSize(.small)
+                        .frame(width: 36, height: 36)
+                } else {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 36, height: 36)
+                        .contentShape(Rectangle())
+                }
+            }
+            .foregroundStyle(Theme.textSecondary)
+            .iconButtonAccessibility("更多操作")
+        }
+        .padding(.vertical, 8)
+    }
+
+    /// 演示图 Recent runs 卡片
+    private var recentRunsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text("最近运行")
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                Spacer()
+                if !runs.isEmpty {
+                    Text("\(runs.count)")
+                        .font(.caption.weight(.semibold).monospacedDigit())
+                        .foregroundStyle(Theme.textSecondary)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 2)
+                        .background(Theme.surface, in: Capsule())
+                }
+            }
+            .padding(.bottom, 8)
+            if runs.isEmpty {
+                Text("还没有运行记录").foregroundStyle(Theme.textSecondary)
+            } else {
+                ForEach(Array(runs.enumerated()), id: \.element.id) { index, run in
+                    if index > 0 { Divider().padding(.leading, 36) }
+                    NavigationLink {
+                        RunDetailView(repo: repo, run: run)
+                    } label: {
+                        RunRow(run: run)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+        .padding(16)
+        .cardStyle()
     }
 
     private func workflowStateText(_ state: String) -> LocalizedStringKey {
@@ -237,6 +320,8 @@ struct ActionsView: View {
             async let wf = GitHubAPI.shared.workflows(repo: repo)
             async let rn = GitHubAPI.shared.runs(repo: repo)
             workflows = try await wf
+            sortedWorkflows = WorkflowFavorites.sorted(
+                workflows, favorites: favoriteIDs)
             runs = try await rn
             errorMessage = nil
         } catch {
@@ -265,7 +350,13 @@ struct RunRow: View {
                 .foregroundStyle(Theme.textSecondary)
             }
             Spacer()
-            StatusBadge(text: LocalizedStringKey(run.statusText), color: statusColor)
+            // 行内徽章用纯色胶囊不用玻璃：几十行同时挂 glassEffect 滑动发卡
+            Text(LocalizedStringKey(run.statusText))
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(statusColor)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 3)
+                .background(statusColor.opacity(0.14), in: Capsule())
         }
         .padding(.vertical, 2)
     }

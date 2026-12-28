@@ -33,8 +33,23 @@ struct FileView: View {
     @State private var outlineSymbols: [SymbolItem] = []
     @State private var scrollToLine: Int?
     @State private var showSnippetShare = false
+    @State private var showCompileTest = false
     @State private var autosaveTask: Task<Void, Never>?
     @State private var autosaveState: AutosaveState = .idle
+    @State private var showCommit = false
+    @State private var shareItem: ShareFileItem?
+    /// 派生数据缓存：折叠区/行数字节/diff 徽章都不在 body 里现算，
+    /// 否则每次渲染（打字、滚动触发重绘）都要全文件扫描，滑动发卡。
+    @State private var cachedFoldRegions: [FoldRegion] = []
+    @State private var cachedLineCount = 0
+    @State private var cachedCharacterCount = 0
+    @State private var cachedByteCount = 0
+    @State private var cachedFormat: FileTextFormat?
+    @State private var diffAdded = 0
+    @State private var diffRemoved = 0
+    @State private var derivedTask: Task<Void, Never>?
+
+    struct ShareFileItem: Identifiable { let url: URL; var id: String { url.path } }
 
     enum AutosaveState: Equatable {
         case idle            // 没改过 / 已与原文一致
@@ -88,24 +103,13 @@ struct FileView: View {
         }
     }
 
-    /// 可折叠区域（大括号+缩进）；只在只读代码显示时算，编辑打字不重复扫
-    private var foldRegions: [FoldRegion] {
-        guard mode != .edit, !isImage else { return [] }
-        return CodeFolding.regions(in: editedText)
-    }
+    /// 可折叠区域走缓存（refreshFoldRegions 在打开/离开编辑时算一次），
+    /// body 只读缓存，不再每次渲染全文件扫描。
+    private var foldRegions: [FoldRegion] { cachedFoldRegions }
 
     var body: some View {
         VStack(spacing: 0) {
-            if !isImage {
-                Picker("模式", selection: $mode) {
-                    if hasPreview { Text(Mode.preview.label).tag(Mode.preview) }
-                    Text(Mode.code.label).tag(Mode.code)
-                    Text(Mode.edit.label).tag(Mode.edit)
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-            }
+            editorHeader
 
             if let cachedAt {
                 Label(String(format: NSLocalizedString(
@@ -176,15 +180,18 @@ struct FileView: View {
             }
 
             if !isImage && !loading && errorMessage == nil {
-                editorStatusBar
+                editorGlassToolbar
             }
         }
         .appBackground()
-        .navigationTitle((path as NSString).lastPathComponent)
+        // 文件名/路径已在演示图式顶栏里，导航栏只留返回与 … 菜单，不重复占高
+        .navigationTitle("")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar { fileToolbar }
         .task {
             await load()
+            refreshFoldRegions()
+            refreshDerivedStats(immediate: true)
             if let initialLine, initialLine > 0, errorMessage == nil, !isImage {
                 mode = .code
                 scrollToLine = initialLine
@@ -207,6 +214,16 @@ struct FileView: View {
         }
         .sheet(isPresented: $showSnippetShare) {
             SnippetShareView(repo: repo, branch: branch, path: path, source: editedText)
+        }
+        .sheet(isPresented: $showCompileTest) {
+            SwiftCompileTestView(repo: repo, branch: branch, path: path,
+                                 source: editedText, isDirty: isDirty)
+        }
+        .sheet(isPresented: $showCommit) {
+            CommitReviewView(repo: repo, branch: branch)
+        }
+        .sheet(item: $shareItem) { item in
+            DraftShareSheet(url: item.url)
         }
         .sheet(isPresented: $showLineJump) {
             lineJumpSheet
@@ -231,6 +248,11 @@ struct FileView: View {
         }
         .onChange(of: editedText) { _, _ in
             scheduleAutosave()
+            refreshDerivedStats(immediate: false)
+        }
+        .onChange(of: mode) { _, newMode in
+            // 编辑里改过的内容离开编辑后才重算折叠区，打字过程不扫文件
+            if newMode != .edit { refreshFoldRegions() }
         }
         .onChange(of: findText) { _, _ in
             currentMatchIndex = nil
@@ -242,6 +264,7 @@ struct FileView: View {
         }
         .onDisappear {
             autosaveTask?.cancel()
+            derivedTask?.cancel()
             // 离开页面自动存草稿防丢：切到预览/代码页再离开也一样，
             // 不能只认编辑模式（loading/加载失败时 isDirty 为 false，不会误存）
             if !loading && errorMessage == nil && isDirty { saveDraft() }
@@ -249,20 +272,176 @@ struct FileView: View {
     }
 
 
-    // MARK: 工具栏（拆分避免 body 表达式过大编译超时）
+    // MARK: 演示图顶栏：文件名+路径 / Edit-Preview / +N/-N 徽章 / 分支+已保存 / 蓝色 Commit
+
+    private var editorHeader: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text((path as NSString).lastPathComponent)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+                if diffAdded > 0 || diffRemoved > 0 {
+                    HStack(spacing: 5) {
+                        Text("+\(diffAdded)").foregroundStyle(Theme.green)
+                        Text("−\(diffRemoved)").foregroundStyle(Theme.red)
+                    }
+                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
+                    .glassEffect(.regular, in: Capsule())
+                    .accessibilityElement(children: .combine)
+                }
+                Spacer(minLength: 4)
+                if !isImage { modeToggle }
+            }
+            Text(path)
+                .font(.caption.monospaced())
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            if !isImage {
+                HStack(spacing: 8) {
+                    Label(branch, systemImage: "arrow.triangle.branch")
+                        .font(.caption.weight(.medium))
+                        .lineLimit(1)
+                        .padding(.horizontal, 9)
+                        .padding(.vertical, 4)
+                        .glassEffect(.regular, in: Capsule())
+                    savedStateLabel
+                    Spacer(minLength: 4)
+                    Button {
+                        if isDirty { saveDraft() }
+                        showCommit = true
+                    } label: {
+                        Label("提交", systemImage: "arrow.up.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.blue)
+                    .controlSize(.small)
+                    .disabled(loading || errorMessage != nil
+                              || (!isDirty
+                                  && drafts.changes(repo: repo.fullName,
+                                                    branch: branch).isEmpty))
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 10)
+    }
+
+    /// Edit / Preview 两段切换（演示图）：Preview 在有预览时是渲染预览，
+    /// 无预览时是只读代码；纯代码模式仍可在 … 菜单里显式进入，不删功能。
+    private var modeToggle: some View {
+        HStack(spacing: 2) {
+            modeSegment(title: Mode.preview.label, selected: mode != .edit) {
+                mode = hasPreview ? .preview : .code
+            }
+            modeSegment(title: Mode.edit.label, selected: mode == .edit) {
+                mode = .edit
+            }
+        }
+        .padding(2)
+        .glassEffect(.regular, in: Capsule())
+    }
+
+    private func modeSegment(title: LocalizedStringKey, selected: Bool,
+                             action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 13)
+                .padding(.vertical, 5)
+                .background(selected ? Theme.accent : Color.clear, in: Capsule())
+                .foregroundStyle(selected ? Color.white : Theme.textSecondary)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    /// 分支行右侧的保存状态：没改动也明说「已保存」，不留空白让人猜。
+    @ViewBuilder
+    private var savedStateLabel: some View {
+        switch autosaveState {
+        case .pending:
+            Label("未保存更改…", systemImage: "pencil.circle")
+                .font(.caption).foregroundStyle(Theme.orange)
+        case .saved(let date):
+            Label(String(format: NSLocalizedString("已自动保存 %@", comment: ""),
+                         date.formatted(date: .omitted, time: .standard)),
+                  systemImage: "checkmark.circle.fill")
+                .font(.caption).foregroundStyle(Theme.green)
+        case .idle:
+            if existingDraft != nil {
+                Label("有未提交草稿", systemImage: "tray.full")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+            } else if !loading && errorMessage == nil {
+                Label("已保存", systemImage: "checkmark.circle.fill")
+                    .font(.caption).foregroundStyle(Theme.green)
+            }
+        }
+    }
+
+    // MARK: 工具栏：顶栏只留 … 菜单，次要动作全收进去（功能不删）
 
     @ToolbarContentBuilder
     private var fileToolbar: some ToolbarContent {
-        ToolbarItemGroup(placement: .topBarTrailing) {
-            moreMenu
-            foldMenu
-            toolbarActions
-        }
+        ToolbarItem(placement: .topBarTrailing) { moreMenu }
     }
 
     @ViewBuilder
     private var moreMenu: some View {
                 Menu {
+                    if !isImage {
+                        Button {
+                            showFind.toggle()
+                            if mode == .preview { mode = .code }
+                        } label: {
+                            Label("查找", systemImage: "magnifyingglass")
+                        }
+                        Button {
+                            outlineSymbols = SymbolOutline.parse(
+                                source: editedText, language: language)
+                            showOutline = true
+                        } label: {
+                            Label("大纲", systemImage: "list.bullet.indent")
+                        }
+                        Button {
+                            showBookmarks = true
+                        } label: {
+                            Label("书签", systemImage: "bookmark")
+                        }
+                        if hasPreview && mode != .code {
+                            Button { mode = .code } label: {
+                                Label(Mode.code.label, systemImage: "chevron.left.forwardslash.chevron.right")
+                            }
+                        }
+                        if mode == .code {
+                            Button {
+                                foldedStartLines = Set(cachedFoldRegions.map(\.startLine))
+                            } label: {
+                                Label("全部折叠", systemImage: "rectangle.compress.vertical")
+                            }
+                            .disabled(cachedFoldRegions.isEmpty)
+                            Button {
+                                foldedStartLines = []
+                            } label: {
+                                Label("全部展开", systemImage: "rectangle.expand.vertical")
+                            }
+                            .disabled(foldedStartLines.isEmpty)
+                        }
+                        if mode == .edit {
+                            Button { saveDraft() } label: {
+                                Label(savedFlash ? "已存草稿" : "存草稿",
+                                      systemImage: savedFlash ? "checkmark" : "tray.and.arrow.down")
+                            }
+                            .disabled(!isDirty && existingDraft == nil)
+                        }
+                        Divider()
+                    }
                     NavigationLink {
                         FileHistoryView(repo: repo, branch: branch, path: path)
                     } label: {
@@ -290,10 +469,12 @@ struct FileView: View {
                         } label: {
                             Label("分享代码片段", systemImage: "text.quote")
                         }
-                        Button {
-                            showBookmarks = true
-                        } label: {
-                            Label("书签", systemImage: "bookmark")
+                        if language == "swift" {
+                            Button {
+                                showCompileTest = true
+                            } label: {
+                                Label("编译测试…", systemImage: "hammer")
+                            }
                         }
                     }
                     Button {
@@ -302,11 +483,13 @@ struct FileView: View {
                         Label("下载此文件", systemImage: "arrow.down.doc")
                     }
                     .disabled(fileData == nil)
-                    if let tempURL = tempFileURL() {
-                        ShareLink(item: tempURL) {
-                            Label("分享此文件", systemImage: "square.and.arrow.up")
-                        }
+                    // 临时文件只在点按时写：以前菜单每次渲染都写盘，是滑动卡的来源之一
+                    Button {
+                        if let url = tempFileURL() { shareItem = ShareFileItem(url: url) }
+                    } label: {
+                        Label("分享此文件", systemImage: "square.and.arrow.up")
                     }
+                    .disabled(fileData == nil)
                     if let url = ShareTools.filePermalink(
                         repoFullName: repo.fullName, branch: branch, path: path) {
                         Link(destination: url) {
@@ -319,54 +502,6 @@ struct FileView: View {
                     Image(systemName: "ellipsis.circle")
                 }
                 .iconButtonAccessibility("更多操作")
-    }
-
-    @ViewBuilder
-    private var foldMenu: some View {
-                if !isImage && mode == .code {
-                    Menu {
-                        Button {
-                            foldedStartLines = Set(foldRegions.map(\.startLine))
-                        } label: {
-                            Label("全部折叠", systemImage: "rectangle.compress.vertical")
-                        }
-                        .disabled(foldRegions.isEmpty)
-                        Button {
-                            foldedStartLines = []
-                        } label: {
-                            Label("全部展开", systemImage: "rectangle.expand.vertical")
-                        }
-                        .disabled(foldedStartLines.isEmpty)
-                    } label: {
-                        Image(systemName: "chevron.up.chevron.down")
-                    }
-                    .accessibilityLabel("代码折叠")
-                }
-    }
-
-    @ViewBuilder
-    private var toolbarActions: some View {
-                if !isImage {
-                    Button {
-                        outlineSymbols = SymbolOutline.parse(
-                            source: editedText, language: language)
-                        showOutline = true
-                    } label: { Image(systemName: "list.bullet.indent") }
-                        .accessibilityLabel("大纲")
-                    Button {
-                        showFind.toggle()
-                    } label: { Image(systemName: "magnifyingglass") }
-                        .iconButtonAccessibility("查找")
-                }
-                if mode == .edit {
-                    Button {
-                        saveDraft()
-                    } label: {
-                        Label(savedFlash ? "已存草稿" : "存草稿",
-                              systemImage: savedFlash ? "checkmark" : "tray.and.arrow.down")
-                    }
-                    .disabled(!isDirty && existingDraft == nil)
-                }
     }
 
     // MARK: 查找替换栏
@@ -537,46 +672,72 @@ struct FileView: View {
         }
     }
 
-    /// 底部状态条：行数（点按跳转）/ 字符 / 字节 / 编码·换行（点按详情）
-    /// + 自动保存状态；窄屏横向滚动不截断
-    private var editorStatusBar: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 12) {
-                Button {
-                    lineJumpInput = ""
-                    showLineJump = true
-                } label: {
-                    Label(String(format: NSLocalizedString("%lld 行", comment: ""),
-                                 EditorStats.lineCount(of: editedText)),
-                          systemImage: "text.line.first.and.arrowtriangle.forward")
-                }
-                .accessibilityLabel("跳转到行")
-                Label(String(format: NSLocalizedString("%lld 字符", comment: ""),
-                             EditorStats.characterCount(of: editedText)),
-                      systemImage: "character.cursor.ibeam")
-                Text(ByteCountFormatter.string(
-                    fromByteCount: Int64(EditorStats.byteCount(of: editedText)),
-                    countStyle: .file))
-                if let format = currentFormat {
-                    Button {
-                        showFormatDetail = true
-                    } label: {
-                        Label(format.shortLabel, systemImage: "doc.text")
-                            .foregroundStyle(
-                                format.encoding.convertsToUTF8OnSave
-                                    || format.lineEndingKind == .mixed
-                                    ? Theme.orange : Theme.textSecondary)
-                    }
-                    .accessibilityLabel("文件编码与换行符")
-                }
-                autosaveIndicator
+    /// 底部玻璃工具栏（演示图）：常用动作一排图标 + 缓存的行数；
+    /// 字符/字节/编码详情点格式图标进二级页看，不再横向滚动一长条。
+    private var editorGlassToolbar: some View {
+        HStack(spacing: 4) {
+            glassToolButton("magnifyingglass", label: "查找",
+                            active: showFind) {
+                showFind.toggle()
+                if showFind && mode == .preview { mode = .code }
             }
-            .padding(.horizontal, 16)
+            glassToolButton("list.bullet.indent", label: "大纲") {
+                outlineSymbols = SymbolOutline.parse(
+                    source: editedText, language: language)
+                showOutline = true
+            }
+            glassToolButton("bookmark", label: "书签") { showBookmarks = true }
+            Button {
+                lineJumpInput = ""
+                showLineJump = true
+            } label: {
+                Text(String(format: NSLocalizedString("%lld 行", comment: ""),
+                            cachedLineCount))
+                    .font(.caption.weight(.medium).monospacedDigit())
+                    .padding(.horizontal, 8)
+                    .frame(minHeight: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(Theme.textSecondary)
+            .accessibilityLabel("跳转到行")
+            if let format = cachedFormat {
+                glassToolButton("doc.text", label: "文件编码与换行符",
+                                tint: format.encoding.convertsToUTF8OnSave
+                                    || format.lineEndingKind == .mixed
+                                    ? Theme.orange : nil) {
+                    showFormatDetail = true
+                }
+            }
+            glassToolButton(savedFlash ? "checkmark" : "tray.and.arrow.down",
+                            label: savedFlash ? "已存草稿" : "存草稿",
+                            tint: savedFlash ? Theme.green : nil) {
+                saveDraft()
+            }
+            .disabled(!isDirty && existingDraft == nil)
         }
-        .font(.caption)
-        .foregroundStyle(Theme.textSecondary)
-        .padding(.vertical, 7)
-        .background(Theme.surface.opacity(0.6))
+        .padding(.horizontal, 10)
+        .padding(.vertical, 4)
+        .glassEffect(.regular, in: Capsule())
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 8)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func glassToolButton(_ icon: String, label: LocalizedStringKey,
+                                 active: Bool = false, tint: Color? = nil,
+                                 action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon)
+                .font(.body)
+                .frame(width: 42, height: 40)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(tint ?? (active ? Theme.accent : Theme.textPrimary))
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(active ? .isSelected : [])
     }
 
     /// 当前格式：编码用打开时检测值，换行统计按当前文本实时重算
@@ -587,7 +748,7 @@ struct FileView: View {
     // MARK: 行号跳转
 
     private var lineJumpSheet: some View {
-        let totalLines = max(1, EditorStats.lineCount(of: editedText))
+        let totalLines = max(1, cachedLineCount)
         let target = LineJumpLogic.parse(lineJumpInput, totalLines: totalLines)
         return NavigationStack {
             VStack(alignment: .leading, spacing: 16) {
@@ -697,12 +858,10 @@ struct FileView: View {
                     }
                 }
                 Section("统计") {
-                    LabeledContent("行数",
-                                   value: "\(EditorStats.lineCount(of: editedText))")
-                    LabeledContent("字符",
-                                   value: "\(EditorStats.characterCount(of: editedText))")
+                    LabeledContent("行数", value: "\(cachedLineCount)")
+                    LabeledContent("字符", value: "\(cachedCharacterCount)")
                     LabeledContent("大小", value: ByteCountFormatter.string(
-                        fromByteCount: Int64(EditorStats.byteCount(of: editedText)),
+                        fromByteCount: Int64(cachedByteCount),
                         countStyle: .file))
                 }
             }
@@ -719,21 +878,38 @@ struct FileView: View {
         .presentationDetents([.medium, .large])
     }
 
-    @ViewBuilder
-    private var autosaveIndicator: some View {
-        switch autosaveState {
-        case .idle:
-            if existingDraft != nil {
-                Label("有未提交草稿", systemImage: "tray.full")
+    // MARK: 派生数据缓存（防滑动卡：body 不现算、打字防抖、diff 后台算）
+
+    private func refreshFoldRegions() {
+        cachedFoldRegions = isImage ? [] : CodeFolding.regions(in: editedText)
+    }
+
+    /// 行数/字符/字节/换行统计 + diff 徽章：打开时立即算一次，
+    /// 编辑时防抖 350ms；diff 的 LCS 在后台任务算，不占主线程滚动/打字。
+    private func refreshDerivedStats(immediate: Bool) {
+        derivedTask?.cancel()
+        let snapshot = editedText
+        let original = originalText
+        derivedTask = Task {
+            if !immediate {
+                try? await Task.sleep(nanoseconds: 350_000_000)
+                guard !Task.isCancelled, editedText == snapshot else { return }
             }
-        case .pending:
-            Label("未保存更改…", systemImage: "pencil.circle")
-                .foregroundStyle(Theme.orange)
-        case .saved(let date):
-            Label(String(format: NSLocalizedString("已自动保存 %@", comment: ""),
-                         date.formatted(date: .omitted, time: .standard)),
-                  systemImage: "checkmark.circle")
-                .foregroundStyle(Theme.green)
+            cachedLineCount = EditorStats.lineCount(of: snapshot)
+            cachedCharacterCount = EditorStats.characterCount(of: snapshot)
+            cachedByteCount = EditorStats.byteCount(of: snapshot)
+            cachedFormat = fileFormat?.updatingLineEndings(from: snapshot)
+            guard snapshot != (original ?? "") || original == nil && !snapshot.isEmpty else {
+                diffAdded = 0
+                diffRemoved = 0
+                return
+            }
+            let stats = await Task.detached(priority: .utility) {
+                DiffEngine.stats(original: original, new: snapshot)
+            }.value
+            guard !Task.isCancelled, editedText == snapshot else { return }
+            diffAdded = stats.added
+            diffRemoved = stats.removed
         }
     }
 
@@ -925,18 +1101,34 @@ struct MarkdownPreview: View {
     /// 嵌入其他 ScrollView（如仓库概览 README 卡）时不自带滚动
     var embedded: Bool = false
 
+    /// 解析结果缓存：以前 body 每次渲染都全量 parse 长 README，滚动必卡；
+    /// 现在创建时解析一次、文本变了才重解析，块用 LazyVStack 只渲染可见的。
+    @State private var blocks: [MarkdownBlock]
+
+    init(text: String, imageContext: MarkdownImageContext? = nil,
+         embedded: Bool = false) {
+        self.text = text
+        self.imageContext = imageContext
+        self.embedded = embedded
+        _blocks = State(initialValue: MarkdownDocument.parse(text))
+    }
+
     var body: some View {
-        if embedded {
-            content
-        } else {
-            ScrollView { content.padding(16) }
+        Group {
+            if embedded {
+                content
+            } else {
+                ScrollView { content.padding(16) }
+            }
+        }
+        .onChange(of: text) { _, newText in
+            blocks = MarkdownDocument.parse(newText)
         }
     }
 
     private var content: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ForEach(Array(MarkdownDocument.parse(text).enumerated()),
-                    id: \.offset) { _, block in
+        LazyVStack(alignment: .leading, spacing: 10) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
                 blockView(block)
             }
         }

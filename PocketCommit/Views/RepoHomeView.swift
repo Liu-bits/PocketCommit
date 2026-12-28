@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 仓库概览：描述、统计、语言占比条、README 渲染、Fork / 模板生成入口。
+/// 仓库概览（详情「更多 > 概览与 README」）：描述、统计、语言占比条、README 渲染、Fork / 模板生成入口。工具入口在 RepoMoreView。
 struct RepoHomeView: View {
     let repo: Repository
     let branch: String
@@ -16,9 +16,10 @@ struct RepoHomeView: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+            // LazyVStack：README 等卡片滑到才建，不再整页一次性构建拖慢滑动；
+            // 原 entryCard 的一排工具入口已全部收进详情顶部「更多」二级页。
+            LazyVStack(alignment: .leading, spacing: 16) {
                 headerCard
-                entryCard
                 if !slices.isEmpty {
                     languageCard
                 }
@@ -125,153 +126,6 @@ struct RepoHomeView: View {
         .padding(16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .cardStyle()
-    }
-
-    /// 讨论区 / 活动动态 / 安全与规则入口（页签已满 6 个，放概览卡里不挤）
-    private var entryCard: some View {
-        VStack(spacing: 12) {
-        HStack(spacing: 12) {
-            NavigationLink {
-                DiscussionsView(repo: repo)
-            } label: {
-                Label("讨论区", systemImage: "bubble.left.and.bubble.right")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                RepoActivityView(repo: repo)
-            } label: {
-                Label("活动动态", systemImage: "bolt")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                CodeOwnersView(repo: repo, branch: branch)
-            } label: {
-                Label("CODEOWNERS", systemImage: "person.2.badge.gearshape")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        HStack(spacing: 12) {
-            NavigationLink {
-                ProjectsView(repo: repo)
-            } label: {
-                Label("项目看板", systemImage: "rectangle.3.group")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                RepoSecurityView(repo: repo, branch: branch)
-            } label: {
-                Label("安全与规则", systemImage: "shield.lefthalf.filled")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        HStack(spacing: 12) {
-            NavigationLink {
-                RepoStatsView(repo: repo, branch: branch)
-            } label: {
-                Label("Pages 与统计", systemImage: "chart.bar")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                RepoHealthView(repo: repo, branch: branch)
-            } label: {
-                Label("健康检查与模板", systemImage: "heart.text.square")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        HStack(spacing: 12) {
-            NavigationLink {
-                RepoAudienceView(repo: repo)
-            } label: {
-                Label("星标者、Fork 与订阅者", systemImage: "star")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                MyPermissionView(repo: repo)
-            } label: {
-                Label("我的权限", systemImage: "key")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        HStack(spacing: 12) {
-            if repo.isFork == true {
-                NavigationLink {
-                    ForkSyncView(repo: repo, branch: branch)
-                } label: {
-                    Label("同步上游", systemImage: "arrow.triangle.2.circlepath")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glass)
-            }
-            NavigationLink {
-                TransferStatusView()
-            } label: {
-                Label("转移状态", systemImage: "arrow.right.circle")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        HStack(spacing: 12) {
-            NavigationLink {
-                RepoLicenseView(repo: repo)
-            } label: {
-                Label(repo.license?.isRecognized == true
-                      ? (repo.license?.spdxId ?? "许可证") : "许可证",
-                      systemImage: "doc.badge.gearshape")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            if let language = repo.language, !language.isEmpty {
-                NavigationLink {
-                    LanguageReposView(language: language)
-                } label: {
-                    Label(language,
-                          systemImage: "chevron.left.forwardslash.chevron.right")
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 6)
-                }
-                .buttonStyle(.glass)
-            }
-        }
-        HStack(spacing: 12) {
-            NavigationLink {
-                RepoBadgesView(repo: repo, branch: branch)
-            } label: {
-                Label("README 徽章", systemImage: "rosette")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-            NavigationLink {
-                CloneGitignoreView(repo: repo, branch: branch)
-            } label: {
-                Label("克隆与 .gitignore", systemImage: "arrow.down.doc")
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 6)
-            }
-            .buttonStyle(.glass)
-        }
-        }
     }
 
     private var languageCard: some View {

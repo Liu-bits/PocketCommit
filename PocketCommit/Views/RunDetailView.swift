@@ -15,188 +15,21 @@ struct RunDetailView: View {
     @State private var showFolderPicker = false
     @State private var pendingArtifact: Artifact?
     @State private var performing = false
+    /// 耗时统计缓存：load 时算一次，body/滚动不再重算
+    @State private var timing: RunTiming?
+    @State private var showTiming = false
 
     var body: some View {
-        List {
-            Section {
-                VStack(alignment: .leading, spacing: 8) {
-                    HStack(spacing: 10) {
-                        if run.isRunning {
-                            ProgressView()
-                        } else {
-                            Image(systemName: run.conclusion == "success"
-                                  ? "checkmark.circle.fill" : "xmark.circle.fill")
-                                .font(.title2)
-                                .foregroundStyle(run.conclusion == "success"
-                                                 ? Theme.green : Theme.red)
-                        }
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(run.displayTitle)
-                                .font(.headline)
-                                .foregroundStyle(Theme.textPrimary)
-                            Text("#\(run.runNumber) · \(run.headBranch ?? "-") · \(run.event) · \(run.statusText)")
-                                .font(.caption)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                    }
-                    HStack(spacing: 10) {
-                        if run.isRunning {
-                            Button(role: .destructive) {
-                                Task { await perform { try await GitHubAPI.shared.cancelRun(repo: repo, runID: run.id) } }
-                            } label: {
-                                Label("取消运行", systemImage: "stop.circle")
-                            }
-                            .buttonStyle(.glass)
-                        } else {
-                            Button {
-                                Task { await perform { try await GitHubAPI.shared.rerun(repo: repo, runID: run.id) } }
-                            } label: {
-                                Label("重新运行", systemImage: "arrow.clockwise")
-                            }
-                            .buttonStyle(.glass)
-                            if run.conclusion == "failure" {
-                                Button {
-                                    Task { await perform { try await GitHubAPI.shared.rerunFailedJobs(repo: repo, runID: run.id) } }
-                                } label: {
-                                    Label("只重跑失败", systemImage: "arrow.triangle.2.circlepath")
-                                }
-                                .buttonStyle(.glass)
-                            }
-                        }
-                        Button {
-                            showLogs = true
-                        } label: {
-                            Label("查看日志", systemImage: "doc.text.magnifyingglass")
-                        }
-                        .buttonStyle(.glass)
-                    }
-                    .controlSize(.small)
-                    .disabled(performing)
-                    if let notice {
-                        Text(notice).font(.caption).foregroundStyle(Theme.green)
-                    }
-                    if let errorMessage {
-                        Text(errorMessage).font(.caption).foregroundStyle(Theme.red)
-                    }
-                }
-                .padding(.vertical, 4)
+        // 演示图卡片式 + LazyVStack：步骤再多也只渲染可见行
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: 14) {
+                runHeaderCard
+                if !artifacts.isEmpty { artifactsCard }
+                stepsCards
+                if let timing, !jobs.isEmpty { timingCard(timing) }
             }
-
-            if !artifacts.isEmpty {
-                Section("产物（下载选路径，IPA 自动解压）") {
-                    ForEach(artifacts) { artifact in
-                        HStack(spacing: 12) {
-                            Image(systemName: "shippingbox.fill")
-                                .foregroundStyle(Theme.accent)
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(artifact.name).foregroundStyle(Theme.textPrimary)
-                                Text("\(formatBytes(Int64(artifact.sizeInBytes))) · \(artifact.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                            Spacer()
-                            if artifact.expired {
-                                StatusBadge(text: "已过期", color: Theme.red)
-                            } else {
-                                Button("下载") { startDownload(artifact) }
-                                    .buttonStyle(.glass)
-                                    .controlSize(.small)
-                            }
-                        }
-                    }
-                }
-            }
-
-            if !jobs.isEmpty {
-                Section("耗时") {
-                    let timing = RunTimingLogic.timing(run: run, jobs: jobs)
-                    if let queue = timing.queueSeconds {
-                        timingRow("排队等待", RunTimingLogic.formatSeconds(queue))
-                    }
-                    if let execution = timing.executionSeconds {
-                        timingRow("执行", RunTimingLogic.formatSeconds(execution))
-                    }
-                    if let total = timing.totalSeconds {
-                        timingRow("总时长", RunTimingLogic.formatSeconds(total))
-                    }
-                    if let fraction = RunTimingLogic.queueFraction(timing) {
-                        timingRow("排队占比", "\(Int((fraction * 100).rounded()))%")
-                    }
-                    if let name = timing.slowestJobName,
-                       let seconds = timing.slowestJobSeconds {
-                        timingRow("最慢的 Job",
-                                  "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
-                    }
-                    if let name = timing.slowestStepName,
-                       let seconds = timing.slowestStepSeconds {
-                        timingRow("最慢的步骤",
-                                  "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
-                    }
-                    Text("排队等待按第一个 Job 开始时间近似；并行 Job 的耗时合计会重复计算。")
-                        .font(.caption)
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
-
-            ForEach(jobs) { job in
-                Section {
-                    if let steps = job.steps, !steps.isEmpty {
-                        ForEach(steps) { step in
-                            HStack(spacing: 10) {
-                                stepIcon(step)
-                                Text(step.name)
-                                    .font(.subheadline)
-                                    .foregroundStyle(step.conclusion == "failure"
-                                                     ? Theme.red : Theme.textPrimary)
-                                Spacer()
-                                if let seconds = RunTimingLogic.stepSeconds(step) {
-                                    Text(RunTimingLogic.formatSeconds(seconds))
-                                        .font(.caption)
-                                        .foregroundStyle(Theme.textSecondary)
-                                }
-                                Text(stepStatus(step))
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                        }
-                    } else {
-                        Text(job.status).foregroundStyle(Theme.textSecondary)
-                    }
-                } header: {
-                    HStack(spacing: 8) {
-                        Image(systemName: jobIcon(job))
-                            .foregroundStyle(jobColor(job))
-                        Text(job.name)
-                        if let seconds = RunTimingLogic.jobSeconds(job) {
-                            Text(RunTimingLogic.formatSeconds(seconds))
-                                .font(.caption)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                        if let runner = job.runnerName, !runner.isEmpty {
-                            Text(runner)
-                                .font(.caption)
-                                .foregroundStyle(Theme.textSecondary)
-                        }
-                    }
-                }
-            }
-
-            if loading && jobs.isEmpty {
-                Section {
-                    HStack(spacing: 10) {
-                        ProgressView().controlSize(.small)
-                        Text("正在加载步骤…").foregroundStyle(Theme.textSecondary)
-                    }
-                }
-            } else if jobs.isEmpty {
-                Section {
-                    Text(run.isRunning ? "运行还没开始，步骤稍后出现" : "这个运行没有步骤记录")
-                        .foregroundStyle(Theme.textSecondary)
-                }
-            }
+            .padding(16)
         }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
         .appBackground()
         .navigationTitle("运行 #\(run.runNumber)")
         .navigationBarTitleDisplayMode(.inline)
@@ -221,6 +54,246 @@ struct RunDetailView: View {
                 pendingArtifact = nil
             }
         }
+    }
+
+    /// 演示图状态卡：标题/元信息 + 蓝色 Re-run（运行中为 Cancel），
+    /// 只重跑失败、查看日志收进 … 菜单。
+    private var runHeaderCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(spacing: 10) {
+                if run.isRunning {
+                    ProgressView()
+                } else {
+                    Image(systemName: run.conclusion == "success"
+                          ? "checkmark.circle.fill" : "xmark.circle.fill")
+                        .font(.title2)
+                        .foregroundStyle(run.conclusion == "success"
+                                         ? Theme.green : Theme.red)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(run.displayTitle)
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                    Text("#\(run.runNumber) · \(run.headBranch ?? "-") · \(run.event) · \(run.statusText)")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+            }
+            HStack(spacing: 10) {
+                if run.isRunning {
+                    Button(role: .destructive) {
+                        Task { await perform { try await GitHubAPI.shared.cancelRun(repo: repo, runID: run.id) } }
+                    } label: {
+                        Label("取消运行", systemImage: "stop.circle.fill")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.red)
+                    .controlSize(.large)
+                } else {
+                    Button {
+                        Task { await perform { try await GitHubAPI.shared.rerun(repo: repo, runID: run.id) } }
+                    } label: {
+                        Label("重新运行", systemImage: "arrow.clockwise")
+                            .font(.headline)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(.glassProminent)
+                    .tint(.blue)
+                    .controlSize(.large)
+                }
+                Menu {
+                    if !run.isRunning && run.conclusion == "failure" {
+                        Button {
+                            Task { await perform { try await GitHubAPI.shared.rerunFailedJobs(repo: repo, runID: run.id) } }
+                        } label: {
+                            Label("只重跑失败", systemImage: "arrow.triangle.2.circlepath")
+                        }
+                    }
+                    Button { showLogs = true } label: {
+                        Label("查看日志", systemImage: "doc.text.magnifyingglass")
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .frame(width: 44, height: 44)
+                        .glassEffect(.regular, in: Circle())
+                        .contentShape(Circle())
+                }
+                .foregroundStyle(Theme.textPrimary)
+                .iconButtonAccessibility("更多操作")
+            }
+            .disabled(performing)
+            if let notice {
+                Text(notice).font(.caption).foregroundStyle(Theme.green)
+            }
+            if let errorMessage {
+                Text(errorMessage).font(.caption).foregroundStyle(Theme.red)
+            }
+        }
+        .padding(16)
+        .cardStyle()
+    }
+
+    /// 演示图 IPA 下载卡：产物名/大小/时间 + 蓝色下载按钮（选路径、自动解压不变）
+    private var artifactsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text("产物（下载选路径，IPA 自动解压）")
+                .font(.headline)
+                .foregroundStyle(Theme.textPrimary)
+                .padding(.bottom, 8)
+            ForEach(Array(artifacts.enumerated()), id: \.element.id) { index, artifact in
+                if index > 0 { Divider().padding(.leading, 40) }
+                HStack(spacing: 12) {
+                    Image(systemName: "shippingbox.fill")
+                        .font(.title3)
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(artifact.name)
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Text("\(formatBytes(Int64(artifact.sizeInBytes))) · \(artifact.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    Spacer()
+                    if artifact.expired {
+                        StatusBadge(text: "已过期", color: Theme.red)
+                    } else {
+                        Button {
+                            startDownload(artifact)
+                        } label: {
+                            Label("下载", systemImage: "arrow.down.circle.fill")
+                                .font(.subheadline.weight(.semibold))
+                        }
+                        .buttonStyle(.glassProminent)
+                        .tint(.blue)
+                        .controlSize(.small)
+                    }
+                }
+                .padding(.vertical, 8)
+            }
+        }
+        .padding(16)
+        .cardStyle()
+    }
+
+    /// 演示图步骤清单：每个 Job 一张卡，步骤逐行打勾/标红/转圈
+    @ViewBuilder
+    private var stepsCards: some View {
+        if loading && jobs.isEmpty {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("正在加载步骤…").foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(16)
+            .cardStyle()
+        } else if jobs.isEmpty {
+            Text(run.isRunning ? "运行还没开始，步骤稍后出现" : "这个运行没有步骤记录")
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(16)
+                .cardStyle()
+        } else {
+            ForEach(jobs) { job in
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 8) {
+                        Image(systemName: jobIcon(job))
+                            .foregroundStyle(jobColor(job))
+                        Text(job.name)
+                            .font(.headline)
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                        Spacer()
+                        if let seconds = RunTimingLogic.jobSeconds(job) {
+                            Text(RunTimingLogic.formatSeconds(seconds))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if let runner = job.runnerName, !runner.isEmpty {
+                            Text(runner)
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                                .lineLimit(1)
+                        }
+                    }
+                    .padding(.bottom, 8)
+                    if let steps = job.steps, !steps.isEmpty {
+                        ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
+                            if index > 0 { Divider().padding(.leading, 30) }
+                            HStack(spacing: 10) {
+                                stepIcon(step).frame(width: 20)
+                                Text(step.name)
+                                    .font(.subheadline)
+                                    .foregroundStyle(step.conclusion == "failure"
+                                                     ? Theme.red : Theme.textPrimary)
+                                    .lineLimit(2)
+                                Spacer()
+                                if let seconds = RunTimingLogic.stepSeconds(step) {
+                                    Text(RunTimingLogic.formatSeconds(seconds))
+                                        .font(.caption.monospacedDigit())
+                                        .foregroundStyle(Theme.textSecondary)
+                                }
+                                Text(stepStatus(step))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                            .padding(.vertical, 7)
+                        }
+                    } else {
+                        Text(job.status).foregroundStyle(Theme.textSecondary)
+                    }
+                }
+                .padding(16)
+                .cardStyle()
+            }
+        }
+    }
+
+    /// 耗时明细收进可折叠二级区，默认不占首屏
+    private func timingCard(_ timing: RunTiming) -> some View {
+        DisclosureGroup(isExpanded: $showTiming) {
+            VStack(spacing: 8) {
+                if let queue = timing.queueSeconds {
+                    timingRow("排队等待", RunTimingLogic.formatSeconds(queue))
+                }
+                if let execution = timing.executionSeconds {
+                    timingRow("执行", RunTimingLogic.formatSeconds(execution))
+                }
+                if let total = timing.totalSeconds {
+                    timingRow("总时长", RunTimingLogic.formatSeconds(total))
+                }
+                if let fraction = RunTimingLogic.queueFraction(timing) {
+                    timingRow("排队占比", "\(Int((fraction * 100).rounded()))%")
+                }
+                if let name = timing.slowestJobName,
+                   let seconds = timing.slowestJobSeconds {
+                    timingRow("最慢的 Job",
+                              "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
+                }
+                if let name = timing.slowestStepName,
+                   let seconds = timing.slowestStepSeconds {
+                    timingRow("最慢的步骤",
+                              "\(name) · \(RunTimingLogic.formatSeconds(seconds))")
+                }
+                Text("排队等待按第一个 Job 开始时间近似；并行 Job 的耗时合计会重复计算。")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(.top, 10)
+        } label: {
+            Label("耗时", systemImage: "timer")
+                .font(.headline)
+                .foregroundStyle(Theme.textPrimary)
+        }
+        .padding(16)
+        .cardStyle()
     }
 
     private func timingRow(_ title: LocalizedStringKey, _ value: String) -> some View {
@@ -287,6 +360,7 @@ struct RunDetailView: View {
             run = try await r
             jobs = try await j
             artifacts = try await a
+            timing = RunTimingLogic.timing(run: run, jobs: jobs)
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }
@@ -348,17 +422,25 @@ struct LogsView: View {
     @State private var onlyMatching = true
     @State private var showExporter = false
     @State private var exportError: String?
-    /// 日志行只切一次：body 里反复 components 大日志会卡
+    /// 日志行只切一次；可见行/命中数也缓存，body 与滚动不再全量扫描大日志
     @State private var allLines: [String] = []
+    @State private var visibleLines: [String] = []
+    @State private var matchCount = 0
+    @State private var shareItem: ShareLogItem?
 
-    private var visibleLines: [String] {
-        guard !search.isEmpty, onlyMatching else { return allLines }
-        return LogSearch.matchingLineIndexes(lines: allLines, query: search)
-            .map { allLines[$0] }
-    }
+    struct ShareLogItem: Identifiable { let url: URL; var id: String { url.path } }
 
-    private var matchCount: Int {
-        LogSearch.matchCount(lines: allLines, query: search)
+    private func refreshLogFilter() {
+        if search.isEmpty {
+            visibleLines = allLines
+            matchCount = 0
+            return
+        }
+        matchCount = LogSearch.matchCount(lines: allLines, query: search)
+        visibleLines = onlyMatching
+            ? LogSearch.matchingLineIndexes(lines: allLines, query: search)
+                .map { allLines[$0] }
+            : allLines
     }
 
     private var logFileName: String {
@@ -442,10 +524,12 @@ struct LogsView: View {
                         } label: {
                             Label("保存日志到文件", systemImage: "square.and.arrow.down")
                         }
-                        if let url = tempLogURL() {
-                            ShareLink(item: url) {
-                                Label("分享日志文件", systemImage: "square.and.arrow.up")
+                        Button {
+                            if let url = tempLogURL() {
+                                shareItem = ShareLogItem(url: url)
                             }
+                        } label: {
+                            Label("分享日志文件", systemImage: "square.and.arrow.up")
                         }
                         Button {
                             UIPasteboard.general.string = logs
@@ -482,6 +566,16 @@ struct LogsView: View {
                 Text(exportError ?? "")
             }
             .task { await load() }
+            .task(id: search) {
+                // 打字防抖：停 250ms 才全量扫日志，不逐字扫
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                guard !Task.isCancelled else { return }
+                refreshLogFilter()
+            }
+            .onChange(of: onlyMatching) { _, _ in refreshLogFilter() }
+            .sheet(item: $shareItem) { item in
+                DraftShareSheet(url: item.url)
+            }
         }
     }
 
@@ -527,6 +621,7 @@ struct LogsView: View {
         do {
             logs = try await GitHubAPI.shared.runLogs(repo: repo, runID: run.id)
             allLines = logs.components(separatedBy: "\n")
+            refreshLogFilter()
             errorMessage = nil
             copied = false
         } catch {

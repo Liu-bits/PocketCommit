@@ -1,12 +1,15 @@
 import SwiftUI
 
+/// 仓库页（演示图布局）：大标题「我的仓库」+ 右上头像/加号胶囊、
+/// 搜索框 + 筛选按钮、全部/公开/私有/星标胶囊筛选、玻璃仓库卡片。
+/// 原有入口不删：头像进个人主页、加号新建仓库（复用发现页表单），
+/// 快捷搜索/发现/通知/Gist 收进搜索框旁的筛选菜单。
 struct RepoListView: View {
     @EnvironmentObject var auth: AuthService
-    @EnvironmentObject var drafts: DraftStore
     @ObservedObject private var recentRepos = RecentReposStore.shared
     @State private var repos: [Repository] = []
     @State private var starredIDs: Set<Int> = []
-    @State private var filter = 0            // 0 = 全部，1 = 星标
+    @State private var filter = 0            // 0 全部，1 公开，2 私有，3 星标
     @State private var search = ""
     @State private var loading = true
     @State private var errorMessage: String?
@@ -18,176 +21,370 @@ struct RepoListView: View {
     /// 当前列表来自离线缓存时的时间；拉到新数据后清空
     @State private var cachedAt: Date?
     @State private var showQuickSearch = false
+    @State private var showCreate = false
+    @State private var createdRepo: Repository?
+    @FocusState private var searchFocused: Bool
     private let perPage = 50
 
-    private var filtered: [Repository] {
-        var base = repos
-        if filter == 1 {
-            base = base.filter { starredIDs.contains($0.id) }
-        }
-        guard !search.isEmpty else { return base }
-        return base.filter {
-            $0.fullName.localizedCaseInsensitiveContains(search)
-                || ($0.description?.localizedCaseInsensitiveContains(search) ?? false)
-        }
+    /// 一次渲染只算一遍的列表快照。旧版 filtered/partitioned 是计算属性，
+    /// body 里每访问一次就全量过滤+分区一遍，滑动时反复重算导致卡顿；
+    /// 现在 body 开头算好快照往下传，行视图再用 Equatable 跳过无变化重绘。
+    private struct ListSnapshot {
+        let filtered: [Repository]
+        let recent: [Repository]
+        let rest: [Repository]
+        let showRecent: Bool
+        let recentNames: Set<String>
     }
 
-    /// 最近访问置顶只在「全部 + 无搜索」时出现，搜索/星标筛选不打乱结果
-    private var showRecentSection: Bool { filter == 0 && search.isEmpty }
-    private var partitioned: (recent: [Repository], rest: [Repository]) {
-        RecentReposLogic.partition(repos: filtered, recents: recentRepos.items)
+    private func makeSnapshot() -> ListSnapshot {
+        var base = repos
+        switch filter {
+        case 1: base = base.filter { !$0.isPrivate }
+        case 2: base = base.filter { $0.isPrivate }
+        case 3: base = base.filter { starredIDs.contains($0.id) }
+        default: break
+        }
+        if !search.isEmpty {
+            base = base.filter {
+                $0.fullName.localizedCaseInsensitiveContains(search)
+                    || ($0.description?.localizedCaseInsensitiveContains(search) ?? false)
+            }
+        }
+        // 最近访问置顶只在「全部 + 无搜索」时出现，搜索/筛选不打乱结果
+        let showRecent = filter == 0 && search.isEmpty
+        let parts = showRecent
+            ? RecentReposLogic.partition(repos: base, recents: recentRepos.items)
+            : (recent: [Repository](), rest: base)
+        return ListSnapshot(
+            filtered: base, recent: parts.recent, rest: parts.rest,
+            showRecent: showRecent,
+            recentNames: Set(recentRepos.items.map(\.fullName)))
     }
 
     var body: some View {
+        let snapshot = makeSnapshot()
         VStack(spacing: 0) {
-            Picker("筛选", selection: $filter) {
-                Text("全部").tag(0)
-                Text("星标").tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
-
-            if let errorMessage, !repos.isEmpty {
-                Text(errorMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
-            }
-            if let cachedAt {
-                Label(String(format: NSLocalizedString(
-                    "离线缓存 · %@", comment: ""),
-                    cachedAt.formatted(date: .abbreviated, time: .shortened)),
-                      systemImage: "wifi.slash")
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
-            }
-            if let notice {
-                Text(notice)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.green)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
-            }
-
-            content
+            header
+            searchRow
+            filterChips
+            banners
+            content(snapshot)
         }
         .appBackground()
-        .navigationTitle("仓库")
-        .searchable(text: $search, prompt: "搜索仓库")
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Button {
-                    showQuickSearch = true
-                } label: {
-                    Label("快捷搜索", systemImage: "magnifyingglass")
-                }
+        .toolbar(.hidden, for: .navigationBar)
+        // 快捷搜索的 ⌘K 保留（菜单里的按钮关着时不响应快捷键，单独挂一个隐藏按钮）
+        .background {
+            Button("") { showQuickSearch = true }
                 .keyboardShortcut("k", modifiers: .command)
-                NavigationLink {
-                    DraftsInboxView()
-                } label: {
-                    Label("草稿箱", systemImage: drafts.changes.isEmpty
-                          ? "tray" : "tray.full.fill")
-                }
-                .badge(drafts.changes.count)
-                NavigationLink {
-                    ExploreView()
-                } label: {
-                    Label("发现", systemImage: "safari")
-                }
-            }
+                .hidden()
+                .accessibilityHidden(true)
         }
         .sheet(isPresented: $showQuickSearch) {
             QuickSearchView()
+        }
+        .sheet(isPresented: $showCreate) {
+            CreateRepositoryView { repo in
+                createdRepo = repo
+                notice = String(format: NSLocalizedString("已创建仓库 %@", comment: ""),
+                                repo.fullName)
+                Task { await load() }
+            }
+        }
+        .navigationDestination(item: $createdRepo) { repo in
+            RepoDetailView(repo: repo)
         }
         .refreshable { await load() }
         .task { await load() }
     }
 
+    // MARK: - 头部（大标题 + 头像/加号胶囊）
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: 12) {
+            Text("我的仓库")
+                .font(.largeTitle.bold())
+                .foregroundStyle(Theme.textPrimary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .headingAccessibility()
+            Spacer(minLength: 8)
+            HStack(spacing: 2) {
+                NavigationLink {
+                    ProfileView()
+                } label: {
+                    CachedAsyncImage(url: auth.user?.avatarUrl) { image in
+                        image.resizable().scaledToFill()
+                    } placeholder: {
+                        Circle().fill(Theme.surfaceElevated)
+                            .overlay {
+                                Image(systemName: "person.fill")
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
+                    }
+                    .frame(width: 34, height: 34)
+                    .clipShape(Circle())
+                }
+                .accessibilityLabel("我的")
+                Button {
+                    showCreate = true
+                } label: {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 38, height: 38)
+                        .contentShape(Circle())
+                }
+                .accessibilityLabel("新建仓库")
+            }
+            .padding(.horizontal, 6)
+            .padding(.vertical, 5)
+            .glassEffect(.regular, in: Capsule())
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 10)
+        .padding(.bottom, 14)
+    }
+
+    // MARK: - 搜索框 + 筛选按钮（其余入口收进此菜单）
+
+    private var searchRow: some View {
+        HStack(spacing: 10) {
+            HStack(spacing: 8) {
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(Theme.textSecondary)
+                    .decorativeAccessibility()
+                TextField("搜索仓库", text: $search)
+                    .focused($searchFocused)
+                    .autocorrectionDisabled()
+                    .submitLabel(.search)
+                if !search.isEmpty {
+                    Button {
+                        search = ""
+                    } label: {
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(Theme.textSecondary)
+                    }
+                    .accessibilityLabel("清空搜索")
+                }
+            }
+            .padding(.horizontal, 14)
+            .frame(height: 44)
+            .glassEffect(.regular, in: Capsule())
+
+            Menu {
+                Button {
+                    showQuickSearch = true
+                } label: {
+                    Label("快捷搜索", systemImage: "magnifyingglass")
+                }
+                NavigationLink {
+                    ExploreView()
+                } label: {
+                    Label("发现", systemImage: "safari")
+                }
+                NavigationLink {
+                    NotificationsView()
+                } label: {
+                    Label("通知", systemImage: "bell")
+                }
+                NavigationLink {
+                    GistsView()
+                } label: {
+                    Label("Gist", systemImage: "doc.text")
+                }
+            } label: {
+                Image(systemName: "slider.horizontal.3")
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.textPrimary)
+                    .frame(width: 44, height: 44)
+                    .glassEffect(.regular, in: Circle())
+            }
+            .accessibilityLabel("筛选与更多入口")
+        }
+        .padding(.horizontal, 20)
+        .padding(.bottom, 12)
+    }
+
+    // MARK: - 胶囊筛选
+
+    private var filterChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                chip(title: "全部", tag: 0)
+                chip(title: "公开", tag: 1)
+                chip(title: "私有", tag: 2)
+                chip(title: "星标", tag: 3)
+            }
+            .padding(.horizontal, 20)
+            .padding(.vertical, 2)
+        }
+        .padding(.bottom, 10)
+    }
+
+    private func chip(title: LocalizedStringKey, tag: Int) -> some View {
+        let selected = filter == tag
+        return Button {
+            withAnimation(.snappy(duration: 0.22)) { filter = tag }
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
+                .padding(.horizontal, 16)
+                .frame(height: 34)
+                .glassEffect(selected
+                             ? .regular.tint(Theme.accent.opacity(0.35))
+                             : .regular,
+                             in: Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    // MARK: - 横幅（错误/离线缓存/提示）
+
     @ViewBuilder
-    private var content: some View {
+    private var banners: some View {
+        if let errorMessage, !repos.isEmpty {
+            bannerText(errorMessage, color: Theme.red)
+        }
+        if let cachedAt {
+            Label(String(format: NSLocalizedString(
+                "离线缓存 · %@", comment: ""),
+                cachedAt.formatted(date: .abbreviated, time: .shortened)),
+                  systemImage: "wifi.slash")
+                .font(.subheadline)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 20)
+                .padding(.bottom, 6)
+        }
+        if let notice {
+            bannerText(notice, color: Theme.green)
+        }
+    }
+
+    private func bannerText(_ text: String, color: Color) -> some View {
+        Text(text)
+            .font(.subheadline)
+            .foregroundStyle(color)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 6)
+    }
+
+    // MARK: - 列表（LazyVStack 懒加载，只建可见卡片）
+
+    @ViewBuilder
+    private func content(_ snapshot: ListSnapshot) -> some View {
         if loading && repos.isEmpty {
             SkeletonListView()
         } else if let errorMessage, repos.isEmpty {
             ErrorRetryView(message: errorMessage) {
                 Task { await load() }
             }
-        } else if filtered.isEmpty {
-            EmptyStateView(icon: filter == 1 ? "star" : "folder",
-                           title: filter == 1 ? "还没有星标仓库"
-                               : (search.isEmpty ? "还没有仓库" : "没搜到"),
-                           message: filter == 1
-                               ? "长按任意仓库点「星标」，就会出现在这里"
-                               : (search.isEmpty
-                                   ? "这个账号下暂时没有可访问的仓库"
-                                   : "换个关键词试试"))
+        } else if snapshot.filtered.isEmpty {
+            EmptyStateView(icon: emptyIcon,
+                           title: emptyTitle,
+                           message: emptyMessage)
         } else {
-            List {
-                if showRecentSection, !partitioned.recent.isEmpty {
-                    Section {
-                        ForEach(partitioned.recent) { repo in
-                            repoLink(repo)
-                                .swipeActions(edge: .trailing) {
-                                    Button(role: .destructive) {
-                                        recentRepos.remove(fullName: repo.fullName)
-                                    } label: {
-                                        Label("移出最近", systemImage: "clock.badge.xmark")
-                                    }
-                                }
-                        }
-                    } header: {
-                        HStack {
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    if snapshot.showRecent, !snapshot.recent.isEmpty {
+                        sectionHeader {
                             Label("最近访问", systemImage: "clock.arrow.circlepath")
-                            Spacer()
+                        } trailing: {
                             Button("清空") { recentRepos.clear() }
                                 .font(.caption)
                         }
-                    }
-                    Section("全部仓库") {
-                        ForEach(partitioned.rest) { repo in
-                            repoLink(repo)
+                        ForEach(snapshot.recent) { repo in
+                            repoLink(repo, snapshot: snapshot)
+                        }
+                        sectionHeader {
+                            Text("全部仓库")
+                        } trailing: {
+                            EmptyView()
                         }
                     }
-                } else {
-                    ForEach(filtered) { repo in
-                        repoLink(repo)
+                    ForEach(snapshot.rest) { repo in
+                        repoLink(repo, snapshot: snapshot)
                     }
-                }
-                if hasMore {
-                    HStack {
-                        Spacer()
-                        if loadingMore {
-                            ProgressView()
-                        } else {
-                            Button("加载更多仓库") {
-                                Task { await loadMore() }
+                    if hasMore {
+                        HStack {
+                            Spacer()
+                            if loadingMore {
+                                ProgressView()
+                            } else {
+                                Button("加载更多仓库") {
+                                    Task { await loadMore() }
+                                }
+                                .buttonStyle(.glass)
+                                .controlSize(.small)
                             }
-                            .buttonStyle(.glass)
-                            .controlSize(.small)
+                            Spacer()
                         }
-                        Spacer()
+                        .padding(.vertical, 6)
                     }
-                    .listRowSeparator(.hidden)
                 }
+                .padding(.horizontal, 20)
+                .padding(.top, 2)
+                .padding(.bottom, 28)
             }
-            .listStyle(.plain)
-            .scrollContentBackground(.hidden)
+            .scrollDismissesKeyboard(.immediately)
         }
     }
 
-    @ViewBuilder
-    private func repoLink(_ repo: Repository) -> some View {
+    private var emptyIcon: String {
+        switch filter {
+        case 3: return "star"
+        case 2: return "lock"
+        default: return "folder"
+        }
+    }
+
+    private var emptyTitle: LocalizedStringKey {
+        if !search.isEmpty { return "没搜到" }
+        switch filter {
+        case 1: return "还没有公开仓库"
+        case 2: return "还没有私有仓库"
+        case 3: return "还没有星标仓库"
+        default: return "还没有仓库"
+        }
+    }
+
+    private var emptyMessage: LocalizedStringKey {
+        if !search.isEmpty { return "换个关键词试试" }
+        switch filter {
+        case 3: return "长按任意仓库点「星标」，就会出现在这里"
+        case 1, 2: return "换个筛选看看，或点右上角加号新建仓库"
+        default: return "这个账号下暂时没有可访问的仓库"
+        }
+    }
+
+    private func sectionHeader<Title: View, Trailing: View>(
+        @ViewBuilder title: () -> Title,
+        @ViewBuilder trailing: () -> Trailing
+    ) -> some View {
+        HStack {
+            title()
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+            Spacer()
+            trailing()
+        }
+        .padding(.top, 6)
+    }
+
+    private func repoLink(_ repo: Repository, snapshot: ListSnapshot) -> some View {
         NavigationLink {
             RepoDetailView(repo: repo)
         } label: {
-            RepoRow(repo: repo, isStarred: starredIDs.contains(repo.id))
+            RepoRow(repo: repo, isStarred: starredIDs.contains(repo.id),
+                    isCard: true)
+                .equatable()
         }
+        .buttonStyle(.plain)
         .contextMenu {
             Button {
                 Task { await toggleStar(repo) }
@@ -197,24 +394,13 @@ struct RepoListView: View {
                           ? "star.slash" : "star")
             }
             .disabled(busyRepoID == repo.id)
-            if recentRepos.items.contains(where: { $0.fullName == repo.fullName }) {
+            if snapshot.recentNames.contains(repo.fullName) {
                 Button(role: .destructive) {
                     recentRepos.remove(fullName: repo.fullName)
                 } label: {
                     Label("移出最近访问", systemImage: "clock.badge.xmark")
                 }
             }
-        }
-        .swipeActions(edge: .leading) {
-            Button {
-                Task { await toggleStar(repo) }
-            } label: {
-                Label(LocalizedStringKey(starredIDs.contains(repo.id) ? "取消星标" : "星标"),
-                      systemImage: starredIDs.contains(repo.id)
-                          ? "star.slash.fill" : "star.fill")
-            }
-            .tint(.yellow)
-            .disabled(busyRepoID == repo.id)
         }
     }
 
@@ -314,10 +500,142 @@ struct RepoListView: View {
     }
 }
 
-struct RepoRow: View {
+/// 仓库行。isCard = 演示图玻璃卡片（仓库页用）；默认普通行，
+/// 发现/主页/趋势等二级页沿用原样，不受这次改版影响。
+/// Equatable + 预计算相对时间：父视图重渲染时无变化的行直接跳过，
+/// 也不再用 Text(style: .relative) 每秒刷新所有可见行。
+struct RepoRow: View, Equatable {
     let repo: Repository
     var isStarred: Bool = false
+    var isCard: Bool = false
+    private let relativeText: String
+
+    init(repo: Repository, isStarred: Bool = false, isCard: Bool = false) {
+        self.repo = repo
+        self.isStarred = isStarred
+        self.isCard = isCard
+        self.relativeText = Self.relativeFormatter
+            .localizedString(for: repo.updatedAt, relativeTo: Date())
+    }
+
+    private static let relativeFormatter: RelativeDateTimeFormatter = {
+        let formatter = RelativeDateTimeFormatter()
+        formatter.unitsStyle = .abbreviated
+        return formatter
+    }()
+
     var body: some View {
+        if isCard {
+            cardBody
+                .padding(16)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .glassEffect(.regular, in: RoundedRectangle(
+                    cornerRadius: 22, style: .continuous))
+                .contentShape(RoundedRectangle(
+                    cornerRadius: 22, style: .continuous))
+        } else {
+            plainBody.padding(.vertical, 4)
+        }
+    }
+
+    // MARK: 卡片（演示图：图标、名字+公开/私有徽章、描述、语言点+星+fork+相对时间）
+
+    private var cardBody: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: repo.isPrivate ? "lock.fill" : "book.closed.fill")
+                .font(.body)
+                .foregroundStyle(Theme.accent)
+                .frame(width: 42, height: 42)
+                .glassEffect(.regular.tint(Theme.accent.opacity(0.18)),
+                             in: RoundedRectangle(cornerRadius: 13,
+                                                  style: .continuous))
+                .decorativeAccessibility()
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 7) {
+                    Text(repo.name)
+                        .font(.headline)
+                        .foregroundStyle(Theme.textPrimary)
+                        .lineLimit(1)
+                    StatusBadge(text: repo.isPrivate ? "私有" : "公开",
+                                color: repo.isPrivate ? Theme.orange : Theme.green)
+                    if isStarred {
+                        Image(systemName: "star.fill")
+                            .font(.caption)
+                            .foregroundStyle(.yellow)
+                            .decorativeAccessibility()
+                    }
+                    Spacer(minLength: 0)
+                }
+                Text(repo.owner.login)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                if let description = repo.description, !description.isEmpty {
+                    Text(description)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
+                metaRow
+                    .padding(.top, 2)
+            }
+        }
+    }
+
+    private var metaRow: some View {
+        HStack(spacing: 14) {
+            if let language = repo.language {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(Self.languageColor(language))
+                        .frame(width: 8, height: 8)
+                    Text(language)
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+            }
+            Label("\(repo.stargazersCount)", systemImage: "star")
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+            if let forks = repo.forksCount, forks > 0 {
+                Label("\(forks)", systemImage: "arrow.triangle.branch")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            Spacer(minLength: 0)
+            Text(verbatim: relativeText)
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
+        }
+    }
+
+    /// 常见语言的 GitHub 配色点，未收录的用次要色，不猜。
+    private static func languageColor(_ language: String) -> Color {
+        switch language {
+        case "Swift": return .orange
+        case "Kotlin", "Java": return Color(red: 0.69, green: 0.30, blue: 0.20)
+        case "TypeScript": return Color(red: 0.19, green: 0.42, blue: 0.75)
+        case "JavaScript": return Color(red: 0.95, green: 0.85, blue: 0.10)
+        case "Python": return Color(red: 0.22, green: 0.45, blue: 0.66)
+        case "Go": return Color(red: 0.00, green: 0.68, blue: 0.85)
+        case "Rust": return Color(red: 0.87, green: 0.47, blue: 0.28)
+        case "C", "C++", "Objective-C": return Color(red: 0.34, green: 0.37, blue: 0.50)
+        case "HTML": return Color(red: 0.89, green: 0.30, blue: 0.15)
+        case "CSS": return Color(red: 0.33, green: 0.24, blue: 0.66)
+        case "Shell": return Color(red: 0.54, green: 0.88, blue: 0.32)
+        case "Ruby": return Color(red: 0.44, green: 0.08, blue: 0.10)
+        case "PHP": return Color(red: 0.31, green: 0.34, blue: 0.57)
+        case "Dart": return Color(red: 0.00, green: 0.71, blue: 0.68)
+        default: return Theme.textSecondary
+        }
+    }
+
+    // MARK: 普通行（二级页沿用原布局）
+
+    private var plainBody: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
                 Image(systemName: repo.isPrivate ? "lock.fill" : "book.closed.fill")
@@ -356,11 +674,10 @@ struct RepoRow: View {
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
                 }
-                Text(repo.updatedAt, style: .relative)
+                Text(verbatim: relativeText)
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
             }
         }
-        .padding(.vertical, 4)
     }
 }

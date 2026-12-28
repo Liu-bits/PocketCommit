@@ -36,8 +36,45 @@ struct FileBrowserView: View {
         recentFiles.items(repoFullName: repo.fullName, branch: branch)
     }
 
-    private var allFilePaths: [String] {
-        allEntries.filter { !$0.isDirectory }.map(\.path)
+    /// 列表行渲染要用的派生数据，一次算好整表共用。
+    /// 以前每行各自全量扫草稿、全树算文件夹统计、全树拼 allPaths，
+    /// 大仓库是 O(行数 × 全树)，滑动必卡；现在整表只扫一遍，行内只查表。
+    private struct RowContext {
+        let draftPaths: Set<String>
+        let folderStats: [String: FileTreeLogic.FolderStats]
+        let allPaths: [String]
+    }
+
+    private func makeRowContext(visible: [TreeEntry]) -> RowContext {
+        let all = allEntries
+        let prefix = currentPath.isEmpty ? "" : currentPath + "/"
+        let visibleDirs = Set(visible.filter(\.isDirectory).map(\.path))
+        var counts: [String: Int] = [:]
+        var bytes: [String: Int64] = [:]
+        var allPaths: [String] = []
+        allPaths.reserveCapacity(all.count)
+        for entry in all where !entry.isDirectory {
+            allPaths.append(entry.path)
+            // 文件夹统计口径与 FileTreeLogic.folderStats 一致：
+            // 当前目录下每个可见文件夹的全部后代文件数与总大小
+            guard !visibleDirs.isEmpty, entry.path.hasPrefix(prefix)
+            else { continue }
+            let rest = entry.path.dropFirst(prefix.count)
+            guard let slash = rest.firstIndex(of: "/") else { continue }
+            let dir = prefix + String(rest[..<slash])
+            guard visibleDirs.contains(dir) else { continue }
+            counts[dir, default: 0] += 1
+            bytes[dir, default: 0] += Int64(max(entry.size ?? 0, 0))
+        }
+        var stats: [String: FileTreeLogic.FolderStats] = [:]
+        for dir in visibleDirs {
+            stats[dir] = FileTreeLogic.FolderStats(
+                fileCount: counts[dir] ?? 0, totalBytes: bytes[dir] ?? 0)
+        }
+        return RowContext(
+            draftPaths: Set(drafts.changes(repo: repo.fullName,
+                                           branch: branch).map(\.path)),
+            folderStats: stats, allPaths: allPaths)
     }
 
     /// 草稿里新建/复制/改名出来、远程还不存在的文件也要能看到能打开，
@@ -80,7 +117,9 @@ struct FileBrowserView: View {
     }
 
     var body: some View {
-        VStack(spacing: 0) {
+        let visible = visibleEntries
+        let context = makeRowContext(visible: visible)
+        return VStack(spacing: 0) {
             if !currentPath.isEmpty {
                 HStack(spacing: 6) {
                     Button {
@@ -127,7 +166,7 @@ struct FileBrowserView: View {
                     ErrorRetryView(message: errorMessage) {
                         Task { await load() }
                     }
-                } else if visibleEntries.isEmpty {
+                } else if visible.isEmpty {
                     EmptyStateView(icon: "folder",
                                    title: search.isEmpty ? "空目录" : "没搜到文件",
                                    message: search.isEmpty ? "点右上角 + 新建文件" : "换个关键词试试")
@@ -140,7 +179,7 @@ struct FileBrowserView: View {
                                         EditorTabsView(repo: repo, branch: branch,
                                                        initialPath: item.path,
                                                        headSHA: headSHA,
-                                                       allPaths: allFilePaths)
+                                                       allPaths: context.allPaths)
                                     } label: {
                                         HStack(spacing: 12) {
                                             Image(systemName: "clock")
@@ -181,8 +220,8 @@ struct FileBrowserView: View {
                             }
                         }
                         Section {
-                            ForEach(visibleEntries) { entry in
-                                row(for: entry)
+                            ForEach(visible) { entry in
+                                row(for: entry, context: context)
                                     .contextMenu {
                                         if !entry.isDirectory {
                                             Button { startAction(.rename, entry) } label: {
@@ -291,9 +330,8 @@ struct FileBrowserView: View {
     }
 
     @ViewBuilder
-    private func row(for entry: TreeEntry) -> some View {
-        let isDraft = drafts.changes(repo: repo.fullName, branch: branch)
-            .contains { $0.path == entry.path }
+    private func row(for entry: TreeEntry, context: RowContext) -> some View {
+        let isDraft = context.draftPaths.contains(entry.path)
         if entry.isDirectory {
             Button {
                 currentPath = entry.path
@@ -302,8 +340,9 @@ struct FileBrowserView: View {
                     Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(entry.name).foregroundStyle(Theme.textPrimary)
-                        let stats = FileTreeLogic.folderStats(
-                            entries: allEntries, folderPath: entry.path)
+                        let stats = context.folderStats[entry.path]
+                            ?? FileTreeLogic.FolderStats(fileCount: 0,
+                                                         totalBytes: 0)
                         Text(String(format: NSLocalizedString(
                             "%lld 个文件 · %@", comment: ""),
                             stats.fileCount, formatBytes(stats.totalBytes)))
@@ -320,7 +359,7 @@ struct FileBrowserView: View {
         } else {
             NavigationLink {
                 EditorTabsView(repo: repo, branch: branch, initialPath: entry.path,
-                               headSHA: headSHA, allPaths: allFilePaths)
+                               headSHA: headSHA, allPaths: context.allPaths)
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: fileIcon(entry.path))

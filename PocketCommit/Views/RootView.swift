@@ -5,6 +5,7 @@ import SafariServices
 
 struct RootView: View {
     @EnvironmentObject var auth: AuthService
+    @EnvironmentObject var drafts: DraftStore
     @EnvironmentObject var settings: AppSettings
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showSplash = true
@@ -16,20 +17,25 @@ struct RootView: View {
     var body: some View {
         Group {
             if auth.isLoggedIn {
+                // 演示图底部玻璃 Tab（iOS 26 系统液态玻璃悬浮栏）：
+                // 只留仓库/草稿/下载/设置四项。通知/Gist 收进仓库页
+                // 筛选菜单、个人主页走仓库页右上头像，功能不删。
                 TabView {
-                    NavigationStack { RepoListView() }
-                        .tabItem { Label("仓库", systemImage: "folder.fill") }
-                    NavigationStack { NotificationsView() }
-                        .tabItem { Label("通知", systemImage: "bell.fill") }
-                    NavigationStack { GistsView() }
-                        .tabItem { Label("Gist", systemImage: "doc.text.fill") }
-                    NavigationStack { DownloadsView() }
-                        .tabItem { Label("下载", systemImage: "arrow.down.circle.fill") }
-                    NavigationStack { ProfileView() }
-                        .tabItem { Label("我的", systemImage: "person.crop.circle.fill") }
-                    NavigationStack { SettingsView() }
-                        .tabItem { Label("设置", systemImage: "gearshape.fill") }
+                    Tab("仓库", systemImage: "folder.fill") {
+                        NavigationStack { RepoListView() }
+                    }
+                    Tab("草稿", systemImage: "tray.full.fill") {
+                        NavigationStack { DraftsInboxView() }
+                    }
+                    .badge(drafts.changes.count)
+                    Tab("下载", systemImage: "arrow.down.circle.fill") {
+                        NavigationStack { DownloadsView() }
+                    }
+                    Tab("设置", systemImage: "gearshape.fill") {
+                        NavigationStack { SettingsView() }
+                    }
                 }
+                .tabBarMinimizeBehavior(.onScrollDown)
             } else {
                 LoginView()
             }

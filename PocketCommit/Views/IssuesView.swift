@@ -1,10 +1,16 @@
 import SwiftUI
 
 /// Issues / Pull Requests：列表（开/关筛选）、详情、评论；PR 只读。
+/// 类型由详情顶部主入口决定（Issues / PR 两个入口分别直达），页内不再重复放类型页签。
 struct IssuesView: View {
     let repo: Repository
 
-    @State private var kind = 0            // 0 = Issues，1 = Pull Requests
+    @State private var kind: Int           // 0 = Issues，1 = Pull Requests
+
+    init(repo: Repository, initialKind: Int = 0) {
+        self.repo = repo
+        _kind = State(initialValue: initialKind)
+    }
     @State private var stateFilter = "open"
     @State private var issues: [Issue] = []
     @State private var pullRequests: [PullRequest] = []
@@ -33,14 +39,6 @@ struct IssuesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("类型", selection: $kind) {
-                Text("Issues").tag(0)
-                Text("Pull Requests").tag(1)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.top, 10)
-
             Picker("状态", selection: $stateFilter) {
                 Text("打开的").tag("open")
                 Text("已关闭").tag("closed")
