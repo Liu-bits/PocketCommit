@@ -21,6 +21,12 @@ struct SymbolItem: Identifiable, Equatable {
     let name: String
     let kind: Kind
     let line: Int
+    /// 嵌套层级（0 为顶层），按缩进与外层容器估算，界面据此缩进
+    var depth: Int = 0
+    /// 直接外层容器名（如方法所在的类），顶层为 nil
+    var parentName: String? = nil
+    /// 声明行原文（修剪后截断），大纲里作副标题、搜索可匹配
+    var detail: String = ""
 
     var id: String { "\(line)-\(kind.rawValue)-\(name)" }
 }
@@ -68,6 +74,9 @@ enum SymbolOutline {
         var symbols: [SymbolItem] = []
         var seen = Set<String>()
         var inBlockComment = false
+        // 外层容器栈（名字+缩进宽度）：非函数声明入栈，
+        // 同级或更外层的声明出现时先弹掉已结束的容器
+        var containers: [(name: String, indent: Int)] = []
 
         let lines = source.components(separatedBy: "\n")
         for (index, rawLine) in lines.prefix(maxLines).enumerated() {
@@ -110,14 +119,38 @@ enum SymbolOutline {
                 }
                 guard let kind = resolvedKind else { continue }
 
-                let symbol = SymbolItem(name: name, kind: kind, line: index + 1)
+                let indent = indentWidth(of: rawLine)
+                while let top = containers.last, top.indent >= indent {
+                    containers.removeLast()
+                }
+                let symbol = SymbolItem(
+                    name: name, kind: kind, line: index + 1,
+                    depth: min(containers.count, 6),
+                    parentName: containers.last?.name,
+                    detail: String(line.prefix(120)))
                 if seen.insert(symbol.id).inserted {
                     symbols.append(symbol)
+                    // 函数不作容器（嵌套函数仍挂在外层类下）；
+                    // 类型别名也不含成员，同样不入栈
+                    if kind != .function, kind != .type {
+                        containers.append((name: name, indent: indent))
+                    }
                 }
                 break  // 一行只认第一个命中的声明，避免重复
             }
         }
         return symbols
+    }
+
+    /// 行首缩进宽度：空格按 1、制表符按 4，只为比较层级不求精确列宽
+    private static func indentWidth(of rawLine: String) -> Int {
+        var width = 0
+        for character in rawLine {
+            if character == " " { width += 1 }
+            else if character == "\t" { width += 4 }
+            else { break }
+        }
+        return width
     }
 
     private static func kind(forKeyword keyword: String) -> SymbolItem.Kind? {

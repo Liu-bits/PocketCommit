@@ -36,6 +36,15 @@ struct RepoInsightsView: View {
 
     var body: some View {
         List {
+            Section {
+                NavigationLink {
+                    RepoCodeScanView(repo: repo)
+                } label: {
+                    Label("行数与待办扫描", systemImage: "text.magnifyingglass")
+                }
+            } footer: {
+                Text("统计各语言代码行数，并扫描 TODO / FIXME 等待办标记。")
+            }
             trafficSection
             sourcesSection
             collaboratorsSection

@@ -1089,6 +1089,22 @@
         }
       }
     },
+    "%lld 个文件 · 共 %lld 行 · 注释 %lld · 空行 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files · %lld lines · %lld comments · %lld blank"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件 · 共 %lld 行 · 注释 %lld · 空行 %lld"
+          }
+        }
+      }
+    },
     "%lld 个清单文件，共 %lld 条依赖": {
       "localizations": {
         "en": {
@@ -1101,6 +1117,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个清单文件，共 %lld 条依赖"
+          }
+        }
+      }
+    },
+    "%lld 个符号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld symbols"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个符号"
           }
         }
       }
@@ -4645,6 +4678,40 @@
         }
       }
     },
+    "书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书签"
+          }
+        }
+      }
+    },
+    "书签只存在这台设备上。文件改动后会按保存的代码行内容重新定位，找不到时跳回原行号。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bookmarks live only on this device. After the file changes, they relocate by the saved line content; if not found, they jump to the original line."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "书签只存在这台设备上。文件改动后会按保存的代码行内容重新定位，找不到时跳回原行号。"
+          }
+        }
+      }
+    },
     "事件：%@": {
       "localizations": {
         "en": {
@@ -4657,6 +4724,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "事件：%@"
+          }
+        }
+      }
+    },
+    "二进制": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制"
           }
         }
       }
@@ -5073,6 +5156,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仓库文件太多，GitHub 没返回全部路径，这次检查可能不全。"
+          }
+        }
+      }
+    },
+    "仓库文件树被 GitHub 截断，统计只覆盖返回的部分。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub truncated the file tree; stats cover only the returned part."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库文件树被 GitHub 截断，统计只覆盖返回的部分。"
           }
         }
       }
@@ -5505,6 +5604,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码搜索"
+          }
+        }
+      }
+    },
+    "代码行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码行"
           }
         }
       }
@@ -6792,6 +6907,23 @@
         }
       }
     },
+    "全部书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部书签"
+          }
+        }
+      }
+    },
     "全部仓库": {
       "localizations": {
         "en": {
@@ -7319,6 +7451,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "共 %lld 行"
+          }
+        }
+      }
+    },
+    "共 %lld 行 · 代码 %lld · 注释 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld lines · %lld code · %lld comments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共 %lld 行 · 代码 %lld · 注释 %lld"
           }
         }
       }
@@ -8626,6 +8774,23 @@
         }
       }
     },
+    "删除书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete bookmark"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除书签"
+          }
+        }
+      }
+    },
     "删除仓库": {
       "localizations": {
         "en": {
@@ -9778,6 +9943,22 @@
         }
       }
     },
+    "压缩文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩文件"
+          }
+        }
+      }
+    },
     "原文件编码为 %@，编辑后提交会转为 UTF-8": {
       "localizations": {
         "en": {
@@ -10352,6 +10533,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "取消归档？"
+          }
+        }
+      }
+    },
+    "取消扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel scan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消扫描"
           }
         }
       }
@@ -11015,6 +11212,22 @@
         }
       }
     },
+    "只认大写独立成词的 TODO / FIXME / HACK / XXX，点一条打开文件对应行。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only uppercase standalone TODO / FIXME / HACK / XXX count. Tap one to open that line."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只认大写独立成词的 TODO / FIXME / HACK / XXX，点一条打开文件对应行。"
+          }
+        }
+      }
+    },
     "只读": {
       "localizations": {
         "en": {
@@ -11095,6 +11308,38 @@
         }
       }
     },
+    "可撤销上一步编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可撤销上一步编辑"
+          }
+        }
+      }
+    },
+    "可撤销，也可重做": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo and redo available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可撤销，也可重做"
+          }
+        }
+      }
+    },
     "可绕过名单": {
       "localizations": {
         "en": {
@@ -11155,6 +11400,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "可选"
+          }
+        }
+      }
+    },
+    "可重做已撤销的编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可重做已撤销的编辑"
           }
         }
       }
@@ -12410,6 +12671,23 @@
         }
       }
     },
+    "在大纲里点书签图标，或用右上角加号按行号添加，之后一键跳回。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the bookmark icon in the outline, or add one by line number with the plus button, then jump back anytime."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在大纲里点书签图标，或用右上角加号按行号添加，之后一键跳回。"
+          }
+        }
+      }
+    },
     "在手机上浏览、编辑、提交代码\nActions 构建与下载，一站搞定": {
       "localizations": {
         "en": {
@@ -12679,6 +12957,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "处置说明"
+          }
+        }
+      }
+    },
+    "备注": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注"
+          }
+        }
+      }
+    },
+    "备注（可选）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note (optional)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "备注（可选）"
           }
         }
       }
@@ -13112,6 +13424,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "大小写不用管，cpp、objc 这类简称也能认。"
+          }
+        }
+      }
+    },
+    "大文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大文件"
           }
         }
       }
@@ -15659,6 +15987,38 @@
         }
       }
     },
+    "已扫描文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files scanned"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已扫描文件"
+          }
+        }
+      }
+    },
+    "已扫描文件里没有 TODO / FIXME 等标记。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No TODO / FIXME markers in scanned files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已扫描文件里没有 TODO / FIXME 等标记。"
+          }
+        }
+      }
+    },
     "已批准": {
       "localizations": {
         "en": {
@@ -16398,6 +16758,23 @@
         }
       }
     },
+    "已重新定位": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relocated"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重新定位"
+          }
+        }
+      }
+    },
     "已锁定": {
       "localizations": {
         "en": {
@@ -16734,6 +17111,22 @@
         }
       }
     },
+    "开始扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start scan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "开始扫描"
+          }
+        }
+      }
+    },
     "开放 Issue 数": {
       "localizations": {
         "en": {
@@ -17050,6 +17443,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前连续"
+          }
+        }
+      }
+    },
+    "待办标记": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TODO markers"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待办标记"
           }
         }
       }
@@ -17498,6 +17907,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "总时长"
+          }
+        }
+      }
+    },
+    "总行数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "总行数"
           }
         }
       }
@@ -18671,6 +19096,22 @@
         }
       }
     },
+    "拉取失败 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld failed to load"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拉取失败 %lld"
+          }
+        }
+      }
+    },
     "拒绝": {
       "localizations": {
         "en": {
@@ -19073,6 +19514,22 @@
         }
       }
     },
+    "按语言（代码行）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By language (code lines)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按语言（代码行）"
+          }
+        }
+      }
+    },
     "按近 26 周": {
       "localizations": {
         "en": {
@@ -19181,6 +19638,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "换个关键词试试，比如「登录」「下载」「合并」。"
+          }
+        }
+      }
+    },
+    "换个关键词，或清掉类型筛选再看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try another keyword, or clear the kind filter."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "换个关键词，或清掉类型筛选再看。"
           }
         }
       }
@@ -20163,6 +20637,22 @@
         }
       }
     },
+    "搜索标记内容或路径": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search marker text or path"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索标记内容或路径"
+          }
+        }
+      }
+    },
     "搜索用户": {
       "localizations": {
         "en": {
@@ -20175,6 +20665,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索用户"
+          }
+        }
+      }
+    },
+    "搜索符号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search symbols"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索符号"
           }
         }
       }
@@ -20223,6 +20730,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "撤销"
+          }
+        }
+      }
+    },
+    "撤销 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销 %@"
           }
         }
       }
@@ -22120,6 +22643,22 @@
         }
       }
     },
+    "暂无可撤销的编辑": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to undo yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无可撤销的编辑"
+          }
+        }
+      }
+    },
     "暂无身份徽章": {
       "localizations": {
         "en": {
@@ -23568,6 +24107,23 @@
         }
       }
     },
+    "本文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This file"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本文件"
+          }
+        }
+      }
+    },
     "本月": {
       "localizations": {
         "en": {
@@ -23580,6 +24136,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "本月"
+          }
+        }
+      }
+    },
+    "本机保存的全部书签都会删掉，不能恢复。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All bookmarks saved on this device will be deleted. This cannot be undone."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机保存的全部书签都会删掉，不能恢复。"
           }
         }
       }
@@ -25522,6 +26095,22 @@
         }
       }
     },
+    "正在扫描 \\(progressDone)/\\(progressTotal) 个文件…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scanning \\(progressDone)/\\(progressTotal) files…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在扫描 \\(progressDone)/\\(progressTotal) 个文件…"
+          }
+        }
+      }
+    },
     "正在提交审查…": {
       "localizations": {
         "en": {
@@ -25922,6 +26511,22 @@
         }
       }
     },
+    "汇总": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Summary"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "汇总"
+          }
+        }
+      }
+    },
     "没搜到": {
       "localizations": {
         "en": {
@@ -26178,6 +26783,23 @@
         }
       }
     },
+    "没有匹配的符号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching symbols"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的符号"
+          }
+        }
+      }
+    },
     "没有历史记录": {
       "localizations": {
         "en": {
@@ -26371,6 +26993,22 @@
         }
       }
     },
+    "没有扫到文本文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text files scanned."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有扫到文本文件。"
+          }
+        }
+      }
+    },
     "没有找到相关帮助": {
       "localizations": {
         "en": {
@@ -26531,6 +27169,22 @@
         }
       }
     },
+    "没有符合筛选的标记。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No markers match the filter."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有符合筛选的标记。"
+          }
+        }
+      }
+    },
     "没有草稿改动": {
       "localizations": {
         "en": {
@@ -26687,6 +27341,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "泄露的密钥与令牌，不显示明文"
+          }
+        }
+      }
+    },
+    "注释行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注释行"
           }
         }
       }
@@ -26931,6 +27601,40 @@
         }
       }
     },
+    "添加": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加"
+          }
+        }
+      }
+    },
+    "添加书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add bookmark"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加书签"
+          }
+        }
+      }
+    },
     "添加表情反应": {
       "localizations": {
         "en": {
@@ -27103,6 +27807,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "清空全部 %lld 个缓存（%@）？"
+          }
+        }
+      }
+    },
+    "清空全部书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear all bookmarks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空全部书签"
+          }
+        }
+      }
+    },
+    "清空全部书签？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear all bookmarks?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "清空全部书签？"
           }
         }
       }
@@ -28822,6 +29560,22 @@
         }
       }
     },
+    "空行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blank lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "空行"
+          }
+        }
+      }
+    },
     "符号大纲": {
       "localizations": {
         "en": {
@@ -28850,6 +29604,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "第 %lld 行"
+          }
+        }
+      }
+    },
+    "第三方目录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendored dirs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三方目录"
           }
         }
       }
@@ -29618,6 +30388,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "统计"
+          }
+        }
+      }
+    },
+    "统计各语言代码行数，并扫描 TODO / FIXME 等待办标记。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Count code lines by language and scan for TODO / FIXME markers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "统计各语言代码行数，并扫描 TODO / FIXME 等待办标记。"
           }
         }
       }
@@ -30762,6 +31548,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "行数"
+          }
+        }
+      }
+    },
+    "行数与待办扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Line count & TODO scan"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行数与待办扫描"
+          }
+        }
+      }
+    },
+    "行数最多的文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files with most lines"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行数最多的文件"
           }
         }
       }
@@ -32212,6 +33030,23 @@
         }
       }
     },
+    "请输入 1 到 %lld 之间的行号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a line number between 1 and %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 1 到 %lld 之间的行号"
+          }
+        }
+      }
+    },
     "读不到这个工作流的参数定义，文件可能太大了": {
       "localizations": {
         "en": {
@@ -32469,6 +33304,22 @@
         }
       }
     },
+    "超过上限未扫 %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld over the limit, not scanned"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "超过上限未扫 %lld"
+          }
+        }
+      }
+    },
     "趋势仓库": {
       "localizations": {
         "en": {
@@ -32658,6 +33509,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过冲突"
+          }
+        }
+      }
+    },
+    "跳过：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipped: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过：%@"
           }
         }
       }
@@ -33459,6 +34326,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "还没有下载记录。在 Actions 产物或 Release 里点下载，文件会保存到你选的文件夹。"
+          }
+        }
+      }
+    },
+    "还没有书签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No bookmarks yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有书签"
           }
         }
       }
@@ -35948,6 +36832,22 @@
         }
       }
     },
+    "逐个拉取文本文件统计（最多 300 个、单文件 256 KB），大文件、二进制与第三方目录会跳过并报数；注释行按行首符号近似。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fetches text files one by one (max 300, 256 KB each); large, binary and vendored files are skipped and counted. Comment lines are approximated by line-leading symbols."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "逐个拉取文本文件统计（最多 300 个、单文件 256 KB），大文件、二进制与第三方目录会跳过并报数；注释行按行首符号近似。"
+          }
+        }
+      }
+    },
     "逐条调用 GitHub 接口标已读；已读的自动跳过，失败的保留选中可重试。「全部已读」走 GitHub 的一键接口，「当前分类全部已读」只标当前筛选下的未读。": {
       "localizations": {
         "en": {
@@ -36253,6 +37153,38 @@
         }
       }
     },
+    "重做": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做"
+          }
+        }
+      }
+    },
+    "重做 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redo %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重做 %@"
+          }
+        }
+      }
+    },
     "重开": {
       "localizations": {
         "en": {
@@ -36313,6 +37245,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新加载"
+          }
+        }
+      }
+    },
+    "重新扫描": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scan again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重新扫描"
           }
         }
       }
@@ -36505,6 +37453,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "锁定讨论"
+          }
+        }
+      }
+    },
+    "锁文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "锁文件"
           }
         }
       }

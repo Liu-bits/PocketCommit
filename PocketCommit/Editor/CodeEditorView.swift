@@ -270,6 +270,9 @@ struct CodeEditorView: UIViewRepresentable {
         // MARK: 快捷符号栏
 
         private weak var symbolBarTextView: UITextView?
+        private weak var undoButton: UIButton?
+        private weak var redoButton: UIButton?
+        private weak var undoHintLabel: UILabel?
 
         /// 键盘上方横向滚动符号栏：{} () [] "" = ; 等触摸直达，
         /// 配对符号自动补闭合、有选区时包住选区（逻辑见 SymbolBar）。
@@ -289,6 +292,23 @@ struct CodeEditorView: UIViewRepresentable {
             stack.spacing = 6
             stack.translatesAutoresizingMaskIntoConstraints = false
             scroll.addSubview(stack)
+
+            // 撤销/重做 + 历史提示：系统 UndoManager 真接通，
+            // 无可撤销时按钮禁用、提示如实显示，不编造步数
+            let undo = makeUndoButton(systemImage: "arrow.uturn.backward",
+                                      isUndo: true)
+            undoButton = undo
+            stack.addArrangedSubview(undo)
+            let redo = makeUndoButton(systemImage: "arrow.uturn.forward",
+                                      isUndo: false)
+            redoButton = redo
+            stack.addArrangedSubview(redo)
+            let hint = UILabel()
+            hint.font = .preferredFont(forTextStyle: .caption1)
+            hint.textColor = .secondaryLabel
+            undoHintLabel = hint
+            stack.addArrangedSubview(hint)
+            refreshUndoState()
 
             for item in SymbolBar.items {
                 var config = UIButton.Configuration.gray()
@@ -323,6 +343,58 @@ struct CodeEditorView: UIViewRepresentable {
             return bar
         }
 
+        private func makeUndoButton(systemImage: String,
+                                    isUndo: Bool) -> UIButton {
+            var config = UIButton.Configuration.gray()
+            config.image = UIImage(systemName: systemImage)
+            config.contentInsets = NSDirectionalEdgeInsets(
+                top: 6, leading: 12, bottom: 6, trailing: 12)
+            config.cornerStyle = .medium
+            return UIButton(configuration: config, primaryAction: UIAction {
+                [weak self] _ in
+                guard let self else { return }
+                if isUndo { self.undoTapped() } else { self.redoTapped() }
+            })
+        }
+
+        private func undoTapped() {
+            guard let tv = symbolBarTextView, tv.isEditable,
+                  tv.undoManager?.canUndo == true else { return }
+            tv.undoManager?.undo()
+            refreshUndoState()
+        }
+
+        private func redoTapped() {
+            guard let tv = symbolBarTextView, tv.isEditable,
+                  tv.undoManager?.canRedo == true else { return }
+            tv.undoManager?.redo()
+            refreshUndoState()
+        }
+
+        /// 按系统撤销栈刷新按钮可用性、提示与无障碍标签。
+        func refreshUndoState() {
+            let manager = symbolBarTextView?.undoManager
+            let state = EditorUndoLogic.State(
+                canUndo: manager?.canUndo ?? false,
+                canRedo: manager?.canRedo ?? false,
+                undoActionName: manager?.undoActionName ?? "",
+                redoActionName: manager?.redoActionName ?? "")
+            undoButton?.isEnabled = state.canUndo
+            redoButton?.isEnabled = state.canRedo
+            undoHintLabel?.text = NSLocalizedString(
+                EditorUndoLogic.hintKey(state), comment: "")
+            let undoKey = EditorUndoLogic.undoLabelKey(state)
+            undoButton?.accessibilityLabel = undoKey.contains("%@")
+                ? String(format: NSLocalizedString(undoKey, comment: ""),
+                         state.undoActionName)
+                : NSLocalizedString(undoKey, comment: "")
+            let redoKey = EditorUndoLogic.redoLabelKey(state)
+            redoButton?.accessibilityLabel = redoKey.contains("%@")
+                ? String(format: NSLocalizedString(redoKey, comment: ""),
+                         state.redoActionName)
+                : NSLocalizedString(redoKey, comment: "")
+        }
+
         private func insertSymbol(_ item: SymbolBar.Item) {
             guard let tv = symbolBarTextView, tv.isEditable else { return }
             let selection = tv.selectedRange
@@ -335,10 +407,12 @@ struct CodeEditorView: UIViewRepresentable {
             tv.insertText(inserted)
             tv.selectedRange = NSRange(location: selection.location + cursorOffset,
                                        length: 0)
+            refreshUndoState()
         }
 
         func textViewDidChange(_ textView: UITextView) {
             parent.text = textView.text
+            refreshUndoState()
             // 防抖重高亮，避免大文件每敲一字全量刷
             highlightWork?.cancel()
             let work = DispatchWorkItem { [weak self, weak textView] in

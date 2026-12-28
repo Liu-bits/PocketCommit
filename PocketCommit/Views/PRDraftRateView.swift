@@ -18,7 +18,7 @@ extension PullRequest {
 struct PRDraftUpdateSection: View {
     let repo: Repository
     let pullRequest: PullRequest
-    var onDraftChanged: (Bool) -> Void = {}
+    var onDraftChanged: (Bool) -> Void = { _ in }
 
     @State private var togglingDraft = false
     @State private var updatingBranch = false

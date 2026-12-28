@@ -29,6 +29,7 @@ struct FileView: View {
     @State private var foldedStartLines: Set<Int> = []
     @State private var savedFlash = false
     @State private var showOutline = false
+    @State private var showBookmarks = false
     @State private var outlineSymbols: [SymbolItem] = []
     @State private var scrollToLine: Int?
     @State private var showSnippetShare = false
@@ -211,6 +212,11 @@ struct FileView: View {
                         } label: {
                             Label("分享代码片段", systemImage: "text.quote")
                         }
+                        Button {
+                            showBookmarks = true
+                        } label: {
+                            Label("书签", systemImage: "bookmark")
+                        }
                     }
                     Button {
                         showFileExporter = true
@@ -285,7 +291,19 @@ struct FileView: View {
             }
         }
         .sheet(isPresented: $showOutline) {
-            outlineSheet
+            OutlineSheetView(symbols: outlineSymbols,
+                             repoFullName: repo.fullName, branch: branch,
+                             path: path) { line in
+                showOutline = false
+                jump(to: .init(line: line, column: nil))
+            }
+        }
+        .sheet(isPresented: $showBookmarks) {
+            BookmarksSheetView(repoFullName: repo.fullName, branch: branch,
+                               path: path, source: editedText) { line in
+                showBookmarks = false
+                jump(to: .init(line: line, column: nil))
+            }
         }
         .sheet(isPresented: $showSnippetShare) {
             SnippetShareView(repo: repo, branch: branch, path: path, source: editedText)
@@ -720,68 +738,6 @@ struct FileView: View {
             guard !Task.isCancelled, isDirty else { return }
             saveDraft()
             autosaveState = .saved(Date())
-        }
-    }
-
-    /// 符号大纲：按 kind 图标列出声明，点选跳到该行
-    private var outlineSheet: some View {
-        NavigationStack {
-            Group {
-                if outlineSymbols.isEmpty {
-                    EmptyStateView(
-                        icon: "list.bullet.indent",
-                        title: "没有识别到符号",
-                        message: "这个文件里没有识别到类、函数等声明，或者这种语言暂不支持大纲。")
-                } else {
-                    List(outlineSymbols) { symbol in
-                        Button {
-                            jump(to: symbol)
-                        } label: {
-                            HStack(spacing: 10) {
-                                Image(systemName: symbol.kind.systemImage)
-                                    .foregroundStyle(Theme.accent)
-                                    .frame(width: 24)
-                                Text(verbatim: symbol.name)
-                                    .font(.subheadline.monospaced())
-                                    .foregroundStyle(Theme.textPrimary)
-                                    .lineLimit(1)
-                                Spacer()
-                                Text(symbol.kind.label)
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.textSecondary)
-                                Text(String(format: NSLocalizedString("第 %lld 行", comment: ""),
-                                            symbol.line))
-                                    .font(.caption.monospacedDigit())
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                        }
-                    }
-                    .listStyle(.plain)
-                    .scrollContentBackground(.hidden)
-                }
-            }
-            .appBackground()
-            .navigationTitle("符号大纲")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("关闭") { showOutline = false }
-                }
-            }
-        }
-    }
-
-    private func jump(to symbol: SymbolItem) {
-        showOutline = false
-        // 目标行被折叠藏住时先展开遮挡它的区域，不然滚过去也看不见
-        foldedStartLines = CodeFolding.unfolding(
-            line: symbol.line, regions: CodeFolding.regions(in: editedText),
-            foldedStarts: foldedStartLines)
-        // 预览页没有行概念，先切到代码页再滚
-        if mode == .preview { mode = .code }
-        // 等 sheet 收起、编辑器挂载后再下发滚动目标
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            scrollToLine = symbol.line
         }
     }
 
