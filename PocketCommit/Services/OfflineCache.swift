@@ -240,7 +240,7 @@ final class ImageCacheStore {
                                                          isDirectory: true)
         }
         try? FileManager.default.createDirectory(
-            at: directory, withIntermediateDirectories: true)
+            at: self.directory, withIntermediateDirectories: true)
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 20
         session = URLSession(configuration: config)

@@ -189,8 +189,8 @@ enum MarkdownToolbarLogic {
     /// 最后一个词已被同一标记包住时再点 = 取消包裹。
     static func wrapLastWord(_ text: String, with marker: String,
                              placeholder: String) -> String {
-        let trailing = text.suffix(while: { $0.isWhitespace })
-        let core = String(text.dropLast(trailing.count))
+        let trailingCount = text.reversed().prefix(while: { $0.isWhitespace }).count
+        let core = String(text.dropLast(trailingCount))
         guard !core.isEmpty else {
             return text + marker + placeholder + marker
         }

@@ -275,7 +275,7 @@ struct BookmarksSheetView: View {
         return Button {
             if isThisFile {
                 onJump(relocated ?? min(bookmark.line, totalLines))
-            } else if let url = DeepLink.url(for: .file(
+            } else if let url = DeepLinkParser.url(for: .file(
                 fullName: bookmark.repoFullName, branch: bookmark.branch,
                 branchPathSegments: bookmark.path.split(separator: "/").map(String.init),
                 line: bookmark.line)) {

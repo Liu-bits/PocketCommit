@@ -30,6 +30,7 @@ struct PRDraftUpdateSection: View {
     private var busy: Bool { togglingDraft || updatingBranch }
 
     var body: some View {
+        Group {
         if pullRequest.isOpen {
             Button {
                 Task { await toggleDraft() }
@@ -82,6 +83,7 @@ struct PRDraftUpdateSection: View {
                     .font(.subheadline)
                     .foregroundStyle(messageIsError ? Theme.red : Theme.green)
             }
+        }
         }
         // confirmationDialog 挂在段外层：PR 关闭时按钮不显示，
         // 对话框状态也不该残留触发

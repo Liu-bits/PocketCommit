@@ -721,7 +721,6 @@ struct IssueDetailView: View {
     @State private var togglingState = false
     @State private var showMetaEdit = false
     @State private var showLockManage = false
-    @State private var lineCommentTarget: PRLineCommentTarget?
     @EnvironmentObject var auth: AuthService
 
     init(repo: Repository, issue: Issue, onChanged: @escaping () -> Void = {}) {
@@ -854,14 +853,6 @@ struct IssueDetailView: View {
                 reasonText: issue.lockReasonText,
                 htmlUrl: issue.htmlUrl) { locked, reason in
                 issue = issue.withLocked(locked, reason: reason)
-                onChanged()
-            }
-        }
-        .sheet(item: $lineCommentTarget) { target in
-            PRLineCommentComposer(
-                repo: repo, number: pullRequest.number,
-                headSHA: pullRequest.head.sha,
-                path: target.path, line: target.line) {
                 onChanged()
             }
         }
@@ -1153,6 +1144,7 @@ struct PullRequestDetailView: View {
     @State private var submittingReview = false
     @State private var showMetaEdit = false
     @State private var showLockManage = false
+    @State private var lineCommentTarget: PRLineCommentTarget?
     @State private var commentDraft = ""
     @State private var sendingComment = false
     @State private var metaLabels: [IssueLabel]
@@ -1467,6 +1459,14 @@ struct PullRequestDetailView: View {
                 reasonText: pullRequest.lockReasonText,
                 htmlUrl: pullRequest.htmlUrl) { locked, reason in
                 pullRequest = pullRequest.withLocked(locked, reason: reason)
+                onChanged()
+            }
+        }
+        .sheet(item: $lineCommentTarget) { target in
+            PRLineCommentComposer(
+                repo: repo, number: pullRequest.number,
+                headSHA: pullRequest.head.sha,
+                path: target.path, line: target.line) {
                 onChanged()
             }
         }

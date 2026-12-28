@@ -49,8 +49,6 @@ struct OrganizationsView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
-        // 我的角色独立加载：不是成员回 404 就不显示，不刷错误
-        membership = try? await GitHubAPI.shared.myOrganizationMembership(login: login)
     }
 }
 
@@ -244,5 +242,7 @@ struct OrganizationDetailView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+        // 我的角色独立加载：不是成员回 404 就不显示，不刷错误
+        membership = try? await GitHubAPI.shared.myOrganizationMembership(login: login)
     }
 }
