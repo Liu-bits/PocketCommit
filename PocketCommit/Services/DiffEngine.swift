@@ -16,8 +16,17 @@ enum DiffEngine {
     }
 
     static func diff(original: String?, new: String?) -> [DiffLine] {
+        // 空文件（nil 或 ""）是 0 行：两边都空直接无 diff，
+        // 一边空另一边非空整段增/删，不走 LCS 以免空行变 context。
+        if (original ?? "").isEmpty && (new ?? "").isEmpty { return [] }
         let oldLines = lines(of: original)
         let newLines = lines(of: new)
+        if oldLines.isEmpty {
+            return newLines.map { DiffLine(kind: .added, text: $0) }
+        }
+        if newLines.isEmpty {
+            return oldLines.map { DiffLine(kind: .removed, text: $0) }
+        }
         if original == nil {
             return newLines.map { DiffLine(kind: .added, text: $0) }
         }

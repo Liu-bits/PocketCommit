@@ -95,7 +95,7 @@ struct ProfileView: View {
     private func profileHeader(_ profile: GitHubUser) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 14) {
-                AsyncImage(url: profile.avatarUrl) { image in
+                CachedAsyncImage(url: profile.avatarUrl) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Circle().fill(Theme.surfaceElevated)
@@ -282,7 +282,7 @@ struct UserListView: View {
                         ProfileView(login: user.login)
                     } label: {
                         HStack(spacing: 12) {
-                            AsyncImage(url: user.avatarUrl) { image in
+                            CachedAsyncImage(url: user.avatarUrl) { image in
                                 image.resizable().scaledToFill()
                             } placeholder: {
                                 Circle().fill(Theme.surfaceElevated)

@@ -119,7 +119,7 @@ enum MarkdownDocument {
     }
 
     private static func isRule(_ trimmed: String) -> Bool {
-        let compact = trimmed.replacingOccurrences(of: " ", with: "")
+        let compact = trimmed.filter { !$0.isWhitespace }
         guard compact.count >= 3, let first = compact.first,
               ["-", "*", "_"].contains(first) else { return false }
         return compact.allSatisfy { $0 == first }
@@ -134,12 +134,13 @@ enum MarkdownDocument {
         let rest = trimmed.dropFirst(level)
         guard rest.hasPrefix(" ") || rest.hasPrefix("\t") else { return nil }
         var text = rest.trimmingCharacters(in: .whitespaces)
-        // 去掉 ATX 收尾的 ### （前面须有空格，避免误伤 C# 之类）
-        while text.hasSuffix("#") {
-            let before = text.dropLast()
-            if before.hasSuffix(" ") || before.isEmpty {
-                text = before.trimmingCharacters(in: .whitespaces)
-            } else { break }
+        // 去掉 ATX 收尾的 ### ：整段尾随井号一起剥（逐个剥时
+        // "标题 ##" 剥掉一个后前一字符仍是 #，会误判停下）。
+        // 井号段前面须有空格或整段就是井号，避免误伤 C# 之类。
+        var stripped = text
+        while stripped.hasSuffix("#") { stripped = String(stripped.dropLast()) }
+        if stripped.isEmpty || stripped.hasSuffix(" ") || stripped.hasSuffix("\t") {
+            text = stripped.trimmingCharacters(in: .whitespaces)
         }
         return .heading(level: level, text: text)
     }
@@ -445,8 +446,11 @@ indirect enum JSONNode: Equatable {
     }
 
     static func parse(_ text: String) -> JSONNode? {
+        // fragmentsAllowed：顶层数字/布尔/字符串/null 也是合法 JSON，
+        // 不加这个选项 JSONSerialization 会直接抛错返回 nil。
         guard let data = text.data(using: .utf8),
-              let object = try? JSONSerialization.jsonObject(with: data) else { return nil }
+              let object = try? JSONSerialization.jsonObject(
+                with: data, options: [.fragmentsAllowed]) else { return nil }
         return convert(object)
     }
 

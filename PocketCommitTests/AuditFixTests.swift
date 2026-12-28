@@ -88,6 +88,12 @@ final class AuditFixTests: XCTestCase {
         XCTAssertEqual(DiffEngine.diff(original: "a", new: "").map(\.kind),
                        [.removed])
         XCTAssertEqual(DiffEngine.diff(original: nil, new: "a\n").count, 2)
+        // "" 与 nil 等价：两边都空无 diff，一边空整段增/删、无 context 行
+        XCTAssertTrue(DiffEngine.diff(original: "", new: "").isEmpty)
+        XCTAssertTrue(DiffEngine.diff(original: "", new: nil).isEmpty)
+        XCTAssertEqual(DiffEngine.diff(original: "", new: "a").map(\.kind), [.added])
+        XCTAssertEqual(DiffEngine.diff(original: "a", new: nil).map(\.kind), [.removed])
+        XCTAssertEqual(DiffEngine.stats(original: "", new: "").removed, 0)
     }
 
     // MARK: - 语言占比

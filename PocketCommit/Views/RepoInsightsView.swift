@@ -174,7 +174,7 @@ struct RepoInsightsView: View {
     }
 
     private func avatar(url: URL?) -> some View {
-        AsyncImage(url: url) { image in
+        CachedAsyncImage(url: url) { image in
             image.resizable().scaledToFill()
         } placeholder: {
             Image(systemName: "person.circle.fill")

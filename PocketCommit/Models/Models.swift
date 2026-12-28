@@ -2610,3 +2610,140 @@ enum RepoEventLogic {
         return title
     }
 }
+
+// MARK: - 分支比较 / Tags / Actions 缓存
+
+/// GET /repos/{owner}/{repo}/compare/{base}...{head}
+struct CompareResult: Codable {
+    let status: String            // identical / ahead / behind / diverged
+    let aheadBy: Int
+    let behindBy: Int
+    let totalCommits: Int?
+    let commits: [CommitSummary]
+    let files: [CommitFileChange]?
+
+    enum CodingKeys: String, CodingKey {
+        case status, commits, files
+        case aheadBy = "ahead_by"
+        case behindBy = "behind_by"
+        case totalCommits = "total_commits"
+    }
+
+    /// GitHub 最多返回 250 个提交，total_commits 才是真实总数
+    var commitTotal: Int { totalCommits ?? commits.count }
+    var commitsTruncated: Bool { commitTotal > commits.count }
+}
+
+/// 分支比较的纯逻辑：关系判定与一句话总结，可单测。
+enum CompareLogic {
+    enum Relation: Equatable {
+        case identical, ahead, behind, diverged
+    }
+
+    /// 以 ahead/behind 数字为准（status 字符串偶尔与数字不一致时信数字）
+    static func relation(aheadBy: Int, behindBy: Int) -> Relation {
+        switch (aheadBy > 0, behindBy > 0) {
+        case (false, false): return .identical
+        case (true, false): return .ahead
+        case (false, true): return .behind
+        case (true, true): return .diverged
+        }
+    }
+
+    static func canCompare(base: String, head: String) -> Bool {
+        !base.isEmpty && !head.isEmpty && base != head
+    }
+
+    /// 「head 比 base 领先 N 个提交」式的一句话总结
+    static func summary(base: String, head: String, result: CompareResult) -> String {
+        switch relation(aheadBy: result.aheadBy, behindBy: result.behindBy) {
+        case .identical:
+            return String(format: NSLocalizedString("%@ 与 %@ 没有差异", comment: ""),
+                          head, base)
+        case .ahead:
+            return String(format: NSLocalizedString("%@ 比 %@ 领先 %lld 个提交", comment: ""),
+                          head, base, result.aheadBy)
+        case .behind:
+            return String(format: NSLocalizedString("%@ 比 %@ 落后 %lld 个提交", comment: ""),
+                          head, base, result.behindBy)
+        case .diverged:
+            return String(format: NSLocalizedString(
+                "%@ 与 %@ 已分叉：领先 %lld 个、落后 %lld 个提交", comment: ""),
+                head, base, result.aheadBy, result.behindBy)
+        }
+    }
+
+    /// 变更文件总增删行数
+    static func totals(files: [CommitFileChange]) -> (additions: Int, deletions: Int) {
+        (files.reduce(0) { $0 + $1.additions },
+         files.reduce(0) { $0 + $1.deletions })
+    }
+}
+
+/// GET /repos/{owner}/{repo}/tags 的一条
+struct RepoTag: Codable, Identifiable, Hashable {
+    let name: String
+    let commit: CommitRef
+    struct CommitRef: Codable, Hashable {
+        let sha: String
+        let url: URL?
+    }
+    var id: String { name }
+    var shortSHA: String { String(commit.sha.prefix(7)) }
+}
+
+/// GET /repos/{owner}/{repo}/actions/caches
+struct ActionsCachesResponse: Codable {
+    let totalCount: Int
+    let actionsCaches: [ActionsCache]
+    enum CodingKeys: String, CodingKey {
+        case totalCount = "total_count"
+        case actionsCaches = "actions_caches"
+    }
+}
+
+struct ActionsCache: Codable, Identifiable, Hashable {
+    let id: Int
+    let key: String
+    let ref: String?
+    let sizeInBytes: Int64
+    let createdAt: Date?
+    let lastAccessedAt: Date?
+
+    enum CodingKeys: String, CodingKey {
+        case id, key, ref
+        case sizeInBytes = "size_in_bytes"
+        case createdAt = "created_at"
+        case lastAccessedAt = "last_accessed_at"
+    }
+
+    /// ref 形如 refs/heads/main，界面只显示分支名
+    var branchDisplay: String? { CacheLogic.branchDisplay(ref: ref) }
+}
+
+/// Actions 缓存的纯逻辑：汇总、排序、ref 展示，可单测。
+enum CacheLogic {
+    static func totalSize(_ caches: [ActionsCache]) -> Int64 {
+        caches.reduce(0) { $0 + max($1.sizeInBytes, 0) }
+    }
+
+    /// 最近使用的排前面；没有时间记录的排最后
+    static func sortedByLastUsed(_ caches: [ActionsCache]) -> [ActionsCache] {
+        caches.sorted {
+            ($0.lastAccessedAt ?? .distantPast) > ($1.lastAccessedAt ?? .distantPast)
+        }
+    }
+
+    /// refs/heads/feature/x → feature/x；refs/tags/v1 → v1；其它原样
+    static func branchDisplay(ref: String?) -> String? {
+        guard let ref, !ref.isEmpty else { return nil }
+        for prefix in ["refs/heads/", "refs/tags/"] where ref.hasPrefix(prefix) {
+            return String(ref.dropFirst(prefix.count))
+        }
+        return ref
+    }
+
+    static func formatSize(_ bytes: Int64) -> String {
+        formatBytes(bytes)
+    }
+}

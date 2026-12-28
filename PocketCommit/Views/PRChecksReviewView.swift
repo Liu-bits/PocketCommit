@@ -679,7 +679,7 @@ private struct ReviewCommentRow: View {
             }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    AsyncImage(url: comment.user?.avatarUrl) { image in
+                    CachedAsyncImage(url: comment.user?.avatarUrl) { image in
                         image.resizable().scaledToFill()
                     } placeholder: {
                         Image(systemName: "person.circle.fill")

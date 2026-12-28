@@ -339,6 +339,7 @@ struct LabelsView: View {
         }
         .toolbar {
             Button { showNew = true } label: { Image(systemName: "plus") }
+                    .iconButtonAccessibility("新建")
         }
         .sheet(isPresented: $showNew) {
             LabelEditorView(repo: repo, existing: nil) { await load() }
@@ -517,6 +518,9 @@ struct MilestonesView: View {
                                     .foregroundStyle(Theme.textSecondary)
                             }
                             ProgressView(value: m.progress)
+                                .accessibilityLabel("里程碑进度")
+                                .accessibilityValue(Text(verbatim:
+                                    AccessibilityText.percent(m.progress)))
                             Text(String(format: NSLocalizedString(
                                 "%lld 个打开 · %lld 个已关闭", comment: ""),
                                 m.openIssues, m.closedIssues))
@@ -544,6 +548,7 @@ struct MilestonesView: View {
         }
         .toolbar {
             Button { showNew = true } label: { Image(systemName: "plus") }
+                    .iconButtonAccessibility("新建")
         }
         .sheet(isPresented: $showNew) {
             MilestoneEditorView(repo: repo) { await load() }

@@ -70,7 +70,7 @@ struct RepoAdminView: View {
 private struct AdminAvatar: View {
     let url: URL?
     var body: some View {
-        AsyncImage(url: url) { image in
+        CachedAsyncImage(url: url) { image in
             image.resizable().scaledToFill()
         } placeholder: {
             Image(systemName: "person.circle.fill")

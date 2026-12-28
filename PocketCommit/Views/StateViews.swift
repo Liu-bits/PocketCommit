@@ -63,17 +63,22 @@ struct ErrorRetryView: View {
     var icon: String = "wifi.exclamationmark"
     var retryTitle: LocalizedStringKey = "重试"
     let onRetry: () -> Void
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     var body: some View {
         VStack(spacing: 12) {
             Image(systemName: icon)
-                .font(.system(size: 40, weight: .light))
+                .font(.system(size: DynamicTypeScaling.scaled(
+                    base: 40, for: dynamicTypeSize, maxValue: 64), weight: .light))
                 .foregroundStyle(Theme.red)
                 .padding(22)
                 .glassEffect(.regular, in: Circle())
+                .decorativeAccessibility()
             Text(title)
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
+                .multilineTextAlignment(.center)
+                .headingAccessibility()
             Text(verbatim: message)
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
@@ -82,6 +87,7 @@ struct ErrorRetryView: View {
                 Label(retryTitle, systemImage: "arrow.clockwise")
             }
             .buttonStyle(.glass)
+            .frame(minHeight: 44)
             .padding(.top, 4)
         }
         .padding(32)

@@ -94,6 +94,7 @@ private struct ActiveDownloadRow: View {
             HStack(spacing: 10) {
                 Image(systemName: "arrow.down.circle.fill")
                     .foregroundStyle(Theme.accent)
+                    .decorativeAccessibility()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(item.fileName).lineLimit(1)
                     Text(item.sourceDescription)
@@ -102,11 +103,14 @@ private struct ActiveDownloadRow: View {
                         .lineLimit(1)
                 }
                 Spacer()
-                Text("\(Int(item.progress * 100))%")
+                Text(verbatim: AccessibilityText.percent(item.progress))
                     .font(.caption.monospacedDigit())
                     .foregroundStyle(Theme.textSecondary)
             }
             ProgressView(value: item.progress)
+                .accessibilityLabel("下载进度")
+                .accessibilityValue(Text(verbatim:
+                    AccessibilityText.percent(item.progress)))
             HStack(spacing: 8) {
                 Text(item.bytesExpected > 0
                      ? "\(formatBytes(item.bytesWritten)) / \(formatBytes(item.bytesExpected))"
@@ -335,6 +339,7 @@ struct ZipEntryPreviewView: View {
                         ShareLink(item: url) {
                             Image(systemName: "square.and.arrow.up")
                         }
+                        .iconButtonAccessibility("分享")
                     }
                 }
             }

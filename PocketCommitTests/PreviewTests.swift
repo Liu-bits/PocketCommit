@@ -73,6 +73,12 @@ final class PreviewTests: XCTestCase {
         XCTAssertEqual(blocks, [.heading(level: 2, text: "标题"),
                                 .rule,
                                 .paragraph("#不是标题")])
+        // 收尾井号整段剥、紧贴文字的井号不剥（C#）、分隔线带空格也认
+        XCTAssertEqual(MarkdownDocument.parse("# C#"), [.heading(level: 1, text: "C#")])
+        XCTAssertEqual(MarkdownDocument.parse("### 标题 ###"),
+                       [.heading(level: 3, text: "标题")])
+        XCTAssertEqual(MarkdownDocument.parse("- - -"), [.rule])
+        XCTAssertEqual(MarkdownDocument.parse("--"), [.paragraph("--")])
     }
 
     // MARK: 图片行解析
@@ -170,6 +176,10 @@ final class PreviewTests: XCTestCase {
     func testJSONLeafAndInvalid() {
         XCTAssertEqual(JSONNode.parse("123"), .number("123"))
         XCTAssertEqual(JSONNode.parse("true"), .bool(true))
+        XCTAssertEqual(JSONNode.parse("false"), .bool(false))
+        XCTAssertEqual(JSONNode.parse("\"hi\""), .string("hi"))
+        XCTAssertEqual(JSONNode.parse("null"), .null)
+        XCTAssertEqual(JSONNode.parse("-1.5"), .number("-1.5"))
         XCTAssertNil(JSONNode.parse("{不是 json"))
         XCTAssertEqual(JSONNode.array([]).collapsedSummary, "[ ]")
         XCTAssertEqual(JSONNode.object([]).jsonText(), "{}")

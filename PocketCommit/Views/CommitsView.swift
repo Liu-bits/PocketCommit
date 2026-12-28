@@ -37,6 +37,12 @@ struct CommitsView: View {
                         } label: {
                             CommitRow(commit: commit)
                         }
+                        .onAppear {
+                            // 滚到最后一条自动续载，不用每次点按钮
+                            if commit.sha == commits.last?.sha {
+                                Task { await loadMore() }
+                            }
+                        }
                     }
                     if !reachedEnd {
                         HStack {
@@ -68,7 +74,7 @@ struct CommitsView: View {
             let items = try await GitHubAPI.shared.listCommits(repo: repo, branch: branch)
             commits = items
             page = 1
-            reachedEnd = items.count < 30
+            reachedEnd = !PaginationLogic.hasMore(receivedCount: items.count, perPage: 30)
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }
@@ -88,9 +94,8 @@ struct CommitsView: View {
             // 加载期间切了分支：旧分支的结果不能拼到新列表里
             guard requestedBranch == branch else { return }
             page += 1
-            let known = Set(commits.map(\.sha))
-            commits.append(contentsOf: items.filter { !known.contains($0.sha) })
-            reachedEnd = items.count < 30
+            commits = PaginationLogic.merged(commits, items) { $0.sha }
+            reachedEnd = !PaginationLogic.hasMore(receivedCount: items.count, perPage: 30)
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }
@@ -105,7 +110,7 @@ struct CommitRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: commit.author?.avatarUrl) { image in
+            CachedAsyncImage(url: commit.author?.avatarUrl) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 Image(systemName: "person.crop.circle.fill")

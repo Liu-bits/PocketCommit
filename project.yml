@@ -27,12 +27,18 @@ targets:
           - en
           - zh-Hans
         UILaunchScreen:
-          UIColorName: ""
+          UIColorName: LaunchBackground
+          UIImageName: LaunchLogo
+          UIImageRespectsSafeAreaInsets: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
         NSPhotoLibraryAddUsageDescription: Save downloaded images to your photo library
+        CFBundleURLTypes:
+          - CFBundleURLName: com.pocketcommit.app
+            CFBundleURLSchemes:
+              - pocketcommit
         UIFileSharingEnabled: true
         LSSupportsOpeningDocumentsInPlace: true
     settings:

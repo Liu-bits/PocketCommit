@@ -231,6 +231,7 @@ struct NotificationRow: View {
                         .fill(Theme.accent)
                         .frame(width: 9, height: 9)
                         .offset(x: 2, y: -2)
+                        .decorativeAccessibility()
                 }
             }
             VStack(alignment: .leading, spacing: 4) {
@@ -254,5 +255,11 @@ struct NotificationRow: View {
         }
         .padding(.vertical, 4)
         .opacity(item.unread ? 1 : 0.65)
+        // 未读不能只靠蓝点+加粗：整行合并念，状态放最前面
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim: AccessibilityText.joined([
+            item.unread ? NSLocalizedString("未读", comment: "") : nil,
+            item.subject.title, item.typeText, item.repository.fullName,
+        ])))
     }
 }

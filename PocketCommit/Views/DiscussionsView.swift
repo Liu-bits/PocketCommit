@@ -104,6 +104,7 @@ struct DiscussionsView: View {
                 } label: {
                     Image(systemName: "plus")
                 }
+                .iconButtonAccessibility("新建讨论")
                 .disabled(notEnabled)
             }
         }
@@ -214,7 +215,7 @@ struct DiscussionRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            AsyncImage(url: discussion.author?.avatarUrl) { image in
+            CachedAsyncImage(url: discussion.author?.avatarUrl) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 Circle().fill(Theme.surfaceElevated)
@@ -496,6 +497,7 @@ struct DiscussionDetailView: View {
                     Link(destination: url) {
                         Image(systemName: "safari")
                     }
+                    .iconButtonAccessibility("在 GitHub 网页打开")
                 }
             }
         }
@@ -525,7 +527,7 @@ struct DiscussionDetailView: View {
                 }
             }
             HStack(spacing: 8) {
-                AsyncImage(url: (detail?.author ?? summary.author)?.avatarUrl) {
+                CachedAsyncImage(url: (detail?.author ?? summary.author)?.avatarUrl) {
                     image in image.resizable().scaledToFill()
                 } placeholder: {
                     Circle().fill(Theme.surfaceElevated)
@@ -576,6 +578,7 @@ struct DiscussionDetailView: View {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundStyle(Theme.textSecondary)
                     }
+                    .iconButtonAccessibility("取消回复")
                     Spacer()
                 }
             }
@@ -597,6 +600,7 @@ struct DiscussionDetailView: View {
                 }
                 .buttonStyle(.glassProminent)
                 .tint(Theme.green)
+                .iconButtonAccessibility("发送评论")
                 .disabled(sending || detail == nil
                           || draft.trimmingCharacters(
                             in: .whitespacesAndNewlines).isEmpty)
@@ -723,7 +727,7 @@ struct DiscussionCommentRow: View {
     private func commentHeader(author: DiscussionAuthor?, date: Date,
                                isAnswer: Bool, upvotes: Int?) -> some View {
         HStack(spacing: 8) {
-            AsyncImage(url: author?.avatarUrl) { image in
+            CachedAsyncImage(url: author?.avatarUrl) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 Circle().fill(Theme.surfaceElevated)

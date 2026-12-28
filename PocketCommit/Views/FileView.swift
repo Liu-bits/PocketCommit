@@ -8,6 +8,8 @@ struct FileView: View {
     let headSHA: String
     /// 外层（多标签页）传入的编辑器字号；不传时读设置
     var editorFontSize: CGFloat? = nil
+    /// 深链接带的行号（#L10）：打开后切代码模式并滚到该行
+    var initialLine: Int? = nil
 
     @EnvironmentObject var drafts: DraftStore
     @EnvironmentObject var settings: AppSettings
@@ -40,6 +42,8 @@ struct FileView: View {
     }
     @State private var showFileExporter = false
     @State private var exportError: String?
+    /// 当前内容来自离线缓存时的时间（断网打开看过的文件）
+    @State private var cachedAt: Date?
 
     enum Mode: CaseIterable {
         case preview, code, edit
@@ -95,6 +99,18 @@ struct FileView: View {
                 .pickerStyle(.segmented)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
+            }
+
+            if let cachedAt {
+                Label(String(format: NSLocalizedString(
+                    "离线缓存 · %@，联网后重新打开看最新内容", comment: ""),
+                    cachedAt.formatted(date: .abbreviated, time: .shortened)),
+                      systemImage: "wifi.slash")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
             }
 
             if showFind && mode != .preview {
@@ -187,6 +203,7 @@ struct FileView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .iconButtonAccessibility("更多操作")
                 if !isImage && mode == .code {
                     Menu {
                         Button {
@@ -216,6 +233,7 @@ struct FileView: View {
                     Button {
                         showFind.toggle()
                     } label: { Image(systemName: "magnifyingglass") }
+                        .iconButtonAccessibility("查找")
                 }
                 if mode == .edit {
                     Button {
@@ -228,7 +246,13 @@ struct FileView: View {
                 }
             }
         }
-        .task { await load() }
+        .task {
+            await load()
+            if let initialLine, initialLine > 0, errorMessage == nil, !isImage {
+                mode = .code
+                scrollToLine = initialLine
+            }
+        }
         .sheet(isPresented: $showOutline) {
             outlineSheet
         }
@@ -634,32 +658,54 @@ struct FileView: View {
             return
         }
         do {
-            let file = try await GitHubAPI.shared.fileContent(repo: repo, path: path, branch: branch)
-            if isImage {
-                imageData = file.decodedData
-                if imageData != nil {
-                    RecentFilesStore.shared.record(repoFullName: repo.fullName,
-                                                   branch: branch, path: path)
-                }
-                return
+            let file = try await GitHubAPI.shared.fileContent(
+                repo: repo, path: path, branch: branch)
+            cachedAt = nil
+            // 存离线缓存：断网时还能打开看过的文件（>1MB 无内容的不存）
+            if file.content != nil {
+                OfflineCacheStore.shared.save(
+                    file, forKey: OfflineCacheStore.fileKey(
+                        repoFullName: repo.fullName, branch: branch, path: path))
             }
-            guard let text = file.decodedText else {
-                // contents 接口对 >1MB 文件不回内容（encoding 为 none），
-                // 和二进制区分开，别误导用户
-                errorMessage = (file.encoding == "none" || file.size > 1_000_000)
-                    ? NSLocalizedString("文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑", comment: "")
-                    : NSLocalizedString("这是二进制文件，暂不支持在手机上查看和编辑", comment: "")
-                return
-            }
-            originalText = text
-            editedText = existingDraft?.content ?? text
-            mode = hasPreview ? .preview : .code
-            RecentFilesStore.shared.record(repoFullName: repo.fullName,
-                                           branch: branch, path: path)
+            apply(file)
         } catch {
             if error.isCancellationError { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            // 断网/限流时退离线缓存，如实标注缓存时间，不冒充最新
+            if let cached = OfflineCacheStore.shared.load(
+                FileContentResponse.self,
+                forKey: OfflineCacheStore.fileKey(
+                    repoFullName: repo.fullName, branch: branch, path: path)) {
+                cachedAt = cached.savedAt
+                apply(cached.value)
+                return
+            }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
+    }
+
+    private func apply(_ file: FileContentResponse) {
+        if isImage {
+            imageData = file.decodedData
+            if imageData != nil {
+                RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                               branch: branch, path: path)
+            }
+            return
+        }
+        guard let text = file.decodedText else {
+            // contents 接口对 >1MB 文件不回内容（encoding 为 none），
+            // 和二进制区分开，别误导用户
+            errorMessage = (file.encoding == "none" || file.size > 1_000_000)
+                ? NSLocalizedString("文件太大了，GitHub 接口不返回内容，暂不支持在手机上查看和编辑", comment: "")
+                : NSLocalizedString("这是二进制文件，暂不支持在手机上查看和编辑", comment: "")
+            return
+        }
+        originalText = text
+        editedText = existingDraft?.content ?? text
+        mode = hasPreview ? .preview : .code
+        RecentFilesStore.shared.record(repoFullName: repo.fullName,
+                                       branch: branch, path: path)
     }
 
     private func saveDraft() {

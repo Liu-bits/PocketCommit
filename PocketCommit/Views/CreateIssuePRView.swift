@@ -66,7 +66,7 @@ struct CreateIssueView: View {
                                 toggle(user.login, in: &selectedAssignees)
                             } label: {
                                 HStack(spacing: 10) {
-                                    AsyncImage(url: user.avatarUrl) { image in
+                                    CachedAsyncImage(url: user.avatarUrl) { image in
                                         image.resizable().scaledToFill()
                                     } placeholder: {
                                         Image(systemName: "person.crop.circle.fill")

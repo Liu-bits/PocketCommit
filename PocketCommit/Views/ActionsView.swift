@@ -35,6 +35,7 @@ struct ActionsView: View {
     @State private var showVariables = false
     @State private var showSecrets = false
     @State private var showEnvironments = false
+    @State private var showCaches = false
     @State private var favoriteIDs: Set<Int> = []
 
     var body: some View {
@@ -92,6 +93,12 @@ struct ActionsView: View {
                                                              ? Theme.orange : Theme.textSecondary)
                                     }
                                     .buttonStyle(.plain)
+                                    .iconButtonAccessibility(
+                                        favoriteIDs.contains(workflow.id)
+                                            ? "取消收藏工作流" : "收藏工作流")
+                                    .accessibilityValue(
+                                        favoriteIDs.contains(workflow.id)
+                                            ? "已收藏" : "未收藏")
                                     if workflow.state != "active" {
                                         StatusBadge(text: workflowStateText(workflow.state), color: Theme.orange)
                                     }
@@ -131,6 +138,11 @@ struct ActionsView: View {
                         } label: {
                             Label("Actions 环境", systemImage: "shippingbox")
                         }
+                        Button {
+                            showCaches = true
+                        } label: {
+                            Label("Actions 缓存", systemImage: "internaldrive")
+                        }
                     }
                     Section("最近运行") {
                         if runs.isEmpty {
@@ -156,11 +168,13 @@ struct ActionsView: View {
                 } label: {
                     Image(systemName: "lock.shield")
                 }
+                .iconButtonAccessibility("Secrets")
                 Button {
                     showVariables = true
                 } label: {
                     Image(systemName: "slider.horizontal.3")
                 }
+                .iconButtonAccessibility("变量")
             }
         }
         .refreshable { await load() }
@@ -173,6 +187,9 @@ struct ActionsView: View {
         }
         .sheet(isPresented: $showEnvironments) {
             EnvironmentsView(repo: repo)
+        }
+        .sheet(isPresented: $showCaches) {
+            ActionsCachesView(repo: repo)
         }
         .sheet(item: $dispatchTarget) { workflow in
             DispatchView(repo: repo, workflow: workflow, branch: branch) {

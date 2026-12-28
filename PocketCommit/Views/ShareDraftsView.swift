@@ -267,6 +267,7 @@ struct RepoShareMenuItems: View {
     let repo: Repository
     @State private var copiedHTTPS = false
     @State private var copiedSSH = false
+    @State private var copiedDeepLink = false
 
     var body: some View {
         Button {
@@ -282,6 +283,17 @@ struct RepoShareMenuItems: View {
         } label: {
             Label(copiedSSH ? "已复制 SSH 克隆地址" : "复制 SSH 克隆地址",
                   systemImage: copiedSSH ? "checkmark" : "key")
+        }
+        Button {
+            if let url = DeepLinkParser.url(
+                for: .repository(fullName: repo.fullName)) {
+                UIPasteboard.general.string = url.absoluteString
+                copiedDeepLink = true
+            }
+        } label: {
+            Label(copiedDeepLink ? "已复制 PocketCommit 深链接"
+                      : "复制 PocketCommit 深链接",
+                  systemImage: copiedDeepLink ? "checkmark" : "arrow.up.forward.app")
         }
         if let url = repo.htmlUrl ?? ShareTools.repoWebURL(repoFullName: repo.fullName) {
             Link(destination: url) {

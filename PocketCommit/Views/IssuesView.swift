@@ -12,6 +12,12 @@ struct IssuesView: View {
     @State private var errorMessage: String?
     @State private var showCreateIssue = false
     @State private var showCreatePR = false
+    @State private var issuePage = 1
+    @State private var prPage = 1
+    @State private var issueHasMore = false
+    @State private var prHasMore = false
+    @State private var loadingMore = false
+    private let perPage = 50
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,6 +89,7 @@ struct IssuesView: View {
                             IssueRow(issue: issue)
                         }
                     }
+                    if issueHasMore { loadMoreRow }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -112,6 +119,7 @@ struct IssuesView: View {
                             PullRequestRow(pullRequest: pr)
                         }
                     }
+                    if prHasMore { loadMoreRow }
                 }
                 .listStyle(.plain)
                 .scrollContentBackground(.hidden)
@@ -119,15 +127,81 @@ struct IssuesView: View {
         }
     }
 
+    private var loadMoreRow: some View {
+        HStack {
+            Spacer()
+            if loadingMore {
+                ProgressView()
+            } else {
+                Button("加载更多") { Task { await loadMore() } }
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
+            Spacer()
+        }
+        .listRowSeparator(.hidden)
+    }
+
     private func load() async {
         loading = true
         defer { loading = false }
+        let requestedState = stateFilter
         do {
-            async let fetchedIssues = GitHubAPI.shared.issues(repo: repo, state: stateFilter)
-            async let fetchedPRs = GitHubAPI.shared.pullRequests(repo: repo, state: stateFilter)
+            async let fetchedIssues = GitHubAPI.shared.issues(
+                repo: repo, state: requestedState, page: 1, perPage: perPage)
+            async let fetchedPRs = GitHubAPI.shared.pullRequests(
+                repo: repo, state: requestedState, page: 1, perPage: perPage)
             let allIssues = try await fetchedIssues
+            guard requestedState == stateFilter else { return }
             issues = allIssues.filter { !$0.isPullRequest }
-            pullRequests = try await fetchedPRs
+            issuePage = 1
+            // issues 接口混入 PR，按原始条数判断还有没有下一页
+            issueHasMore = PaginationLogic.hasMore(
+                receivedCount: allIssues.count, perPage: perPage)
+            let prs = try await fetchedPRs
+            guard requestedState == stateFilter else { return }
+            pullRequests = prs
+            prPage = 1
+            prHasMore = PaginationLogic.hasMore(
+                receivedCount: prs.count, perPage: perPage)
+            errorMessage = nil
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func loadMore() async {
+        guard !loadingMore else { return }
+        let requestedKind = kind
+        let requestedState = stateFilter
+        loadingMore = true
+        defer { loadingMore = false }
+        do {
+            if requestedKind == 0 {
+                guard issueHasMore else { return }
+                let items = try await GitHubAPI.shared.issues(
+                    repo: repo, state: requestedState,
+                    page: issuePage + 1, perPage: perPage)
+                guard requestedState == stateFilter, kind == 0 else { return }
+                issuePage += 1
+                issueHasMore = PaginationLogic.hasMore(
+                    receivedCount: items.count, perPage: perPage)
+                issues = PaginationLogic.merged(
+                    issues, items.filter { !$0.isPullRequest }) { $0.id }
+            } else {
+                guard prHasMore else { return }
+                let items = try await GitHubAPI.shared.pullRequests(
+                    repo: repo, state: requestedState,
+                    page: prPage + 1, perPage: perPage)
+                guard requestedState == stateFilter, kind == 1 else { return }
+                prPage += 1
+                prHasMore = PaginationLogic.hasMore(
+                    receivedCount: items.count, perPage: perPage)
+                pullRequests = PaginationLogic.merged(
+                    pullRequests, items) { $0.id }
+            }
             errorMessage = nil
         } catch {
             if error.isCancellationError { return }
@@ -371,6 +445,7 @@ struct IssueDetailView: View {
                 } label: {
                     Image(systemName: "tag")
                 }
+                .iconButtonAccessibility("编辑标签、指派人与里程碑")
                 Button(issue.isOpen ? "关闭 Issue" : "重开 Issue") {
                     Task { await toggleState() }
                 }
@@ -390,6 +465,7 @@ struct IssueDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .iconButtonAccessibility("更多操作")
             }
         }
         .sheet(isPresented: $showLockManage) {
@@ -440,6 +516,7 @@ struct IssueDetailView: View {
             }
             .buttonStyle(.glassProminent)
             .tint(Theme.green)
+            .iconButtonAccessibility("发送评论")
             .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
         }
@@ -548,6 +625,7 @@ struct CommentRow: View {
                                 .foregroundStyle(Theme.textSecondary)
                         }
                     }
+                    .iconButtonAccessibility("评论操作")
                     .disabled(deleting)
                 }
             }
@@ -785,6 +863,7 @@ struct PullRequestDetailView: View {
                     }
                     .buttonStyle(.glassProminent)
                     .tint(Theme.green)
+                    .iconButtonAccessibility("发送评论")
                     .disabled(merging || pullRequest.draft == true)
                     if pullRequest.draft == true {
                         Text("草稿 PR 不能合并，先在 GitHub 上标记为可评审。")
@@ -927,6 +1006,7 @@ struct PullRequestDetailView: View {
                     }
                     .buttonStyle(.glassProminent)
                     .tint(Theme.green)
+                    .iconButtonAccessibility("发送评论")
                     .disabled(sendingComment
                               || commentDraft.trimmingCharacters(
                                   in: .whitespacesAndNewlines).isEmpty)
@@ -945,6 +1025,7 @@ struct PullRequestDetailView: View {
                 } label: {
                     Image(systemName: "tag")
                 }
+                .iconButtonAccessibility("编辑标签、指派人与里程碑")
                 Menu {
                     Button {
                         showLockManage = true
@@ -961,6 +1042,7 @@ struct PullRequestDetailView: View {
                 } label: {
                     Image(systemName: "ellipsis.circle")
                 }
+                .iconButtonAccessibility("更多操作")
             }
         }
         .sheet(isPresented: $showLockManage) {
@@ -1124,7 +1206,7 @@ struct ReviewRow: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 8) {
-                AsyncImage(url: review.user?.avatarUrl) { image in
+                CachedAsyncImage(url: review.user?.avatarUrl) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Image(systemName: "person.circle.fill")

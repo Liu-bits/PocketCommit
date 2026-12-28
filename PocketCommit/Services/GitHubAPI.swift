@@ -4,6 +4,7 @@ enum GitHubError: LocalizedError {
     case notLoggedIn
     case http(Int, String)
     case conflict(String)
+    case rateLimited(reset: Date?)
     case invalidResponse
     case message(String)
 
@@ -17,6 +18,13 @@ enum GitHubError: LocalizedError {
         case .notLoggedIn: return NSLocalizedString("还没有登录 GitHub", comment: "")
         case .http(let code, let msg): return String(format: NSLocalizedString("GitHub 返回 %lld：%@", comment: ""), code, msg)
         case .conflict(let msg): return msg
+        case .rateLimited(let reset):
+            if let reset {
+                return String(format: NSLocalizedString(
+                    "GitHub API 限流了，%@ 后恢复，到时再试", comment: ""),
+                    reset.formatted(date: .omitted, time: .shortened))
+            }
+            return NSLocalizedString("GitHub API 限流了，稍等一会儿再试", comment: "")
         case .invalidResponse: return NSLocalizedString("GitHub 返回了无法识别的数据", comment: "")
         case .message(let msg): return msg
         }
@@ -43,6 +51,11 @@ final class GitHubAPI {
     private init() {
         let config = URLSessionConfiguration.default
         config.timeoutIntervalForRequest = 30
+        // HTTP 层缓存：ETag/Last-Modified 命中时少传数据；
+        // 显式离线缓存（OfflineCacheStore）是另一层，两者不冲突
+        config.urlCache = URLCache(memoryCapacity: 20 * 1024 * 1024,
+                                   diskCapacity: 100 * 1024 * 1024)
+        config.requestCachePolicy = .useProtocolCachePolicy
         session = URLSession(configuration: config)
     }
 
@@ -73,8 +86,41 @@ final class GitHubAPI {
         return request
     }
 
+    /// 真正发请求：GET/HEAD 的瞬时失败（网关 5xx、超时、连接中断）
+    /// 与等得起的限流自动重试（最多 3 次含首次）；写请求不重发，
+    /// 防重复提交。限流等待太久直接抛 rateLimited 带恢复时间。
+    private func perform(_ request: URLRequest) async throws -> (Data, URLResponse) {
+        var attempt = 1
+        while true {
+            do {
+                let (data, response) = try await session.data(for: request)
+                if let http = response as? HTTPURLResponse,
+                   RetryPolicy.shouldRetryHTTP(method: request.httpMethod,
+                                               statusCode: http.statusCode,
+                                               attempt: attempt) {
+                    let retryAfter = RetryPolicy.parseRetryAfter(
+                        http.value(forHTTPHeaderField: "Retry-After"))
+                    if let wait = RetryPolicy.delay(attempt: attempt,
+                                                    retryAfter: retryAfter) {
+                        try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                        attempt += 1
+                        continue
+                    }
+                }
+                return (data, response)
+            } catch let error as URLError {
+                guard RetryPolicy.shouldRetryURLError(
+                    method: request.httpMethod, code: error.code, attempt: attempt),
+                      let wait = RetryPolicy.delay(attempt: attempt, retryAfter: nil)
+                else { throw error }
+                try await Task.sleep(nanoseconds: UInt64(wait * 1_000_000_000))
+                attempt += 1
+            }
+        }
+    }
+
     private func send<T: Decodable>(_ request: URLRequest) async throws -> T {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -83,7 +129,7 @@ final class GitHubAPI {
     }
 
     private func sendNoContent(_ request: URLRequest) async throws {
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
     }
 
@@ -93,8 +139,16 @@ final class GitHubAPI {
             struct APIError: Decodable { let message: String? }
             let msg = (try? JSONDecoder().decode(APIError.self, from: data))?.message ?? NSLocalizedString("请求失败", comment: "")
             if http.statusCode == 401 { throw GitHubError.message(NSLocalizedString("登录已失效，请重新登录", comment: "")) }
-            if http.statusCode == 403, msg.lowercased().contains("rate limit") {
-                throw GitHubError.message(NSLocalizedString("GitHub API 限流了，稍等一会儿再试", comment: ""))
+            let remaining = http.value(forHTTPHeaderField: "x-ratelimit-remaining")
+                .flatMap { Int($0) }
+            if RetryPolicy.isRateLimited(statusCode: http.statusCode,
+                                         remaining: remaining, message: msg) {
+                let reset = RetryPolicy.parseRateLimitReset(
+                    http.value(forHTTPHeaderField: "x-ratelimit-reset"))
+                    ?? RetryPolicy.parseRetryAfter(
+                        http.value(forHTTPHeaderField: "Retry-After"))
+                        .map { Date().addingTimeInterval($0) }
+                throw GitHubError.rateLimited(reset: reset)
             }
             throw GitHubError.http(http.statusCode, msg)
         }
@@ -122,19 +176,15 @@ final class GitHubAPI {
         try await send(makeRequest("user"))
     }
 
-    func repositories() async throws -> [Repository] {
-        var all: [Repository] = []
-        for page in 1...3 {
-            let items: [Repository] = try await send(makeRequest("user/repos", query: [
-                URLQueryItem(name: "per_page", value: "100"),
-                URLQueryItem(name: "page", value: "\(page)"),
-                URLQueryItem(name: "sort", value: "updated"),
-                URLQueryItem(name: "affiliation", value: "owner,collaborator,organization_member")
-            ]))
-            all.append(contentsOf: items)
-            if items.count < 100 { break }
-        }
-        return all.sorted { $0.updatedAt > $1.updatedAt }
+    /// 仓库列表分页：一页一拉，列表滚到底再拉下一页，
+    /// 不再一次拉 300 个堵首屏。perPage 上限 GitHub 是 100。
+    func repositories(page: Int = 1, perPage: Int = 50) async throws -> [Repository] {
+        try await send(makeRequest("user/repos", query: [
+            URLQueryItem(name: "per_page", value: "\(min(max(perPage, 1), 100))"),
+            URLQueryItem(name: "page", value: "\(max(page, 1))"),
+            URLQueryItem(name: "sort", value: "updated"),
+            URLQueryItem(name: "affiliation", value: "owner,collaborator,organization_member")
+        ]))
     }
 
     func branches(repo: Repository) async throws -> [Branch] {
@@ -267,7 +317,7 @@ final class GitHubAPI {
     /// 运行日志是一个 zip，解出全部文本拼接。
     func runLogs(repo: Repository, runID: Int) async throws -> String {
         let request = try makeRequest("repos/\(repo.fullName)/actions/runs/\(runID)/logs")
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
         let entries = try ZipExtractor.extractTextEntries(from: data)
         if entries.isEmpty { return NSLocalizedString("（没有日志内容）", comment: "") }
@@ -330,10 +380,11 @@ final class GitHubAPI {
 
     // MARK: - 提交历史
 
-    func listCommits(repo: Repository, branch: String, page: Int = 1) async throws -> [CommitSummary] {
+    func listCommits(repo: Repository, branch: String, page: Int = 1,
+                     perPage: Int = 30) async throws -> [CommitSummary] {
         try await send(makeRequest("repos/\(repo.fullName)/commits", query: [
             URLQueryItem(name: "sha", value: branch),
-            URLQueryItem(name: "per_page", value: "30"),
+            URLQueryItem(name: "per_page", value: "\(min(max(perPage, 1), 100))"),
             URLQueryItem(name: "page", value: "\(page)")
         ]))
     }
@@ -346,19 +397,23 @@ final class GitHubAPI {
     // MARK: - Issues / Pull Requests
 
     /// GitHub 的 issues 接口会混入 PR，界面层用 isPullRequest 过滤。
-    func issues(repo: Repository, state: String = "open") async throws -> [Issue] {
+    func issues(repo: Repository, state: String = "open",
+                page: Int = 1, perPage: Int = 50) async throws -> [Issue] {
         try await send(makeRequest("repos/\(repo.fullName)/issues", query: [
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "per_page", value: "50"),
+            URLQueryItem(name: "per_page", value: "\(min(max(perPage, 1), 100))"),
+            URLQueryItem(name: "page", value: "\(max(page, 1))"),
             URLQueryItem(name: "sort", value: "updated"),
             URLQueryItem(name: "direction", value: "desc")
         ]))
     }
 
-    func pullRequests(repo: Repository, state: String = "open") async throws -> [PullRequest] {
+    func pullRequests(repo: Repository, state: String = "open",
+                      page: Int = 1, perPage: Int = 50) async throws -> [PullRequest] {
         try await send(makeRequest("repos/\(repo.fullName)/pulls", query: [
             URLQueryItem(name: "state", value: state),
-            URLQueryItem(name: "per_page", value: "50"),
+            URLQueryItem(name: "per_page", value: "\(min(max(perPage, 1), 100))"),
+            URLQueryItem(name: "page", value: "\(max(page, 1))"),
             URLQueryItem(name: "sort", value: "updated"),
             URLQueryItem(name: "direction", value: "desc")
         ]))
@@ -388,7 +443,7 @@ final class GitHubAPI {
     /// GET /user/starred/{owner}/{repo}：204 已星标，404 未星标。
     func isStarred(repo: Repository) async throws -> Bool {
         let request = try makeRequest("user/starred/\(repo.fullName)")
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         guard let http = response as? HTTPURLResponse else {
             throw GitHubError.invalidResponse
         }
@@ -406,9 +461,10 @@ final class GitHubAPI {
         try await sendNoContent(makeRequest("user/starred/\(repo.fullName)", method: "DELETE"))
     }
 
-    func starredRepositories() async throws -> [Repository] {
+    func starredRepositories(page: Int = 1, perPage: Int = 100) async throws -> [Repository] {
         try await send(makeRequest("user/starred", query: [
-            URLQueryItem(name: "per_page", value: "100"),
+            URLQueryItem(name: "per_page", value: "\(min(max(perPage, 1), 100))"),
+            URLQueryItem(name: "page", value: "\(max(page, 1))"),
             URLQueryItem(name: "sort", value: "updated"),
             URLQueryItem(name: "direction", value: "desc")
         ]))
@@ -700,7 +756,7 @@ final class GitHubAPI {
     /// GET /user/following/{username}：204 已关注，404 未关注。
     func isFollowing(login: String) async throws -> Bool {
         let request = try makeRequest("user/following/\(enc(login))")
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         guard let http = response as? HTTPURLResponse else {
             throw GitHubError.invalidResponse
         }
@@ -907,7 +963,7 @@ final class GitHubAPI {
                 "encrypted_value": encrypted.base64EncodedString(),
                 "key_id": publicKey.keyId
             ]))
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
         return (response as? HTTPURLResponse)?.statusCode == 201
     }
@@ -931,7 +987,7 @@ final class GitHubAPI {
     func contributors(repo: Repository) async throws -> [Contributor] {
         let request = try makeRequest("repos/\(repo.fullName)/contributors",
                                       query: [URLQueryItem(name: "per_page", value: "100")])
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         if (response as? HTTPURLResponse)?.statusCode == 204 { return [] }
         try check(response: response, data: data)
         let decoder = JSONDecoder()
@@ -1030,7 +1086,7 @@ final class GitHubAPI {
     /// GET /repos/{owner}/{repo}/subscription：404 表示未订阅，返回 nil。
     func subscription(repo: Repository) async throws -> WatchSubscription? {
         let request = try makeRequest("repos/\(repo.fullName)/subscription")
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         guard let http = response as? HTTPURLResponse else {
             throw GitHubError.invalidResponse
         }
@@ -1132,6 +1188,13 @@ final class GitHubAPI {
     /// GET /repos/{owner}/{repo}：按全名取仓库（全局搜索点开 Issue/PR 时用）。
     func repository(fullName: String) async throws -> Repository {
         try await send(makeRequest("repos/\(encPath(fullName))"))
+    }
+
+    /// GET /repos/{owner}/{repo}/issues/{issue_number}
+    /// 深链接打开 Issue 用；返回的 Issue 若 pullRequest 非空说明其实是 PR，
+    /// 界面再拉 pullRequest 对象进 PR 详情。
+    func issue(repo: Repository, number: Int) async throws -> Issue {
+        try await send(makeRequest("repos/\(repo.fullName)/issues/\(number)"))
     }
 
     /// GET /repos/{owner}/{repo}/pulls/{pull_number}
@@ -1271,7 +1334,7 @@ final class GitHubAPI {
         let request = try makeRequest(
             "repos/\(repo.fullName)/collaborators/\(enc(username))",
             method: "PUT", body: jsonBody(["permission": permission.rawValue]))
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
         return (response as? HTTPURLResponse)?.statusCode == 201
     }
@@ -1440,7 +1503,7 @@ final class GitHubAPI {
                                        variables: [String: Any]) async throws -> T {
         let body = try jsonBody(["query": query, "variables": variables])
         let request = try makeRequest("graphql", method: "POST", body: body)
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await perform(request)
         try check(response: response, data: data)
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
@@ -1877,5 +1940,62 @@ enum DispatchFormLogic {
             }
         }
         return nil
+    }
+}
+
+// MARK: - 分支比较 / Tags / Actions 缓存
+
+extension GitHubAPI {
+    /// GET /repos/{owner}/{repo}/compare/{base}...{head}
+    /// 分支名含斜杠时整段编码（%2F），否则路径会被拆成多段、
+    /// base/head 的分界也分不清。
+    func compareBranches(repo: Repository, base: String,
+                         head: String) async throws -> CompareResult {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/compare/\(enc(base))...\(enc(head))"))
+    }
+
+    /// GET /repos/{owner}/{repo}/tags
+    func tags(repo: Repository) async throws -> [RepoTag] {
+        try await send(makeRequest("repos/\(repo.fullName)/tags",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// 新建轻量 Tag：POST /git/refs {ref: refs/tags/<name>, sha: 分支头}
+    func createTag(repo: Repository, name: String, branch: String) async throws {
+        let sha = try await branchHeadSHA(repo: repo, branch: branch)
+        let body = try jsonBody(["ref": "refs/tags/\(name)", "sha": sha])
+        try await sendNoContent(makeRequest("repos/\(repo.fullName)/git/refs",
+                                            method: "POST", body: body))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/git/refs/tags/{name}
+    /// Tag 名含斜杠时保留斜杠（它本身就是 ref 路径的一部分）。
+    func deleteTag(repo: Repository, name: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/git/refs/tags/\(encPath(name))", method: "DELETE"))
+    }
+
+    /// GET /repos/{owner}/{repo}/actions/caches（按最近使用排序）
+    func actionsCaches(repo: Repository) async throws -> ActionsCachesResponse {
+        try await send(makeRequest("repos/\(repo.fullName)/actions/caches", query: [
+            URLQueryItem(name: "per_page", value: "100"),
+            URLQueryItem(name: "sort", value: "last_accessed_at"),
+            URLQueryItem(name: "direction", value: "desc")
+        ]))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/actions/caches/{id}
+    func deleteCache(repo: Repository, id: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/actions/caches/\(id)", method: "DELETE"))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/actions/caches?key=…，删同 key 全部，
+    /// 返回实际删掉的列表（界面报个数）。
+    func deleteCaches(repo: Repository, key: String) async throws -> ActionsCachesResponse {
+        try await send(makeRequest("repos/\(repo.fullName)/actions/caches",
+                                   method: "DELETE",
+                                   query: [URLQueryItem(name: "key", value: key)]))
     }
 }

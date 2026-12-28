@@ -12,6 +12,13 @@ struct RepoListView: View {
     @State private var errorMessage: String?
     @State private var notice: String?
     @State private var busyRepoID: Int?
+    @State private var page = 1
+    @State private var hasMore = false
+    @State private var loadingMore = false
+    /// 当前列表来自离线缓存时的时间；拉到新数据后清空
+    @State private var cachedAt: Date?
+    @State private var showQuickSearch = false
+    private let perPage = 50
 
     private var filtered: [Repository] {
         var base = repos
@@ -49,6 +56,17 @@ struct RepoListView: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 6)
             }
+            if let cachedAt {
+                Label(String(format: NSLocalizedString(
+                    "离线缓存 · %@", comment: ""),
+                    cachedAt.formatted(date: .abbreviated, time: .shortened)),
+                      systemImage: "wifi.slash")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
             if let notice {
                 Text(notice)
                     .font(.subheadline)
@@ -65,6 +83,12 @@ struct RepoListView: View {
         .searchable(text: $search, prompt: "搜索仓库")
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
+                Button {
+                    showQuickSearch = true
+                } label: {
+                    Label("快捷搜索", systemImage: "magnifyingglass")
+                }
+                .keyboardShortcut("k", modifiers: .command)
                 NavigationLink {
                     DraftsInboxView()
                 } label: {
@@ -78,6 +102,9 @@ struct RepoListView: View {
                     Label("发现", systemImage: "safari")
                 }
             }
+        }
+        .sheet(isPresented: $showQuickSearch) {
+            QuickSearchView()
         }
         .refreshable { await load() }
         .task { await load() }
@@ -132,6 +159,22 @@ struct RepoListView: View {
                         repoLink(repo)
                     }
                 }
+                if hasMore {
+                    HStack {
+                        Spacer()
+                        if loadingMore {
+                            ProgressView()
+                        } else {
+                            Button("加载更多仓库") {
+                                Task { await loadMore() }
+                            }
+                            .buttonStyle(.glass)
+                            .controlSize(.small)
+                        }
+                        Spacer()
+                    }
+                    .listRowSeparator(.hidden)
+                }
             }
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
@@ -176,26 +219,73 @@ struct RepoListView: View {
     }
 
     private func load() async {
+        // 先亮离线缓存（有的话），断网也能看仓库列表，不白屏转圈
+        if repos.isEmpty,
+           let cached = OfflineCacheStore.shared.load(
+               [Repository].self, forKey: OfflineCacheStore.repoListKey()) {
+            repos = cached.value
+            cachedAt = cached.savedAt
+            if let ids = OfflineCacheStore.shared.load(
+                [Int].self, forKey: OfflineCacheStore.starredIDsKey()) {
+                starredIDs = Set(ids.value)
+            }
+        }
         loading = true
         defer { loading = false }
         do {
-            async let fetchedRepos = GitHubAPI.shared.repositories()
+            async let fetchedRepos = GitHubAPI.shared.repositories(
+                page: 1, perPage: perPage)
             async let fetchedStarred = GitHubAPI.shared.starredRepositories()
-            repos = try await fetchedRepos
+            let firstPage = try await fetchedRepos
+            repos = firstPage
+            page = 1
+            hasMore = PaginationLogic.hasMore(
+                receivedCount: firstPage.count, perPage: perPage)
             // 星标拉取失败不挡仓库列表，只影响筛选与星标标记
             if let starred = try? await fetchedStarred {
                 starredIDs = Set(starred.map(\.id))
                 // 星标了但不在自己仓库列表里的（别人的仓库）也补进来，
                 // 这样「星标」筛选能看到全部星标仓库
-                let known = Set(repos.map(\.id))
-                repos.append(contentsOf: starred.filter { !known.contains($0.id) })
+                repos = PaginationLogic.merged(repos, starred) { $0.id }
                 repos.sort { $0.updatedAt > $1.updatedAt }
             }
             errorMessage = nil
+            cachedAt = nil
+            saveCache()
         } catch {
             if error.isCancellationError { return }
-            errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            // 有缓存/旧列表时保留展示，错误只作横幅提示
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
         }
+    }
+
+    private func loadMore() async {
+        guard hasMore, !loadingMore else { return }
+        loadingMore = true
+        defer { loadingMore = false }
+        do {
+            let items = try await GitHubAPI.shared.repositories(
+                page: page + 1, perPage: perPage)
+            page += 1
+            hasMore = PaginationLogic.hasMore(
+                receivedCount: items.count, perPage: perPage)
+            repos = PaginationLogic.merged(repos, items) { $0.id }
+            repos.sort { $0.updatedAt > $1.updatedAt }
+            errorMessage = nil
+            saveCache()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
+    }
+
+    private func saveCache() {
+        OfflineCacheStore.shared.save(
+            repos, forKey: OfflineCacheStore.repoListKey())
+        OfflineCacheStore.shared.save(
+            Array(starredIDs), forKey: OfflineCacheStore.starredIDsKey())
     }
 
     private func toggleStar(_ repo: Repository) async {

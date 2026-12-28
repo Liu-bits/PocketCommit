@@ -180,7 +180,7 @@ struct ExploreView: View {
                             ProfileView(login: user.login)
                         } label: {
                             HStack(spacing: 12) {
-                                AsyncImage(url: user.avatarUrl) { image in
+                                CachedAsyncImage(url: user.avatarUrl) { image in
                                     image.resizable().scaledToFill()
                                 } placeholder: {
                                     Image(systemName: "person.crop.circle.fill")

@@ -116,7 +116,7 @@ struct RepoEventRow: View {
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .bottomTrailing) {
-                AsyncImage(url: event.actor?.avatarUrl) { image in
+                CachedAsyncImage(url: event.actor?.avatarUrl) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Circle().fill(Theme.surfaceElevated)

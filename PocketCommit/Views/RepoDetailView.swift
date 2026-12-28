@@ -18,6 +18,8 @@ struct RepoDetailView: View {
     @State private var branchToDelete: Branch?
     @State private var showCodeSearch = false
     @State private var showSettings = false
+    @State private var showCompare = false
+    @State private var showTags = false
     @State private var notice: String?
     @State private var errorMessage: String?
     @State private var branchBusy = false
@@ -84,11 +86,13 @@ struct RepoDetailView: View {
                 } label: {
                     Image(systemName: "gearshape")
                 }
+                .iconButtonAccessibility("仓库设置")
                 Button {
                     showCodeSearch = true
                 } label: {
                     Image(systemName: "magnifyingglass")
                 }
+                .iconButtonAccessibility("代码搜索")
                 Button {
                     Task { await toggleStar() }
                 } label: {
@@ -99,6 +103,8 @@ struct RepoDetailView: View {
                             .foregroundStyle(isStarred == true ? .yellow : Theme.textPrimary)
                     }
                 }
+                .iconButtonAccessibility(isStarred == true ? "取消星标" : "星标")
+                .accessibilityValue(isStarred == true ? "已星标" : "未星标")
                 .disabled(starring || isStarred == nil)
                 Menu {
                     Button {
@@ -110,6 +116,7 @@ struct RepoDetailView: View {
                 } label: {
                     Image(systemName: "square.and.arrow.up")
                 }
+                .iconButtonAccessibility("分享")
                 watchMenu
                 branchMenu
             }
@@ -119,6 +126,16 @@ struct RepoDetailView: View {
         }
         .sheet(isPresented: $showCodeSearch) {
             CodeSearchView(repo: repo, branch: branch)
+        }
+        .sheet(isPresented: $showCompare) {
+            NavigationStack {
+                BranchCompareView(repo: repo, currentBranch: branch)
+            }
+        }
+        .sheet(isPresented: $showTags) {
+            NavigationStack {
+                TagsView(repo: repo, currentBranch: branch)
+            }
         }
         .alert("新建分支", isPresented: $showNewBranch) {
             TextField("新分支名", text: $newBranchName)
@@ -209,6 +226,9 @@ struct RepoDetailView: View {
                                      ? Theme.accent : Theme.textPrimary)
             }
         }
+        .iconButtonAccessibility("Watch 设置")
+        .accessibilityValue(subscription?.isWatching == true
+            ? "正在 Watch" : (subscription?.ignored == true ? "正在忽略" : "未 Watch"))
         .disabled(watchingBusy || !subscriptionLoaded)
     }
 
@@ -283,6 +303,17 @@ struct RepoDetailView: View {
                 }
             } label: {
                 Label("删除分支", systemImage: "trash")
+            }
+            Divider()
+            Button {
+                showCompare = true
+            } label: {
+                Label("分支比较", systemImage: "arrow.left.arrow.right")
+            }
+            Button {
+                showTags = true
+            } label: {
+                Label("Tag 管理", systemImage: "tag")
             }
         } label: {
             Label(branch, systemImage: "arrow.triangle.branch")

@@ -57,7 +57,7 @@ struct OrganizationRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            AsyncImage(url: org.avatarUrl) { image in
+            CachedAsyncImage(url: org.avatarUrl) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 Image(systemName: "building.2.fill")
@@ -147,7 +147,7 @@ struct OrganizationDetailView: View {
     private func header(_ org: Organization) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 14) {
-                AsyncImage(url: org.avatarUrl) { image in
+                CachedAsyncImage(url: org.avatarUrl) { image in
                     image.resizable().scaledToFill()
                 } placeholder: {
                     Image(systemName: "building.2.fill")

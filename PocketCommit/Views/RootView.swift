@@ -1,10 +1,17 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 import SafariServices
 
 struct RootView: View {
     @EnvironmentObject var auth: AuthService
     @EnvironmentObject var settings: AppSettings
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showSplash = true
+    /// 深链接（pocketcommit:// 或转发的 GitHub 链接）待打开的目标；
+    /// 没登录时先存着，登录成功后自动打开，不丢链接。
+    @State private var pendingDeepLink: DeepLinkTarget?
+    @State private var deepLinkNotice: String?
 
     var body: some View {
         Group {
@@ -27,7 +34,57 @@ struct RootView: View {
                 LoginView()
             }
         }
+        .overlay {
+            if showSplash {
+                SplashView()
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
+        }
+        .task {
+            // 启动屏与系统 UILaunchScreen 同底同图，短暂停留后淡出；
+            // 减弱动态效果时不淡入淡出、直接消失。
+            try? await Task.sleep(for: .milliseconds(reduceMotion ? 250 : 650))
+            withAnimation(ThemeMotion.fade(reduceMotion: reduceMotion)) {
+                showSplash = false
+            }
+        }
         .appBackground()
+        .onOpenURL { url in
+            if let target = DeepLinkParser.parse(url) {
+                pendingDeepLink = target
+                deepLinkNotice = auth.isLoggedIn ? nil : NSLocalizedString(
+                    "登录后会自动打开这个链接", comment: "")
+            } else {
+                deepLinkNotice = NSLocalizedString(
+                    "这个链接 PocketCommit 打不开", comment: "")
+            }
+        }
+        .onChange(of: auth.user?.login) { _, _ in
+            // 登录刚完成：之前存的深链接由下面的 sheet 条件自动弹出
+            if auth.isLoggedIn { deepLinkNotice = nil }
+        }
+        .sheet(item: Binding<DeepLinkTarget?>(
+            get: { auth.isLoggedIn ? pendingDeepLink : nil },
+            set: { pendingDeepLink = $0 })) { target in
+            DeepLinkDestinationView(target: target)
+        }
+        .overlay(alignment: .top) {
+            if let deepLinkNotice {
+                Text(deepLinkNotice)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 8)
+                    .background(Theme.surfaceElevated)
+                    .clipShape(Capsule())
+                    .padding(.top, 12)
+                    .task(id: deepLinkNotice) {
+                        try? await Task.sleep(for: .seconds(3))
+                        if !Task.isCancelled { self.deepLinkNotice = nil }
+                    }
+            }
+        }
         // 设置真生效：主题（nil = 跟随系统）与语言 locale 立即应用到整棵视图树；
         // 语言字符串本身由 AppSettings 的 Bundle 覆盖按所选 .lproj 取
         .preferredColorScheme(settings.themeMode.colorScheme)
@@ -35,26 +92,64 @@ struct RootView: View {
     }
 }
 
+/// 启动画面：与 UILaunchScreen 同一底色与 Logo 图，衔接无跳变。
+/// 纯装饰，对 VoiceOver 隐藏，不挡任何操作（650ms 后自动消失）。
+struct SplashView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    var body: some View {
+        ZStack {
+            AppBackground()
+            VStack(spacing: 18) {
+                Image("LaunchLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: 132, height: 132)
+                    .scaleEffect(appeared || reduceMotion ? 1 : 0.92)
+                    .opacity(appeared || reduceMotion ? 1 : 0.6)
+                Text("PocketCommit")
+                    .font(.title2.bold())
+                    .foregroundStyle(Theme.textPrimary)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(ThemeMotion.animation(reduceMotion: reduceMotion)) {
+                appeared = true
+            }
+        }
+    }
+}
+
 struct LoginView: View {
     @EnvironmentObject var auth: AuthService
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copied = false
     @State private var showAuthPage = false
 
     var body: some View {
         ZStack {
             AppBackground()
+            // 无障碍大字号下内容会超过一屏，改可滚动而不是截断/挤压
+            ScrollView {
             VStack(spacing: 24) {
-                Spacer()
-                Image(systemName: "arrow.triangle.branch")
-                    .font(.system(size: 56, weight: .light))
-                    .foregroundStyle(Theme.green)
-                    .padding(28)
-                    .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 32, style: .continuous))
+                Spacer(minLength: 24)
+                Image("LaunchLogo")
+                    .resizable()
+                    .scaledToFit()
+                    .frame(width: DynamicTypeScaling.scaled(
+                               base: 112, for: dynamicTypeSize, maxValue: 150),
+                           height: DynamicTypeScaling.scaled(
+                               base: 112, for: dynamicTypeSize, maxValue: 150))
+                    .decorativeAccessibility()
 
                 VStack(spacing: 8) {
                     Text("PocketCommit")
                         .font(.largeTitle.bold())
                         .foregroundStyle(Theme.textPrimary)
+                        .headingAccessibility()
                     Text("在手机上浏览、编辑、提交代码\nActions 构建与下载，一站搞定")
                         .font(.subheadline)
                         .foregroundStyle(Theme.textSecondary)
@@ -67,9 +162,16 @@ struct LoginView: View {
                             .font(.subheadline)
                             .foregroundStyle(Theme.textSecondary)
                         Text(code)
-                            .font(.system(size: 32, weight: .bold, design: .monospaced))
+                            .font(.system(size: DynamicTypeScaling.scaled(
+                                      base: 32, for: dynamicTypeSize, maxValue: 44),
+                                      weight: .bold, design: .monospaced))
                             .foregroundStyle(Theme.textPrimary)
                             .tracking(4)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            // 逐字念代码，避免 VoiceOver 把代码读成一个词
+                            .accessibilityLabel(Text(verbatim: code
+                                .map(String.init).joined(separator: " ")))
                         Button {
                             UIPasteboard.general.string = code
                             copied = true
@@ -78,12 +180,14 @@ struct LoginView: View {
                                   systemImage: copied ? "checkmark" : "doc.on.doc")
                         }
                         .buttonStyle(.glass)
+                        .frame(minHeight: 44)
                         if auth.verificationURL != nil {
                             Button("打开 GitHub 官方授权页") { showAuthPage = true }
                                 .font(.subheadline)
                         }
                         HStack(spacing: 8) {
                             ProgressView()
+                                .decorativeAccessibility()
                             Text("等待你在官方页确认授权…")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -97,8 +201,11 @@ struct LoginView: View {
                         Task { await auth.login() }
                     } label: {
                         HStack(spacing: 10) {
-                            if auth.isLoggingIn { ProgressView().tint(.white) }
+                            if auth.isLoggingIn {
+                                ProgressView().tint(.white).decorativeAccessibility()
+                            }
                             Image(systemName: "person.crop.circle.badge.checkmark")
+                                .decorativeAccessibility()
                             Text("用 GitHub 登录").fontWeight(.semibold)
                         }
                         .frame(maxWidth: .infinity)
@@ -109,6 +216,7 @@ struct LoginView: View {
                     .controlSize(.large)
                     .padding(.horizontal, 24)
                     .disabled(auth.isLoggingIn)
+                    .accessibilityHint("在 GitHub 官方页面完成授权，密码不会进入本应用")
                 }
 
                 if let error = auth.loginError {
@@ -123,7 +231,10 @@ struct LoginView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.textSecondary)
                     .multilineTextAlignment(.center)
-                Spacer()
+                Spacer(minLength: 24)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
             }
         }
         .sheet(isPresented: $showAuthPage) {
@@ -154,19 +265,23 @@ struct SettingsView: View {
     @EnvironmentObject var settings: AppSettings
     @State private var showFolderPicker = false
     @State private var confirmLogout = false
+    @State private var clipboardTarget: DeepLinkTarget?
+    @State private var clipboardMessage: String?
+    @State private var copiedDeepLink = false
 
     var body: some View {
         List {
             Section("账号") {
                 if let user = auth.user {
                     HStack(spacing: 12) {
-                        AsyncImage(url: user.avatarUrl) { image in
+                        CachedAsyncImage(url: user.avatarUrl) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {
                             Circle().fill(Theme.surfaceElevated)
                         }
                         .frame(width: 44, height: 44)
                         .clipShape(Circle())
+                        .decorativeAccessibility()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(user.name ?? user.login)
                                 .foregroundStyle(Theme.textPrimary)
@@ -197,6 +312,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    .accessibilityLabel("主题")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -210,6 +326,7 @@ struct SettingsView: View {
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
+                    .accessibilityLabel("语言")
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
@@ -225,11 +342,17 @@ struct SettingsView: View {
                             get: { settings.editorFontSize },
                             set: { settings.editorFontSize = $0 }),
                                in: AppSettings.editorFontSizeRange, step: 1)
+                            .accessibilityLabel("编辑器字号")
+                            .accessibilityValue(Text(verbatim:
+                                "\(Int(settings.editorFontSize)) pt"))
                         Stepper("", value: Binding<Double>(
                             get: { settings.editorFontSize },
                             set: { settings.editorFontSize = $0 }),
                                 in: AppSettings.editorFontSizeRange, step: 1)
                             .labelsHidden()
+                            .accessibilityLabel("编辑器字号")
+                            .accessibilityValue(Text(verbatim:
+                                "\(Int(settings.editorFontSize)) pt"))
                     }
                     // 实时预览一行代码，拖动滑杆立刻变
                     Text(verbatim: "func hello() { print(\"PocketCommit\") }")
@@ -264,6 +387,34 @@ struct SettingsView: View {
                 }
             }
 
+            Section {
+                Button {
+                    openClipboard()
+                } label: {
+                    Label("打开剪贴板里的 GitHub 链接",
+                          systemImage: "doc.on.clipboard")
+                }
+                if let clipboardMessage {
+                    Text(clipboardMessage)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.red)
+                }
+                Button {
+                    UIPasteboard.general.string =
+                        "pocketcommit://repo/Liu-bits/PocketCommit"
+                    copiedDeepLink = true
+                } label: {
+                    Label(copiedDeepLink ? "已复制深链接示例"
+                              : "复制深链接示例",
+                          systemImage: copiedDeepLink
+                              ? "checkmark" : "link")
+                }
+            } header: {
+                Text("链接与分享")
+            } footer: {
+                Text("PocketCommit 还没有系统分享扩展（侧载的免费账号签名下扩展容易装不上），所以从别的 App 分享 GitHub 链接过来请走这两条路：一是复制链接后回来点「打开剪贴板里的 GitHub 链接」（仓库、文件、Issue、PR、个人主页都认，剪贴板只在你点按钮时读取）；二是 pocketcommit:// 深链接，如 pocketcommit://repo/owner/name、pocketcommit://issue/owner/name/123，点开直达对应页面，没登录会先存着、登录后自动打开。")
+            }
+
             Section("关于") {
                 HStack {
                     Text("PocketCommit")
@@ -286,6 +437,9 @@ struct SettingsView: View {
                 downloads.setDestination(url)
             }
         }
+        .sheet(item: $clipboardTarget) { target in
+            DeepLinkDestinationView(target: target)
+        }
         .confirmationDialog("退出登录？", isPresented: $confirmLogout,
                             titleVisibility: .visible) {
             Button("退出登录", role: .destructive) { auth.logout() }
@@ -293,6 +447,18 @@ struct SettingsView: View {
         } message: {
             Text("退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。")
         }
+    }
+
+    /// 只在用户点了按钮时读剪贴板（系统会弹粘贴提示，这是 iOS 的规矩）。
+    private func openClipboard() {
+        clipboardMessage = nil
+        guard let text = UIPasteboard.general.string,
+              let target = DeepLinkParser.extract(fromText: text) else {
+            clipboardMessage = NSLocalizedString(
+                "剪贴板里没有能打开的 GitHub 链接。先去复制一个仓库、文件、Issue 或 PR 链接再回来。", comment: "")
+            return
+        }
+        clipboardTarget = target
     }
 }
 

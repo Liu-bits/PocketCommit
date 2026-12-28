@@ -32,6 +32,7 @@
 - **星标、通知与发现**：星标/取消星标仓库；最近访问仓库置顶；通知收件箱（未读筛选、提及/指派/审查请求分类、标为已读、全部已读）；全局搜索 GitHub 任意仓库并打开，也可直接新建仓库。
 - **分支与代码搜索**：分支新建/删除；仓库内代码搜索，输入关键词搜函数名、字符串与注释。
 - **Release 管理**：Release 列表、详情与新建，附件选路径下载（与 Actions 产物同一套下载流程）。
+- **分支比较、Tag 与缓存**：选 base/head 两分支看领先/落后、独有提交与变更文件（点文件进对比分支查看）；Tag 列表、新建轻量 Tag（打在所选分支头）、删除 Tag；Actions 缓存列表（key/大小/分支/最近使用、总大小），删单个、按 key 删、清空全部。
 - **Workflow 管理**：工作流启用/停用；Actions 变量查看、新建、修改与删除；Secrets 名单查看、新建、更新与删除（值在本机用仓库公钥 sealed box 加密后上传，明文不出设备）。
 - **讨论区与活动动态**：仓库讨论区列表（分类筛选）、详情、评论与回复、新建讨论（仓库没开启讨论区时如实说明）；仓库活动动态（推送/PR/Issue/星标/Fork/Release 等，GitHub 只保留最近 90 天）。
 - **个人主页与 Gist**：个人主页（资料、近一年贡献图格子与连续天数统计、仓库）；Gist 列表、查看、新建、编辑与删除。
@@ -39,7 +40,9 @@
 - **仓库管理**：邀请/移除协作者与待接受邀请、分支保护规则查看、Webhook 列表与测试 ping、部署记录与状态（多数需要仓库管理员权限，没权限如实提示）。
 - **编辑器增强**：多标签页打开多个文件、最近文件快速重开；符号大纲列出类/结构体/函数等声明，点选跳到该行；编辑自动存草稿并显示状态，底部显示行数/字符/字节统计。
 - **设置**：编辑器字号（11–20 pt，滑杆+步进+实时预览）、主题（跟随系统/浅色/深色）、语言（跟随系统/中文/English），切换立即生效并持久保存。
-- **界面**：完全液态玻璃（Liquid Glass），对标 Apple 自家 App 体验；中英文双语与黑白双主题默认跟随系统，也可在设置里手动切换；列表加载用骨架屏、失败可一键重试；默认空状态，不带假数据。
+- **性能与离线**：仓库/Issue/PR/提交列表分页加载（提交滚到底自动续载）；头像图片内存+磁盘缓存，滚动不闪；仓库列表与看过的文件有离线缓存，断网也能打开并标注缓存时间；只读请求瞬时失败自动重试，限流时显示恢复时间。
+- **快捷搜索与深链接**：仓库页放大镜（或 ⌘K）一个输入框同时搜仓库/Issue·PR/文件，空输入给最近访问与搜索历史，粘贴 GitHub 链接或输入 owner/repo 直接打开；`pocketcommit://repo/owner/name`、`pocketcommit://issue/owner/name/123` 等深链接点开直达（没登录先存着，登录后自动打开）；复制的 GitHub 链接可在快捷搜索或设置里点「打开剪贴板里的 GitHub 链接」打开（还没有系统分享扩展，设置里如实说明）。
+- **界面**：完全液态玻璃（Liquid Glass），对标 Apple 自家 App 体验；中英文双语与黑白双主题默认跟随系统，也可在设置里手动切换；列表加载用骨架屏、失败可一键重试；默认空状态，不带假数据；支持 VoiceOver、动态字体、减弱动态效果与降低透明度。
 
 ### English
 - **Sign in**: tap "Sign in with GitHub", enter the one-time code on GitHub's official page and confirm (Device Flow). Your password is only entered on GitHub's page; credentials stay in the iPhone Keychain; sign out in Settings. Anyone can sign in with their own account.
@@ -54,6 +57,7 @@
 - **Stars, notifications & explore**: star/unstar repositories; notification inbox (unread filter, mark read, mark all read); search any GitHub repository globally and open it, or create a new repository.
 - **Branches & code search**: create/delete branches; in-repository code search across function names, strings and comments.
 - **Releases**: release list, details and creation, with assets downloadable to a chosen folder (same download flow as Actions artifacts).
+- **Branch compare, tags & caches**: pick base/head branches to see ahead/behind, unique commits and changed files (tap a file to view it on the head branch); list tags, create lightweight tags on a branch head, delete tags; list Actions caches (key, size, branch, last used, total size) and delete one, delete by key, or clear all.
 - **Workflow management**: enable/disable workflows; view, create, edit and delete Actions variables; view, create, update and delete Secrets (values are sealed-box encrypted on-device with the repository public key before upload; plaintext never leaves the device).
 - **Discussions & activity**: repository discussions with category filters, details, comments and replies, and creating discussions (with an honest notice when Discussions are not enabled); repository activity feed (pushes, PRs, issues, stars, forks, releases and more; GitHub only keeps the last 90 days).
 - **Profile & Gists**: profile page (bio, last-year contribution graph with streak stats, repositories); Gist list, view, create, edit and delete.
@@ -61,7 +65,9 @@
 - **Repository administration**: invite/remove collaborators and manage pending invitations, view branch protection rules, list webhooks and send test pings, and browse deployments with their statuses (most of these need repository admin access, with an honest notice when you don't have it).
 - **Editor extras**: multi-tab editing and recent files; symbol outline listing classes, structs, functions and other declarations — tap to jump to the line.
 - **Settings**: editor font size (11–20 pt, slider + stepper + live preview), theme (System/Light/Dark) and language (System/中文/English), applied immediately and persisted.
-- **UI**: full Liquid Glass, on par with Apple's own apps; Chinese/English and dark/light follow the system by default and can be switched manually in Settings; skeleton loading and one-tap retry on failure; empty states by default, no fake data.
+- **Performance & offline**: paginated repository/Issue/PR/commit lists (commits auto-load at the bottom); in-memory + on-disk avatar image cache; offline cache for the repository list and files you've opened, with the cache time shown; read-only requests retry transient failures automatically, and rate limits show when they reset.
+- **Quick search & deep links**: the magnifier on the repositories tab (or ⌘K) searches repositories, Issues/PRs and files from one field, shows recent repositories and search history when empty, and opens a pasted GitHub link or a typed owner/repo directly; `pocketcommit://repo/owner/name`, `pocketcommit://issue/owner/name/123` and friends open straight to the matching page (kept until sign-in if needed); copied GitHub links open via "Open GitHub link from clipboard" in quick search or Settings (there is no system share extension yet — Settings explains this honestly).
+- **UI**: full Liquid Glass, on par with Apple's own apps; Chinese/English and dark/light follow the system by default and can be switched manually in Settings; skeleton loading and one-tap retry on failure; empty states by default, no fake data; VoiceOver, Dynamic Type, Reduce Motion and Reduce Transparency supported.
 
 ## OAuth 注册（开发者必做一次）/ OAuth setup (one-time, for the developer)
 

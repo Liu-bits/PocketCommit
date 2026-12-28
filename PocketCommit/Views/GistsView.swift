@@ -60,6 +60,7 @@ struct GistsView: View {
         .navigationTitle("Gist")
         .toolbar {
             Button { showEditor = true } label: { Image(systemName: "plus") }
+                .iconButtonAccessibility("新建 Gist")
         }
         .sheet(isPresented: $showEditor) {
             GistEditorView(existing: nil) { await load() }
@@ -176,7 +177,7 @@ struct GistEditorView: View {
         var name: String
         var content: String
         /// 编辑已有 Gist 时的原文件名；改名要靠它告诉 GitHub 旧名
-        var originalName: String?
+        var originalName: String? = nil
     }
     @State private var files: [FileDraft] = [FileDraft(name: "", content: "")]
     @State private var removedNames: [String] = []
