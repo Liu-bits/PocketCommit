@@ -44580,6 +44580,22 @@
           }
         }
       }
+    },
+    "钉住提交未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pinned commit unknown"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "钉住提交未知"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -103,23 +103,42 @@ struct AssetDownloadStat: Identifiable, Hashable {
 enum DownloadStatsLogic {
     /// 全部 Release 附件下载量总和（只算已加载的 Release）。
     static func totalDownloads(_ releases: [Release]) -> Int {
-        releases.reduce(0) { $0 + $1.assets.reduce(0) { $0 + max(0, $1.downloadCount) } }
+        var total = 0
+        for release in releases {
+            for asset in release.assets {
+                total += max(0, asset.downloadCount)
+            }
+        }
+        return total
     }
 
     /// 按下载量从高到低的 Release 排行（无附件的也保留，下载量 0）。
     static func releaseStats(_ releases: [Release]) -> [ReleaseDownloadStat] {
-        releases.map { release in
-            let top = release.assets.max { $0.downloadCount < $1.downloadCount }
-            return ReleaseDownloadStat(
+        var stats: [ReleaseDownloadStat] = []
+        stats.reserveCapacity(releases.count)
+        for release in releases {
+            var top: ReleaseAsset?
+            var total = 0
+            for asset in release.assets {
+                total += max(0, asset.downloadCount)
+                if let current = top {
+                    if asset.downloadCount > current.downloadCount { top = asset }
+                } else {
+                    top = asset
+                }
+            }
+            let stat = ReleaseDownloadStat(
                 releaseID: release.id,
                 tagName: release.tagName,
                 name: release.name,
-                totalDownloads: release.assets.reduce(0) { $0 + max(0, $1.downloadCount) },
+                totalDownloads: total,
                 assetCount: release.assets.count,
                 topAssetName: top?.name,
                 topAssetDownloads: top.map { max(0, $0.downloadCount) } ?? 0)
+            stats.append(stat)
         }
-        .sorted(by: Self.releaseStatOrder)
+        stats.sort(by: Self.releaseStatOrder)
+        return stats
     }
 
     private static func releaseStatOrder(_ a: ReleaseDownloadStat, _ b: ReleaseDownloadStat) -> Bool {
@@ -129,20 +148,21 @@ enum DownloadStatsLogic {
 
     /// 跨 Release 的附件下载排行，取前 limit 个。
     static func topAssets(_ releases: [Release], limit: Int = 10) -> [AssetDownloadStat] {
-        releases.flatMap { release in
-            release.assets.map {
-                AssetDownloadStat(assetID: $0.id, assetName: $0.name,
-                                  tagName: release.tagName,
-                                  downloads: max(0, $0.downloadCount))
+        var stats: [AssetDownloadStat] = []
+        for release in releases {
+            for asset in release.assets {
+                let stat = AssetDownloadStat(
+                    assetID: asset.id, assetName: asset.name,
+                    tagName: release.tagName,
+                    downloads: max(0, asset.downloadCount))
+                stats.append(stat)
             }
         }
-        .sorted {
-            $0.downloads != $1.downloads
-                ? $0.downloads > $1.downloads
-                : $0.assetName < $1.assetName
+        stats.sort { (a: AssetDownloadStat, b: AssetDownloadStat) -> Bool in
+            if a.downloads != b.downloads { return a.downloads > b.downloads }
+            return a.assetName < b.assetName
         }
-        .prefix(max(0, limit))
-        .map { $0 }
+        return Array(stats.prefix(max(0, limit)))
     }
 
     /// 占比 0...1，total 为 0 时返回 0 不除零。
@@ -230,9 +250,14 @@ enum ActionsUsageLogic {
             let name = (run.name?.isEmpty == false) ? run.name! : "#\(run.workflowId)"
             workflowCounts[name, default: 0] += 1
         }
-        let byWorkflow = workflowCounts
-            .map { (name: $0.key, count: $0.value) }
-            .sorted { $0.count != $1.count ? $0.count > $1.count : $0.name < $1.name }
+        var byWorkflow: [(name: String, count: Int)] = []
+        for (name, count) in workflowCounts {
+            byWorkflow.append((name: name, count: count))
+        }
+        byWorkflow.sort { (a: (name: String, count: Int), b: (name: String, count: Int)) -> Bool in
+            if a.count != b.count { return a.count > b.count }
+            return a.name < b.name
+        }
         return ActionsUsage(
             sampledRuns: runs.count,
             totalRuns: max(totalRuns, runs.count),

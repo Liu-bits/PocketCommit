@@ -40,26 +40,38 @@ enum RepoSubmoduleLogic {
         var result = Summary()
         var seenPaths: Set<String> = []
         for entry in entries {
-            guard seenPaths.insert(entry.path).inserted else { continue }
-            let mode = entry.mode?
-                .trimmingCharacters(in: .whitespaces)
+            // 路径尾斜杠不算另一个条目（x 与 x/ 是同一处）
+            var path = entry.path
+            while path.count > 1, path.hasSuffix("/") {
+                path.removeLast()
+            }
+            guard seenPaths.insert(path).inserted else { continue }
+            // mode 可能带前导零（0160000），剥掉再比
+            let rawMode = entry.mode?
+                .trimmingCharacters(in: .whitespaces) ?? ""
+            let mode = String(rawMode.drop(while: { $0 == "0" }))
             if entry.type == "commit" || mode == "160000" {
-                let depth = entry.path
+                let depth = path
                     .split(separator: "/").count
-                let vendored = RepoModeFilesLogic.isVendored(entry.path)
+                let vendored = RepoModeFilesLogic.isVendored(path)
                 if vendored { result.vendoredCount += 1 }
                 result.maxDepth = max(result.maxDepth, depth)
                 result.submodules.append(Item(
-                    path: entry.path, sha: entry.sha,
+                    path: path,
+                    sha: entry.sha.trimmingCharacters(
+                        in: .whitespaces),
                     depth: depth, vendored: vendored))
                 continue
             }
-            if entry.type == "blob",
-               entry.name == ".gitmodules" {
-                if entry.path == ".gitmodules" {
+            // .gitmodules 必须是普通文件：符号链接（120000）
+            // Git 不认，算有会误报「能拉到地址」
+            if entry.type == "blob", mode != "120000",
+               (path as NSString).lastPathComponent
+                   == ".gitmodules" {
+                if path == ".gitmodules" {
                     result.hasGitmodules = true
                 } else {
-                    result.strayGitmodules.append(entry.path)
+                    result.strayGitmodules.append(path)
                 }
             }
         }
@@ -67,7 +79,8 @@ enum RepoSubmoduleLogic {
         result.strayGitmodules.sort()
         var pinCounts: [String: Int] = [:]
         for item in result.submodules where !item.sha.isEmpty {
-            pinCounts[item.sha, default: 0] += 1
+            // SHA 大小写不同是同一提交，别漏报重复钉住
+            pinCounts[item.sha.lowercased(), default: 0] += 1
         }
         result.duplicatePins = pinCounts.filter { $0.value > 1 }
         return result

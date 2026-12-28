@@ -2320,9 +2320,12 @@ struct RepoSizeView: View {
                         Text(item.path)
                             .font(.subheadline)
                             .lineLimit(2)
-                        Text(String(format: NSLocalizedString(
-                            "钉住提交 %@", comment: ""),
-                            item.shortSHA))
+                        Text(item.sha.isEmpty
+                            ? NSLocalizedString(
+                                "钉住提交未知", comment: "")
+                            : String(format: NSLocalizedString(
+                                "钉住提交 %@", comment: ""),
+                                item.shortSHA))
                             .font(.caption2)
                             .foregroundStyle(.secondary)
                     }
