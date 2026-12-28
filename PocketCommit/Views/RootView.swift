@@ -3,6 +3,102 @@ import UIKit
 import UniformTypeIdentifiers
 import SafariServices
 
+/// 新演示图深色主线配色：深底 #0A0A0F、主色 #0A84FF、卡片白 8% 玻璃。
+/// 浅色模式保留白蓝等价色，不破坏设置里的主题跟随。
+enum PocketPalette {
+    static let blue = Color(red: 10 / 255, green: 132 / 255, blue: 1)
+    static let deep = Color(red: 10 / 255, green: 10 / 255, blue: 15 / 255)
+    static func card(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.72)
+    }
+    static func stroke(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.06)
+    }
+}
+
+/// 深色主线页面底：#0A0A0F 渐变 + 蓝紫柔光，玻璃卡浮在上面才有折射。
+/// forceDark 用于登录/启动屏（演示图恒深色）；其余页面随主题切换。
+struct PocketBackground: View {
+    var forceDark = false
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let dark = forceDark || colorScheme == .dark
+        ZStack {
+            LinearGradient(
+                colors: dark
+                    ? [PocketPalette.deep,
+                       Color(red: 0.05, green: 0.07, blue: 0.16),
+                       PocketPalette.deep]
+                    : [Color(red: 0.96, green: 0.98, blue: 1.0),
+                       Color(red: 0.90, green: 0.94, blue: 1.0),
+                       Color(red: 0.95, green: 0.93, blue: 1.0)],
+                startPoint: .top, endPoint: .bottom)
+            if !reduceTransparency {
+                Circle()
+                    .fill(PocketPalette.blue.opacity(dark ? 0.26 : 0.14))
+                    .frame(width: 360, height: 360)
+                    .blur(radius: 100)
+                    .offset(x: -150, y: -320)
+                Circle()
+                    .fill(Color.purple.opacity(dark ? 0.20 : 0.10))
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 105)
+                    .offset(x: 180, y: -160)
+                Circle()
+                    .fill(Color.cyan.opacity(dark ? 0.12 : 0.10))
+                    .frame(width: 300, height: 300)
+                    .blur(radius: 110)
+                    .offset(x: -120, y: 360)
+            }
+        }
+        .ignoresSafeArea()
+        .accessibilityHidden(true)
+    }
+}
+
+/// 设置/草稿分组行左侧的彩色图标方块（演示图同款：渐变底 + 白图标）。
+struct ColoredIconSquare: View {
+    let icon: String
+    let color: Color
+    var size: CGFloat = 30
+
+    var body: some View {
+        Image(systemName: icon)
+            .font(.system(size: size * 0.47, weight: .semibold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(
+                LinearGradient(colors: [color, color.opacity(0.62)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing),
+                in: RoundedRectangle(cornerRadius: size * 0.3, style: .continuous))
+            .shadow(color: color.opacity(0.30), radius: 6, x: 0, y: 3)
+            .decorativeAccessibility()
+    }
+}
+
+/// 白 8% 玻璃卡：底色 + 高光描边 + 柔影，深浅色自动切换。
+struct PocketGlassCardModifier: ViewModifier {
+    var cornerRadius: CGFloat = 18
+    @Environment(\.colorScheme) private var colorScheme
+
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+        return content
+            .background(PocketPalette.card(colorScheme), in: shape)
+            .overlay { shape.strokeBorder(PocketPalette.stroke(colorScheme), lineWidth: 0.8) }
+            .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.30 : 0.08),
+                    radius: 14, x: 0, y: 7)
+    }
+}
+
+extension View {
+    func pocketGlassCard(cornerRadius: CGFloat = 18) -> some View {
+        modifier(PocketGlassCardModifier(cornerRadius: cornerRadius))
+    }
+}
+
 struct RootView: View {
     @EnvironmentObject var auth: AuthService
     @EnvironmentObject var drafts: DraftStore
@@ -36,6 +132,7 @@ struct RootView: View {
                     }
                 }
                 .tabBarMinimizeBehavior(.onScrollDown)
+                .tint(PocketPalette.blue)
             } else {
                 LoginView()
             }
@@ -55,7 +152,7 @@ struct RootView: View {
                 showSplash = false
             }
         }
-        .appBackground()
+        .background(PocketBackground())
         .onOpenURL { url in
             if let target = DeepLinkParser.parse(url) {
                 pendingDeepLink = target
@@ -82,8 +179,7 @@ struct RootView: View {
                     .foregroundStyle(Theme.textPrimary)
                     .padding(.horizontal, 14)
                     .padding(.vertical, 8)
-                    .background(Theme.surfaceElevated)
-                    .clipShape(Capsule())
+                    .pocketGlassCard(cornerRadius: 999)
                     .padding(.top, 12)
                     .task(id: deepLinkNotice) {
                         try? await Task.sleep(for: .seconds(3))
@@ -106,7 +202,7 @@ struct SplashView: View {
 
     var body: some View {
         ZStack {
-            AppBackground()
+            PocketBackground(forceDark: true)
             VStack(spacing: 18) {
                 Image("LaunchLogo")
                     .resizable()
@@ -116,7 +212,7 @@ struct SplashView: View {
                     .opacity(appeared || reduceMotion ? 1 : 0.6)
                 Text("PocketCommit")
                     .font(.title2.bold())
-                    .foregroundStyle(Theme.textPrimary)
+                    .foregroundStyle(.white)
             }
         }
         .ignoresSafeArea()
@@ -134,44 +230,61 @@ struct LoginView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var copied = false
     @State private var showAuthPage = false
+    @State private var showHelp = false
 
     var body: some View {
         ZStack {
-            AppBackground()
+            PocketBackground(forceDark: true)
             // 无障碍大字号下内容会超过一屏，改可滚动而不是截断/挤压
             ScrollView {
-            VStack(spacing: 24) {
-                Spacer(minLength: 24)
+            VStack(spacing: 0) {
+                Spacer(minLength: 36)
                 Image("LaunchLogo")
                     .resizable()
                     .scaledToFit()
                     .frame(width: DynamicTypeScaling.scaled(
-                               base: 112, for: dynamicTypeSize, maxValue: 150),
+                               base: 118, for: dynamicTypeSize, maxValue: 150),
                            height: DynamicTypeScaling.scaled(
-                               base: 112, for: dynamicTypeSize, maxValue: 150))
+                               base: 118, for: dynamicTypeSize, maxValue: 150))
+                    .padding(10)
+                    .background(Color.white.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 32,
+                                                     style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 32, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.16), lineWidth: 0.8)
+                    }
+                    .shadow(color: PocketPalette.blue.opacity(0.45),
+                            radius: 28, x: 0, y: 12)
                     .decorativeAccessibility()
 
-                VStack(spacing: 8) {
-                    Text("PocketCommit")
-                        .font(.largeTitle.bold())
-                        .foregroundStyle(Theme.textPrimary)
-                        .headingAccessibility()
-                    Text("在手机上浏览、编辑、提交代码\nActions 构建与下载，一站搞定")
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                        .multilineTextAlignment(.center)
-                }
+                Text("PocketCommit")
+                    .font(.system(size: 34, weight: .bold))
+                    .foregroundStyle(.white)
+                    .padding(.top, 26)
+                    .headingAccessibility()
+                Text("口袋里的 Git 提交")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .padding(.top, 8)
+                Text("随时随地，管理你的代码仓库")
+                    .font(.subheadline)
+                    .foregroundStyle(.white.opacity(0.55))
+                    .padding(.top, 5)
+
+                featureCard
+                    .padding(.top, 30)
 
                 if let code = auth.userCode {
                     VStack(spacing: 12) {
                         Text("在 GitHub 官方页输入这个代码")
                             .font(.subheadline)
-                            .foregroundStyle(Theme.textSecondary)
+                            .foregroundStyle(.white.opacity(0.65))
                         Text(code)
                             .font(.system(size: DynamicTypeScaling.scaled(
                                       base: 32, for: dynamicTypeSize, maxValue: 44),
                                       weight: .bold, design: .monospaced))
-                            .foregroundStyle(Theme.textPrimary)
+                            .foregroundStyle(.white)
                             .tracking(4)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -190,56 +303,114 @@ struct LoginView: View {
                         if auth.verificationURL != nil {
                             Button("打开 GitHub 官方授权页") { showAuthPage = true }
                                 .font(.subheadline)
+                                .foregroundStyle(PocketPalette.blue)
                         }
                         HStack(spacing: 8) {
                             ProgressView()
+                                .tint(.white)
                                 .decorativeAccessibility()
                             Text("等待你在官方页确认授权…")
                                 .font(.caption)
-                                .foregroundStyle(Theme.textSecondary)
+                                .foregroundStyle(.white.opacity(0.60))
                         }
                     }
                     .padding(20)
-                    .cardStyle()
-                    .padding(.horizontal, 24)
+                    .frame(maxWidth: .infinity)
+                    .background(Color.white.opacity(0.08),
+                                in: RoundedRectangle(cornerRadius: 20,
+                                                     style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 20, style: .continuous)
+                            .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
+                    }
+                    .padding(.top, 18)
                 } else {
                     Button {
                         Task { await auth.login() }
                     } label: {
                         HStack(spacing: 10) {
                             if auth.isLoggingIn {
-                                ProgressView().tint(.white).decorativeAccessibility()
+                                ProgressView().tint(.black)
+                                    .decorativeAccessibility()
                             }
-                            Image(systemName: "person.crop.circle.badge.checkmark")
+                            Image(systemName: "person.crop.circle.fill")
+                                .font(.title3)
                                 .decorativeAccessibility()
-                            Text("用 GitHub 登录").fontWeight(.semibold)
+                            Text("使用 GitHub 登录")
+                                .font(.headline)
+                            Spacer()
+                            Image(systemName: "chevron.right")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.black.opacity(0.35))
+                                .decorativeAccessibility()
                         }
+                        .foregroundStyle(.black)
+                        .padding(.horizontal, 20)
                         .frame(maxWidth: .infinity)
-                        .padding(.vertical, 10)
+                        .frame(height: 58)
+                        .background(Color.white,
+                                    in: RoundedRectangle(cornerRadius: 17,
+                                                         style: .continuous))
+                        .shadow(color: Color.white.opacity(0.22),
+                                radius: 18, x: 0, y: 8)
                     }
-                    .buttonStyle(.glassProminent)
-                    .tint(Theme.green)
-                    .controlSize(.large)
-                    .padding(.horizontal, 24)
+                    .buttonStyle(.plain)
+                    .padding(.top, 18)
                     .disabled(auth.isLoggingIn)
+                    .opacity(auth.isLoggingIn ? 0.75 : 1)
                     .accessibilityHint("在 GitHub 官方页面完成授权，密码不会进入本应用")
+
+                    Button {
+                        showHelp = true
+                    } label: {
+                        Text("查看使用指南")
+                            .font(.headline)
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity)
+                            .frame(height: 54)
+                            .background(Color.white.opacity(0.08),
+                                        in: RoundedRectangle(cornerRadius: 17,
+                                                             style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 17,
+                                                 style: .continuous)
+                                    .strokeBorder(Color.white.opacity(0.14),
+                                                  lineWidth: 0.8)
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 12)
                 }
 
                 if let error = auth.loginError {
                     Text(error)
                         .font(.caption)
-                        .foregroundStyle(Theme.red)
+                        .foregroundStyle(Color(red: 1, green: 0.45, blue: 0.42))
                         .multilineTextAlignment(.center)
-                        .padding(.horizontal, 32)
+                        .padding(.top, 14)
                 }
 
-                Text("密码只在 GitHub 官方页输入，App 看不到。\n授权范围：仓库读写 + Actions 触发，授权页可见。\n凭据只存这台 iPhone 的钥匙串。")
+                HStack(alignment: .top, spacing: 6) {
+                    Image(systemName: "lock.fill")
+                        .font(.caption2)
+                        .padding(.top, 2)
+                        .decorativeAccessibility()
+                    Text("密码只在 GitHub 官方页输入，App 看不到。授权范围：仓库读写 + Actions 触发，授权页可见。凭据只存这台 iPhone 的钥匙串。")
+                        .multilineTextAlignment(.center)
+                }
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.50))
+                .padding(.top, 20)
+                .padding(.horizontal, 8)
+
+                Spacer(minLength: 28)
+                Text(verbatim: "PocketCommit 0.0.1 beta")
                     .font(.caption)
-                    .foregroundStyle(Theme.textSecondary)
-                    .multilineTextAlignment(.center)
-                Spacer(minLength: 24)
+                    .foregroundStyle(.white.opacity(0.35))
+                    .padding(.bottom, 10)
             }
             .frame(maxWidth: .infinity)
+            .padding(.horizontal, 24)
             .padding(.vertical, 12)
             }
         }
@@ -248,12 +419,65 @@ struct LoginView: View {
                 SafariView(url: url).ignoresSafeArea()
             }
         }
+        .sheet(isPresented: $showHelp) {
+            NavigationStack { HelpView() }
+        }
         .onChange(of: auth.isLoggedIn) { _, loggedIn in
             if loggedIn { showAuthPage = false }
         }
         .onChange(of: auth.userCode) { _, _ in
             copied = false   // 新的一次性代码不能还显示「已复制」
         }
+    }
+
+    /// 演示图特性列表卡：三行图标 + 标题 + 说明，白 8% 玻璃底。
+    private var featureCard: some View {
+        VStack(spacing: 0) {
+            featureRow(icon: "chevron.left.forwardslash.chevron.right",
+                       color: PocketPalette.blue,
+                       title: "轻量高效", subtitle: "原生 Swift 构建")
+            featureDivider
+            featureRow(icon: "lock.shield.fill",
+                       color: Color(red: 0.38, green: 0.82, blue: 0.55),
+                       title: "安全同步", subtitle: "凭据只存本机钥匙串")
+            featureDivider
+            featureRow(icon: "bolt.fill",
+                       color: Color(red: 0.75, green: 0.35, blue: 0.95),
+                       title: "随时提交", subtitle: "灵感不等待")
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 6)
+        .background(Color.white.opacity(0.08),
+                    in: RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.12), lineWidth: 0.8)
+        }
+    }
+
+    private var featureDivider: some View {
+        Divider()
+            .overlay(Color.white.opacity(0.08))
+            .padding(.leading, 52)
+    }
+
+    private func featureRow(icon: String, color: Color,
+                            title: LocalizedStringKey,
+                            subtitle: LocalizedStringKey) -> some View {
+        HStack(spacing: 14) {
+            ColoredIconSquare(icon: icon, color: color, size: 38)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(.white)
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.white.opacity(0.55))
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 11)
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -269,6 +493,7 @@ struct SettingsView: View {
     @EnvironmentObject var auth: AuthService
     @EnvironmentObject var downloads: DownloadManager
     @EnvironmentObject var settings: AppSettings
+    @Environment(\.colorScheme) private var colorScheme
     @State private var showFolderPicker = false
     @State private var confirmLogout = false
     @State private var clipboardTarget: DeepLinkTarget?
@@ -279,17 +504,18 @@ struct SettingsView: View {
         List {
             Section("账号") {
                 if let user = auth.user {
-                    HStack(spacing: 12) {
+                    HStack(spacing: 14) {
                         CachedAsyncImage(url: user.avatarUrl) { image in
                             image.resizable().scaledToFill()
                         } placeholder: {
                             Circle().fill(Theme.surfaceElevated)
                         }
-                        .frame(width: 44, height: 44)
+                        .frame(width: 52, height: 52)
                         .clipShape(Circle())
                         .decorativeAccessibility()
                         VStack(alignment: .leading, spacing: 2) {
                             Text(user.name ?? user.login)
+                                .font(.headline)
                                 .foregroundStyle(Theme.textPrimary)
                             Text("@\(user.login)")
                                 .font(.caption)
@@ -302,18 +528,26 @@ struct SettingsView: View {
                 NavigationLink {
                     RateLimitView()
                 } label: {
-                    Label("API 配额", systemImage: "gauge.with.dots.needle.33percent")
+                    settingLabel("API 配额", icon: "gauge.with.dots.needle.33percent",
+                                 color: PocketPalette.blue)
                 }
                 Button(role: .destructive) {
                     confirmLogout = true
                 } label: {
-                    Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
+                    settingLabel("退出登录", icon: "rectangle.portrait.and.arrow.right",
+                                 color: Theme.red)
                 }
             }
 
             Section {
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("主题", systemImage: "circle.lefthalf.filled")
+                    HStack {
+                        settingLabel("主题", icon: "circle.lefthalf.filled",
+                                     color: Color(red: 0.75, green: 0.35, blue: 0.95))
+                        Spacer()
+                        Text(settings.themeMode.label)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                     Picker("主题", selection: Binding<ThemeMode>(
                         get: { settings.themeMode },
                         set: { settings.themeMode = $0 })) {
@@ -327,7 +561,13 @@ struct SettingsView: View {
                 }
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Label("语言", systemImage: "globe")
+                    HStack {
+                        settingLabel("语言", icon: "globe",
+                                     color: Color(red: 0.20, green: 0.72, blue: 0.95))
+                        Spacer()
+                        Text(settings.languageMode.label)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                     Picker("语言", selection: Binding<LanguageMode>(
                         get: { settings.languageMode },
                         set: { settings.languageMode = $0 })) {
@@ -342,7 +582,8 @@ struct SettingsView: View {
 
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
-                        Label("编辑器字号", systemImage: "textformat.size")
+                        settingLabel("编辑器字号", icon: "textformat.size",
+                                     color: Color(red: 0.38, green: 0.82, blue: 0.55))
                         Spacer()
                         Text(verbatim: "\(Int(settings.editorFontSize)) pt")
                             .foregroundStyle(Theme.textSecondary)
@@ -381,7 +622,8 @@ struct SettingsView: View {
                 Toggle(isOn: Binding(
                     get: { settings.showsWhitespace },
                     set: { settings.showsWhitespace = $0 })) {
-                    Label("显示空白字符", systemImage: "space")
+                    settingLabel("显示空白字符", icon: "space",
+                                 color: Color(red: 0.55, green: 0.55, blue: 0.62))
                 }
                 Text("编辑器里空格显示为圆点、Tab 显示为箭头、行尾空白标橙色，只显示不改文件内容。")
                     .font(.caption)
@@ -394,7 +636,8 @@ struct SettingsView: View {
 
             Section("下载") {
                 HStack {
-                    Label("保存路径", systemImage: "folder")
+                    settingLabel("保存路径", icon: "folder.fill",
+                                 color: Color(red: 0.98, green: 0.62, blue: 0.16))
                     Spacer()
                     Text(downloads.destinationName ?? NSLocalizedString("App 文档目录", comment: ""))
                         .foregroundStyle(Theme.textSecondary)
@@ -402,8 +645,9 @@ struct SettingsView: View {
                 Button {
                     showFolderPicker = true
                 } label: {
-                    Label("选择保存文件夹（文件 App / iCloud Drive）",
-                          systemImage: "folder.badge.gearshape")
+                    settingLabel("选择保存文件夹（文件 App / iCloud Drive）",
+                                 icon: "folder.badge.gearshape",
+                                 color: PocketPalette.blue)
                 }
             }
 
@@ -411,13 +655,15 @@ struct SettingsView: View {
                 NavigationLink {
                     SettingsTransferView()
                 } label: {
-                    Label("设置导出/导入",
-                          systemImage: "square.and.arrow.up.on.square")
+                    settingLabel("设置导出/导入",
+                                 icon: "square.and.arrow.up.on.square",
+                                 color: Color(red: 0.75, green: 0.35, blue: 0.95))
                 }
                 NavigationLink {
                     CacheCleanupView()
                 } label: {
-                    Label("缓存清理", systemImage: "internaldrive")
+                    settingLabel("缓存清理", icon: "internaldrive.fill",
+                                 color: Color(red: 0.55, green: 0.55, blue: 0.62))
                 }
             } header: {
                 Text("数据与存储")
@@ -429,8 +675,9 @@ struct SettingsView: View {
                 Button {
                     openClipboard()
                 } label: {
-                    Label("打开剪贴板里的 GitHub 链接",
-                          systemImage: "doc.on.clipboard")
+                    settingLabel("打开剪贴板里的 GitHub 链接",
+                                 icon: "doc.on.clipboard.fill",
+                                 color: Color(red: 0.20, green: 0.72, blue: 0.95))
                 }
                 if let clipboardMessage {
                     Text(clipboardMessage)
@@ -442,10 +689,10 @@ struct SettingsView: View {
                         "pocketcommit://repo/Liu-bits/PocketCommit"
                     copiedDeepLink = true
                 } label: {
-                    Label(copiedDeepLink ? "已复制深链接示例"
-                              : "复制深链接示例",
-                          systemImage: copiedDeepLink
-                              ? "checkmark" : "link")
+                    settingLabel(copiedDeepLink ? "已复制深链接示例"
+                                     : "复制深链接示例",
+                                 icon: copiedDeepLink ? "checkmark" : "link",
+                                 color: Color(red: 0.38, green: 0.82, blue: 0.55))
                 }
             } header: {
                 Text("链接与分享")
@@ -457,10 +704,12 @@ struct SettingsView: View {
                 NavigationLink {
                     HelpView()
                 } label: {
-                    Label("使用帮助", systemImage: "questionmark.circle")
+                    settingLabel("使用帮助", icon: "questionmark.circle.fill",
+                                 color: PocketPalette.blue)
                 }
                 HStack {
-                    Text("PocketCommit")
+                    settingLabel("PocketCommit", icon: "info.circle.fill",
+                                 color: Color(red: 0.55, green: 0.55, blue: 0.62))
                     Spacer()
                     Text("0.0.1 beta").foregroundStyle(Theme.textSecondary)
                 }
@@ -472,9 +721,13 @@ struct SettingsView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .listStyle(.insetGrouped)
+        .listRowBackground(PocketPalette.card(colorScheme))
         .scrollContentBackground(.hidden)
-        .appBackground()
+        .background(PocketBackground())
+        .tint(PocketPalette.blue)
         .navigationTitle("设置")
+        .navigationBarTitleDisplayMode(.inline)
         .sheet(isPresented: $showFolderPicker) {
             FolderPicker { url in
                 downloads.setDestination(url)
@@ -489,6 +742,16 @@ struct SettingsView: View {
             Button("取消", role: .cancel) {}
         } message: {
             Text("退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。")
+        }
+    }
+
+    /// 分组卡行：彩色图标方块 + 标题（演示图设置页同款）。
+    private func settingLabel(_ title: LocalizedStringKey, icon: String,
+                              color: Color) -> some View {
+        HStack(spacing: 12) {
+            ColoredIconSquare(icon: icon, color: color)
+            Text(title)
+                .foregroundStyle(Theme.textPrimary)
         }
     }
 

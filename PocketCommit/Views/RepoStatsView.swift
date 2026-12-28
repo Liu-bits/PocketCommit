@@ -35,6 +35,8 @@ struct RepoStatsView: View {
             downloadSection
             actionsSection
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("Pages 与统计")
         .navigationBarTitleDisplayMode(.inline)
         .refreshable { await load() }

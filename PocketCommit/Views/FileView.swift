@@ -33,7 +33,6 @@ struct FileView: View {
     @State private var outlineSymbols: [SymbolItem] = []
     @State private var scrollToLine: Int?
     @State private var showSnippetShare = false
-    @State private var showCompileTest = false
     @State private var autosaveTask: Task<Void, Never>?
     @State private var autosaveState: AutosaveState = .idle
     @State private var showCommit = false
@@ -179,7 +178,9 @@ struct FileView: View {
                 }
             }
 
-            if !isImage && !loading && errorMessage == nil {
+            if showCommitCard {
+                commitCard
+            } else if !isImage && !loading && errorMessage == nil {
                 editorGlassToolbar
             }
         }
@@ -214,10 +215,6 @@ struct FileView: View {
         }
         .sheet(isPresented: $showSnippetShare) {
             SnippetShareView(repo: repo, branch: branch, path: path, source: editedText)
-        }
-        .sheet(isPresented: $showCompileTest) {
-            SwiftCompileTestView(repo: repo, branch: branch, path: path,
-                                 source: editedText, isDirty: isDirty)
         }
         .sheet(isPresented: $showCommit) {
             CommitReviewView(repo: repo, branch: branch)
@@ -272,16 +269,104 @@ struct FileView: View {
     }
 
 
-    // MARK: 演示图顶栏：文件名+路径 / Edit-Preview / +N/-N 徽章 / 分支+已保存 / 蓝色 Commit
+    // MARK: 演示图顶栏：居中文件名 + 分支·语言 / 工具行 / 底部提交卡
+
+    private var languageDisplayName: String {
+        switch language {
+        case "swift": return "Swift"
+        case "markdown": return "Markdown"
+        case "javascript": return "JavaScript"
+        case "typescript": return "TypeScript"
+        case "html": return "HTML"
+        case "css": return "CSS"
+        case "json": return "JSON"
+        case "yaml": return "YAML"
+        case "sql": return "SQL"
+        case "cpp": return "C++"
+        case "csharp": return "C#"
+        default: return language.isEmpty ? "" : language.capitalized
+        }
+    }
+
+    /// 已改文件数：本文件未存草稿的改动 + 已存草稿（本文件已存时不重复算）
+    private var changedFileCount: Int {
+        let stored = drafts.changes(repo: repo.fullName, branch: branch).count
+        return stored + (isDirty && existingDraft == nil ? 1 : 0)
+    }
+
+    private var showCommitCard: Bool {
+        !isImage && !loading && errorMessage == nil && changedFileCount > 0
+    }
 
     private var editorHeader: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
+        VStack(spacing: 8) {
+            VStack(spacing: 2) {
                 Text((path as NSString).lastPathComponent)
                     .font(.headline)
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                    .truncationMode(.tail)
+                    .truncationMode(.middle)
+                HStack(spacing: 5) {
+                    Text(verbatim: languageDisplayName.isEmpty
+                         ? branch : "\(branch) · \(languageDisplayName)")
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    if !isImage && !loading && errorMessage == nil {
+                        Text(verbatim: "·").foregroundStyle(Theme.textSecondary)
+                        savedStateLabel
+                    }
+                }
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel(Text(verbatim: "\(path) · \(branch)"))
+
+            if !isImage {
+                HStack(spacing: 2) {
+                    modeToggle
+                    Spacer(minLength: 4)
+                    glassToolButton("magnifyingglass", label: "查找",
+                                    active: showFind) {
+                        showFind.toggle()
+                        if showFind && mode == .preview { mode = .code }
+                    }
+                    glassToolButton("list.bullet.indent", label: "大纲") {
+                        outlineSymbols = SymbolOutline.parse(
+                            source: editedText, language: language)
+                        showOutline = true
+                    }
+                    glassToolButton("bookmark", label: "书签") {
+                        showBookmarks = true
+                    }
+                    if let format = cachedFormat {
+                        glassToolButton("doc.text", label: "文件编码与换行符",
+                                        tint: format.encoding.convertsToUTF8OnSave
+                                            || format.lineEndingKind == .mixed
+                                            ? Theme.orange : nil) {
+                            showFormatDetail = true
+                        }
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 2)
+        .padding(.bottom, 8)
+    }
+
+    /// 演示图底部提交卡：提交信息入口（点开现有提交审查页填写，不另造输入）、
+    /// +N/-N 与已改文件数、蓝色大按钮走现有存草稿→提交流程。
+    private var commitCard: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 6) {
+                Text("提交信息")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                Circle().fill(Color.blue).frame(width: 6, height: 6)
+                    .accessibilityHidden(true)
+                Spacer()
                 if diffAdded > 0 || diffRemoved > 0 {
                     HStack(spacing: 5) {
                         Text("+\(diffAdded)").foregroundStyle(Theme.green)
@@ -293,55 +378,84 @@ struct FileView: View {
                     .glassEffect(.regular, in: Capsule())
                     .accessibilityElement(children: .combine)
                 }
-                Spacer(minLength: 4)
-                if !isImage { modeToggle }
             }
-            Text(path)
-                .font(.caption.monospaced())
-                .foregroundStyle(Theme.textSecondary)
-                .lineLimit(1)
-                .truncationMode(.middle)
-            if !isImage {
-                HStack(spacing: 8) {
-                    Label(branch, systemImage: "arrow.triangle.branch")
-                        .font(.caption.weight(.medium))
-                        .lineLimit(1)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .glassEffect(.regular, in: Capsule())
-                    savedStateLabel
-                    Spacer(minLength: 4)
-                    Button {
-                        if isDirty { saveDraft() }
-                        showCommit = true
-                    } label: {
-                        Label("提交", systemImage: "arrow.up.circle.fill")
-                            .font(.subheadline.weight(.semibold))
-                    }
-                    .buttonStyle(.glassProminent)
-                    .tint(.blue)
-                    .controlSize(.small)
-                    .disabled(loading || errorMessage != nil
-                              || (!isDirty
-                                  && drafts.changes(repo: repo.fullName,
-                                                    branch: branch).isEmpty))
+            Button {
+                if isDirty { saveDraft() }
+                showCommit = true
+            } label: {
+                HStack {
+                    Text("写一句这次改了什么")
+                        .foregroundStyle(Theme.textSecondary)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.textSecondary)
                 }
+                .font(.subheadline)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 10)
+                .background(Theme.surface.opacity(0.55),
+                            in: RoundedRectangle(cornerRadius: 12,
+                                                 style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .strokeBorder(Theme.border.opacity(0.6), lineWidth: 0.7)
+                }
+                .contentShape(RoundedRectangle(cornerRadius: 12,
+                                               style: .continuous))
             }
+            .buttonStyle(.plain)
+            HStack(spacing: 6) {
+                if diffAdded > 0 || diffRemoved > 0 {
+                    Text("+\(diffAdded)").foregroundStyle(Theme.green)
+                    Text("−\(diffRemoved)").foregroundStyle(Theme.red)
+                    Text(verbatim: "·")
+                }
+                Text(String(format: NSLocalizedString(
+                    "提交 %lld 个文件", comment: ""), changedFileCount))
+            }
+            .font(.caption.weight(.medium).monospacedDigit())
+            .foregroundStyle(Theme.textSecondary)
+            Button {
+                if isDirty { saveDraft() }
+                showCommit = true
+            } label: {
+                HStack {
+                    Spacer()
+                    Text("提交")
+                        .font(.headline)
+                    Spacer()
+                    Image(systemName: "checkmark.circle")
+                        .font(.headline)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 5)
+            }
+            .buttonStyle(.glassProminent)
+            .tint(.blue)
+            .controlSize(.large)
+            Text(String(format: NSLocalizedString(
+                "提交到 %@", comment: ""), branch))
+                .font(.caption)
+                .foregroundStyle(Theme.textSecondary)
+                .frame(maxWidth: .infinity)
         }
-        .padding(.horizontal, 16)
+        .padding(14)
+        .cardStyle(cornerRadius: 24)
+        .padding(.horizontal, 12)
         .padding(.top, 6)
-        .padding(.bottom, 10)
+        .padding(.bottom, 8)
     }
 
     /// Edit / Preview 两段切换（演示图）：Preview 在有预览时是渲染预览，
     /// 无预览时是只读代码；纯代码模式仍可在 … 菜单里显式进入，不删功能。
     private var modeToggle: some View {
         HStack(spacing: 2) {
-            modeSegment(title: Mode.preview.label, selected: mode != .edit) {
-                mode = hasPreview ? .preview : .code
-            }
             modeSegment(title: Mode.edit.label, selected: mode == .edit) {
                 mode = .edit
+            }
+            modeSegment(title: Mode.preview.label, selected: mode != .edit) {
+                mode = hasPreview ? .preview : .code
             }
         }
         .padding(2)
@@ -355,8 +469,10 @@ struct FileView: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 13)
                 .padding(.vertical, 5)
-                .background(selected ? Theme.accent : Color.clear, in: Capsule())
-                .foregroundStyle(selected ? Color.white : Theme.textSecondary)
+                .background(selected ? Color.white : Color.clear, in: Capsule())
+                .foregroundStyle(selected ? Color.black : Theme.textSecondary)
+                .shadow(color: Color.black.opacity(selected ? 0.14 : 0),
+                        radius: 4, x: 0, y: 1)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -469,13 +585,6 @@ struct FileView: View {
                         } label: {
                             Label("分享代码片段", systemImage: "text.quote")
                         }
-                        if language == "swift" {
-                            Button {
-                                showCompileTest = true
-                            } label: {
-                                Label("编译测试…", systemImage: "hammer")
-                            }
-                        }
                     }
                     Button {
                         showFileExporter = true
@@ -499,7 +608,12 @@ struct FileView: View {
                     Divider()
                     RepoShareMenuItems(repo: repo)
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .glassEffect(.regular, in: Circle())
+                        .contentShape(Circle())
                 }
                 .iconButtonAccessibility("更多操作")
     }
@@ -732,6 +846,8 @@ struct FileView: View {
             Image(systemName: icon)
                 .font(.body)
                 .frame(width: 42, height: 40)
+                .background(active ? Theme.accent.opacity(0.22) : Color.clear,
+                            in: Capsule())
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -29,18 +29,27 @@ struct AppBackground: View {
             if !reduceTransparency {
                 // 两团柔光给玻璃提供可折射的明暗变化；降低透明度时整层撤掉，
                 // 只留实色渐变，保证文字对比度。
+                // 演示图同款极光光晕：左上蓝、右上紫粉、底部青，玻璃才有折射
                 Circle()
-                    .fill((colorScheme == .dark ? Color.blue : Color.cyan)
-                        .opacity(colorScheme == .dark ? 0.20 : 0.14))
+                    .fill(Color.blue.opacity(colorScheme == .dark ? 0.34 : 0.16))
+                    .frame(width: 380, height: 380)
+                    .blur(radius: 95)
+                    .offset(x: -160, y: -300)
+                Circle()
+                    .fill(Color.purple.opacity(colorScheme == .dark ? 0.30 : 0.13))
                     .frame(width: 340, height: 340)
-                    .blur(radius: 90)
-                    .offset(x: -150, y: -280)
-                Circle()
-                    .fill((colorScheme == .dark ? Color.purple : Color.indigo)
-                        .opacity(colorScheme == .dark ? 0.16 : 0.10))
-                    .frame(width: 300, height: 300)
                     .blur(radius: 100)
-                    .offset(x: 170, y: 300)
+                    .offset(x: 180, y: -180)
+                Circle()
+                    .fill(Color.pink.opacity(colorScheme == .dark ? 0.16 : 0.07))
+                    .frame(width: 260, height: 260)
+                    .blur(radius: 110)
+                    .offset(x: 120, y: 60)
+                Circle()
+                    .fill(Color.cyan.opacity(colorScheme == .dark ? 0.20 : 0.12))
+                    .frame(width: 320, height: 320)
+                    .blur(radius: 105)
+                    .offset(x: -140, y: 340)
             }
         }
         .ignoresSafeArea()
@@ -54,10 +63,11 @@ struct AppBackground: View {
                 ? [Color.black, Color(red: 0.02, green: 0.03, blue: 0.08)]
                 : [Color.white, Color(red: 0.93, green: 0.95, blue: 1.0)]
         }
+        // 新演示图深色：背景 #0A0A0F、卡片 #151824、主色 #0A84FF
         return colorScheme == .dark
-            ? [Color(red: 0.03, green: 0.05, blue: 0.14),
-               Color(red: 0.10, green: 0.06, blue: 0.24),
-               Color(red: 0.04, green: 0.10, blue: 0.18)]
+            ? [Color(red: 0.04, green: 0.04, blue: 0.06),
+               Color(red: 0.05, green: 0.07, blue: 0.13),
+               Color(red: 0.04, green: 0.04, blue: 0.08)]
             : [Color(red: 0.96, green: 0.98, blue: 1.0),
                Color(red: 0.90, green: 0.93, blue: 1.0),
                Color(red: 0.94, green: 0.90, blue: 1.0)]

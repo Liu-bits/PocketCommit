@@ -44,6 +44,7 @@ struct RepoCodeScanView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("行数与待办扫描")
         .searchable(text: $query, prompt: "搜索标记内容或路径")
         .task { await loadBranches() }

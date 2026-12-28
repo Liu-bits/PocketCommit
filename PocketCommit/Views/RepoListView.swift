@@ -6,6 +6,7 @@ import SwiftUI
 /// 快捷搜索/发现/通知/Gist 收进搜索框旁的筛选菜单。
 struct RepoListView: View {
     @EnvironmentObject var auth: AuthService
+    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var recentRepos = RecentReposStore.shared
     @State private var repos: [Repository] = []
     @State private var starredIDs: Set<Int> = []
@@ -71,7 +72,7 @@ struct RepoListView: View {
             banners
             content(snapshot)
         }
-        .appBackground()
+        .background(PocketBackground())
         .toolbar(.hidden, for: .navigationBar)
         // 快捷搜索的 ⌘K 保留（菜单里的按钮关着时不响应快捷键，单独挂一个隐藏按钮）
         .background {
@@ -103,13 +104,13 @@ struct RepoListView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 12) {
             Text("我的仓库")
-                .font(.largeTitle.bold())
+                .font(.system(size: 32, weight: .bold))
                 .foregroundStyle(Theme.textPrimary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
                 .headingAccessibility()
             Spacer(minLength: 8)
-            HStack(spacing: 2) {
+            HStack(spacing: 10) {
                 NavigationLink {
                     ProfileView()
                 } label: {
@@ -123,8 +124,12 @@ struct RepoListView: View {
                                     .foregroundStyle(Theme.textSecondary)
                             }
                     }
-                    .frame(width: 34, height: 34)
+                    .frame(width: 40, height: 40)
                     .clipShape(Circle())
+                    .overlay {
+                        Circle().strokeBorder(
+                            PocketPalette.stroke(colorScheme), lineWidth: 0.8)
+                    }
                 }
                 .accessibilityLabel("我的")
                 Button {
@@ -132,17 +137,19 @@ struct RepoListView: View {
                 } label: {
                     Image(systemName: "plus")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Theme.textPrimary)
-                        .frame(width: 38, height: 38)
+                        .foregroundStyle(PocketPalette.blue)
+                        .frame(width: 40, height: 40)
+                        .background(PocketPalette.card(colorScheme), in: Circle())
+                        .overlay {
+                            Circle().strokeBorder(
+                                PocketPalette.stroke(colorScheme), lineWidth: 0.8)
+                        }
                         .contentShape(Circle())
                 }
                 .accessibilityLabel("新建仓库")
             }
-            .padding(.horizontal, 6)
-            .padding(.vertical, 5)
-            .glassEffect(.regular, in: Capsule())
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.top, 10)
         .padding(.bottom, 14)
     }
@@ -171,7 +178,12 @@ struct RepoListView: View {
             }
             .padding(.horizontal, 14)
             .frame(height: 44)
-            .glassEffect(.regular, in: Capsule())
+            .background(PocketPalette.card(colorScheme),
+                        in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(PocketPalette.stroke(colorScheme), lineWidth: 0.8)
+            }
 
             Menu {
                 Button {
@@ -199,11 +211,18 @@ struct RepoListView: View {
                     .font(.body.weight(.medium))
                     .foregroundStyle(Theme.textPrimary)
                     .frame(width: 44, height: 44)
-                    .glassEffect(.regular, in: Circle())
+                    .background(PocketPalette.card(colorScheme),
+                                in: RoundedRectangle(cornerRadius: 14,
+                                                     style: .continuous))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                            .strokeBorder(PocketPalette.stroke(colorScheme),
+                                          lineWidth: 0.8)
+                    }
             }
             .accessibilityLabel("筛选与更多入口")
         }
-        .padding(.horizontal, 20)
+        .padding(.horizontal, 16)
         .padding(.bottom, 12)
     }
 
@@ -217,7 +236,7 @@ struct RepoListView: View {
                 chip(title: "私有", tag: 2)
                 chip(title: "星标", tag: 3)
             }
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.vertical, 2)
         }
         .padding(.bottom, 10)
@@ -230,13 +249,21 @@ struct RepoListView: View {
         } label: {
             Text(title)
                 .font(.subheadline.weight(selected ? .semibold : .regular))
-                .foregroundStyle(selected ? Theme.textPrimary : Theme.textSecondary)
-                .padding(.horizontal, 16)
+                .foregroundStyle(selected ? Color.white : Theme.textSecondary)
+                .padding(.horizontal, 18)
                 .frame(height: 34)
-                .glassEffect(selected
-                             ? .regular.tint(Theme.accent.opacity(0.35))
-                             : .regular,
-                             in: Capsule())
+                .background(selected ? PocketPalette.blue
+                                     : PocketPalette.card(colorScheme),
+                            in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(
+                        selected ? Color.clear
+                                 : PocketPalette.stroke(colorScheme),
+                        lineWidth: 0.8)
+                }
+                .shadow(color: selected
+                        ? PocketPalette.blue.opacity(0.35) : Color.clear,
+                        radius: 8, x: 0, y: 4)
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
@@ -257,7 +284,7 @@ struct RepoListView: View {
                 .font(.subheadline)
                 .foregroundStyle(Theme.textSecondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.bottom, 6)
         }
         if let notice {
@@ -270,7 +297,7 @@ struct RepoListView: View {
             .font(.subheadline)
             .foregroundStyle(color)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
+            .padding(.horizontal, 16)
             .padding(.bottom, 6)
     }
 
@@ -320,6 +347,7 @@ struct RepoListView: View {
                                     Task { await loadMore() }
                                 }
                                 .buttonStyle(.glass)
+                                .tint(PocketPalette.blue)
                                 .controlSize(.small)
                             }
                             Spacer()
@@ -327,7 +355,7 @@ struct RepoListView: View {
                         .padding(.vertical, 6)
                     }
                 }
-                .padding(.horizontal, 20)
+                .padding(.horizontal, 16)
                 .padding(.top, 2)
                 .padding(.bottom, 28)
             }
@@ -527,12 +555,12 @@ struct RepoRow: View, Equatable {
     var body: some View {
         if isCard {
             cardBody
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 14)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .glassEffect(.regular, in: RoundedRectangle(
-                    cornerRadius: 22, style: .continuous))
+                .pocketGlassCard(cornerRadius: 18)
                 .contentShape(RoundedRectangle(
-                    cornerRadius: 22, style: .continuous))
+                    cornerRadius: 18, style: .continuous))
         } else {
             plainBody.padding(.vertical, 4)
         }
@@ -541,50 +569,69 @@ struct RepoRow: View, Equatable {
     // MARK: 卡片（演示图：图标、名字+公开/私有徽章、描述、语言点+星+fork+相对时间）
 
     private var cardBody: some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: repo.isPrivate ? "lock.fill" : "book.closed.fill")
-                .font(.body)
-                .foregroundStyle(Theme.accent)
-                .frame(width: 42, height: 42)
-                .glassEffect(.regular.tint(Theme.accent.opacity(0.18)),
-                             in: RoundedRectangle(cornerRadius: 13,
-                                                  style: .continuous))
-                .decorativeAccessibility()
-            VStack(alignment: .leading, spacing: 5) {
-                HStack(spacing: 7) {
-                    Text(repo.name)
-                        .font(.headline)
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(1)
-                    StatusBadge(text: repo.isPrivate ? "私有" : "公开",
-                                color: repo.isPrivate ? Theme.orange : Theme.green)
-                    if isStarred {
-                        Image(systemName: "star.fill")
-                            .font(.caption)
-                            .foregroundStyle(.yellow)
-                            .decorativeAccessibility()
-                    }
-                    Spacer(minLength: 0)
+        VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 7) {
+                Text(repo.name)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+                if isStarred {
+                    Image(systemName: "star.fill")
+                        .font(.caption)
+                        .foregroundStyle(.yellow)
+                        .decorativeAccessibility()
                 }
-                Text(repo.owner.login)
-                    .font(.caption)
+                Spacer(minLength: 8)
+                visibilityBadge
+            }
+            if let description = repo.description, !description.isEmpty {
+                Text(description)
+                    .font(.subheadline)
                     .foregroundStyle(Theme.textSecondary)
                     .lineLimit(1)
-                if let description = repo.description, !description.isEmpty {
-                    Text(description)
-                        .font(.subheadline)
-                        .foregroundStyle(Theme.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-                metaRow
-                    .padding(.top, 2)
+                    .multilineTextAlignment(.leading)
+            } else {
+                Text(repo.owner.login)
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
             }
+            metaRow
+                .padding(.top, 3)
+        }
+    }
+
+    /// 右上小徽章：公开灰白、私有黄色带锁（新演示图）。
+    private var visibilityBadge: some View {
+        HStack(spacing: 3) {
+            if repo.isPrivate {
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 8, weight: .bold))
+                    .decorativeAccessibility()
+            }
+            Text(repo.isPrivate ? "私有" : "公开")
+                .font(.caption2.weight(.semibold))
+        }
+        .foregroundStyle(repo.isPrivate
+                         ? Color(red: 0.98, green: 0.78, blue: 0.20)
+                         : Theme.textSecondary)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(repo.isPrivate
+                    ? Color(red: 0.98, green: 0.78, blue: 0.20).opacity(0.16)
+                    : Color.primary.opacity(0.08),
+                    in: Capsule())
+        .overlay {
+            Capsule().strokeBorder(
+                repo.isPrivate
+                    ? Color(red: 0.98, green: 0.78, blue: 0.20).opacity(0.35)
+                    : Color.primary.opacity(0.12),
+                lineWidth: 0.7)
         }
     }
 
     private var metaRow: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 16) {
             if let language = repo.language {
                 HStack(spacing: 5) {
                     Circle()

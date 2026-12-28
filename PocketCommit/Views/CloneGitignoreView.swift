@@ -61,6 +61,8 @@ struct CloneGitignoreView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("克隆与 .gitignore")
         .alert("提示", isPresented: Binding(
             get: { notice != nil },

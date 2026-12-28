@@ -44740,6 +44740,136 @@
           }
         }
       }
+    },
+    "克隆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone"
+          }
+        }
+      }
+    },
+    "已加载 %lld 次提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld commits loaded"
+          }
+        }
+      }
+    },
+    "占仓库 %lld%%": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% of repository"
+          }
+        }
+      }
+    },
+    "口袋里的 Git 提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git commits in your pocket"
+          }
+        }
+      }
+    },
+    "随时随地，管理你的代码仓库": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage your repositories anywhere"
+          }
+        }
+      }
+    },
+    "轻量高效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light and fast"
+          }
+        }
+      }
+    },
+    "原生 Swift 构建": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built natively in Swift"
+          }
+        }
+      }
+    },
+    "安全同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secure sync"
+          }
+        }
+      }
+    },
+    "凭据只存本机钥匙串": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Credentials stay in your Keychain"
+          }
+        }
+      }
+    },
+    "随时提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit anytime"
+          }
+        }
+      }
+    },
+    "灵感不等待": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ship ideas without waiting"
+          }
+        }
+      }
+    },
+    "使用 GitHub 登录": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sign in with GitHub"
+          }
+        }
+      }
+    },
+    "查看使用指南": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View the guide"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

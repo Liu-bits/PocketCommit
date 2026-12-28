@@ -46,20 +46,12 @@ struct RepoDetailView: View {
             entryBar
 
             if let notice {
-                Text(notice)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.green)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                banner(notice, icon: "checkmark.circle.fill",
+                       color: Theme.green)
             }
             if let errorMessage {
-                Text(errorMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                banner(errorMessage, icon: "exclamationmark.circle.fill",
+                       color: Theme.red)
             }
 
             switch tab {
@@ -193,51 +185,149 @@ struct RepoDetailView: View {
         }
     }
 
-    // MARK: - 顶部 header：仓库名 + 分支 + 一行描述/统计
+    // MARK: - 顶部 header：图标 + 仓库名 + 徽章 + 描述 + 统计三卡 + 分支/克隆
 
-    private var header: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
-                Text(repo.fullName)
-                    .font(.title3.weight(.semibold))
-                    .foregroundStyle(Theme.textPrimary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                if repo.isPrivate {
-                    StatusBadge(text: "私有", color: Theme.orange)
-                }
-                if repo.isFork == true {
-                    StatusBadge(text: "Fork", color: Theme.accent)
-                }
-                if repo.isTemplate == true {
-                    StatusBadge(text: "模板", color: Theme.green)
-                }
-                Spacer(minLength: 8)
-                branchPill
-            }
-            if let description = repo.description, !description.isEmpty {
-                Text(description)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
-            }
-            HStack(spacing: 14) {
-                Label("\(repo.stargazersCount)", systemImage: "star.fill")
-                    .foregroundStyle(.yellow)
-                Label("\(repo.forksCount ?? 0)",
-                      systemImage: "arrow.triangle.branch")
-                if let language = repo.language, !language.isEmpty {
-                    Label(language,
-                          systemImage: "chevron.left.forwardslash.chevron.right")
-                        .lineLimit(1)
-                }
-            }
-            .font(.caption)
-            .foregroundStyle(Theme.textSecondary)
+    private func banner(_ text: String, icon: String, color: Color)
+        -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .decorativeAccessibility()
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(color.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(color.opacity(0.35), lineWidth: 0.7)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 4)
-        .padding(.bottom, 10)
+        .padding(.bottom, 8)
+    }
+
+    private var header: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: repo.isPrivate
+                      ? "lock.fill" : "book.closed.fill")
+                    .font(.title3)
+                    .foregroundStyle(Theme.accent)
+                    .frame(width: 46, height: 46)
+                    .glassEffect(.regular.tint(Theme.accent.opacity(0.20)),
+                                 in: RoundedRectangle(cornerRadius: 14,
+                                                      style: .continuous))
+                    .decorativeAccessibility()
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 7) {
+                        Text(repo.fullName)
+                            .font(.title3.weight(.bold))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        StatusBadge(
+                            text: repo.isPrivate ? "私有" : "公开",
+                            color: repo.isPrivate ? Theme.orange
+                                                  : Theme.green)
+                        if repo.isFork == true {
+                            StatusBadge(text: "Fork", color: Theme.accent)
+                        }
+                        if repo.isTemplate == true {
+                            StatusBadge(text: "模板", color: Theme.green)
+                        }
+                    }
+                    if let description = repo.description,
+                       !description.isEmpty {
+                        Text(description)
+                            .font(.subheadline)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(2)
+                    }
+                    if let language = repo.language, !language.isEmpty {
+                        HStack(spacing: 5) {
+                            Circle()
+                                .fill(Theme.accent)
+                                .frame(width: 8, height: 8)
+                                .decorativeAccessibility()
+                            Text(language)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                    }
+                }
+                Spacer(minLength: 0)
+            }
+
+            // 统计三卡：星标 / Fork / 关注。关注数列表接口不带，
+            // 缺失显示「—」，不用星标数冒充（见 Repository 注释）。
+            HStack(spacing: 10) {
+                statCard(icon: "star.fill", iconColor: .yellow,
+                         value: "\(repo.stargazersCount)", label: "星标")
+                statCard(icon: "arrow.triangle.branch",
+                         iconColor: Theme.accent,
+                         value: "\(repo.forksCount ?? 0)", label: "Fork")
+                statCard(icon: "eye.fill", iconColor: Theme.textSecondary,
+                         value: repo.subscribersCount.map { "\($0)" } ?? "—",
+                         label: "关注")
+            }
+
+            HStack(spacing: 10) {
+                branchPill
+                Spacer(minLength: 8)
+                // 蓝色克隆：进已有的克隆命令页（入口原在「更多 > 工具」，
+                // 这里只是按演示图把同一入口提到顶部，不新增功能）
+                NavigationLink {
+                    CloneGitignoreView(repo: repo, branch: branch)
+                } label: {
+                    Label("克隆", systemImage: "arrow.down.circle.fill")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 9)
+                        .background(Theme.accent, in: Capsule())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 6)
+        .padding(.bottom, 12)
+    }
+
+    private func statCard(icon: String, iconColor: Color,
+                          value: String, label: LocalizedStringKey)
+        -> some View {
+        VStack(spacing: 3) {
+            HStack(spacing: 5) {
+                Image(systemName: icon)
+                    .font(.caption)
+                    .foregroundStyle(iconColor)
+                    .decorativeAccessibility()
+                Text(value)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(1)
+            }
+            Text(label)
+                .font(.caption2)
+                .foregroundStyle(Theme.textSecondary)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 10)
+        .background(Color.primary.opacity(0.07),
+                    in: RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.7)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     /// 分支胶囊：只做切换，分支的新建/删除/比较/Tag/清理在「更多 > 分支」。
@@ -255,21 +345,29 @@ struct RepoDetailView: View {
                 }
             }
         } label: {
-            Label(branch, systemImage: "arrow.triangle.branch")
-                .font(.subheadline.weight(.medium))
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 7)
-                .glassEffect(.regular, in: Capsule())
+            HStack(spacing: 6) {
+                Image(systemName: "arrow.triangle.branch")
+                    .foregroundStyle(Theme.accent)
+                Text(branch)
+                    .lineLimit(1)
+                Image(systemName: "chevron.down")
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(Theme.textPrimary)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .glassEffect(.regular, in: Capsule())
         }
         .accessibilityLabel("切换分支")
         .accessibilityValue(branch)
     }
 
-    // MARK: - 主入口条：代码 / Issues / PR / Actions / 更多
+    // MARK: - 主入口条：代码 / Issues / PR / Actions / 更多（下划线 Tab）
 
     private var entryBar: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 0) {
             entryButton(title: "代码",
                         icon: "chevron.left.forwardslash.chevron.right",
                         tabValue: 1)
@@ -288,8 +386,13 @@ struct RepoDetailView: View {
             .buttonStyle(.plain)
             .accessibilityLabel("工具与更多")
         }
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 8)
+        .overlay(alignment: .bottom) {
+            Rectangle()
+                .fill(Color.primary.opacity(0.10))
+                .frame(height: 0.7)
+        }
+        .padding(.bottom, 6)
     }
 
     private func entryButton(title: LocalizedStringKey, icon: String,
@@ -308,20 +411,25 @@ struct RepoDetailView: View {
 
     private func entryLabel(title: LocalizedStringKey, icon: String,
                             selected: Bool) -> some View {
-        VStack(spacing: 3) {
+        VStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.body)
+                .font(.subheadline)
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.subheadline.weight(selected ? .semibold : .regular))
                 .lineLimit(1)
         }
-        .foregroundStyle(selected ? Theme.accent : Theme.textPrimary)
+        .foregroundStyle(selected ? Theme.accent : Theme.textSecondary)
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 8)
-        .glassEffect(selected ? .regular.tint(Theme.accent.opacity(0.30))
-                              : .regular,
-                     in: RoundedRectangle(cornerRadius: 16))
-        .contentShape(RoundedRectangle(cornerRadius: 16))
+        .padding(.top, 8)
+        .padding(.bottom, 10)
+        .contentShape(Rectangle())
+        .overlay(alignment: .bottom) {
+            // 演示图下划线选中态：蓝色 2.5pt 圆头下划线
+            Capsule()
+                .fill(selected ? Theme.accent : Color.clear)
+                .frame(height: 2.5)
+                .padding(.horizontal, 10)
+        }
     }
 
     // MARK: - 「工具与更多」二级页（状态与动作仍归本页持有）
@@ -563,9 +671,10 @@ struct RepoMoreView: View {
             Button {
                 zipStarted = onDownloadZip()
             } label: {
-                Label(zipStarted ? "已开始下载，去「下载」页看进度"
-                                 : "下载源码 ZIP",
-                      systemImage: zipStarted ? "checkmark" : "archivebox")
+                iconLabel(zipStarted ? "已开始下载，去「下载」页看进度"
+                                     : "下载源码 ZIP",
+                          icon: zipStarted ? "checkmark" : "archivebox",
+                          color: zipStarted ? Theme.green : Theme.accent)
             }
             actionRow(title: "Fork 仓库", icon: "arrow.triangle.branch",
                       action: onFork)
@@ -592,7 +701,8 @@ struct RepoMoreView: View {
                     dismiss()
                 } label: {
                     HStack {
-                        Label(b.name, systemImage: "arrow.triangle.branch")
+                        iconLabel(verbatim: b.name,
+                                  icon: "arrow.triangle.branch")
                             .lineLimit(1)
                         Spacer()
                         if b.name == branch {
@@ -632,11 +742,11 @@ struct RepoMoreView: View {
         Section("星标与 Watch") {
             Button(action: onToggleStar) {
                 HStack {
-                    Label(isStarred == true ? "取消星标" : "星标",
-                          systemImage: isStarred == true
-                              ? "star.fill" : "star")
-                        .foregroundStyle(isStarred == true
-                                         ? .yellow : Theme.textPrimary)
+                    iconLabel(isStarred == true ? "取消星标" : "星标",
+                              icon: isStarred == true
+                                  ? "star.fill" : "star",
+                              color: isStarred == true
+                                  ? .yellow : Theme.accent)
                     Spacer()
                     if starring {
                         ProgressView().controlSize(.small)
@@ -667,7 +777,8 @@ struct RepoMoreView: View {
             .disabled(watchingBusy || !subscriptionLoaded)
             if subscription != nil {
                 Button(role: .destructive, action: onClearWatch) {
-                    Label("取消 Watch", systemImage: "bell.slash")
+                    iconLabel("取消 Watch", icon: "bell.slash",
+                              color: Theme.red)
                 }
                 .disabled(watchingBusy || !subscriptionLoaded)
             }
@@ -738,10 +849,6 @@ struct RepoMoreView: View {
             navRow(title: "克隆与 .gitignore", icon: "arrow.down.doc") {
                 CloneGitignoreView(repo: repo, branch: branch)
             }
-            navRow(title: "Xcode 归档导入（.aea / .xip）",
-                   icon: "shippingbox") {
-                XcodeArchiveView()
-            }
         }
     }
 
@@ -754,20 +861,54 @@ struct RepoMoreView: View {
 
     // MARK: 行组件
 
+    /// 演示图行样式：蓝色图标方块 + 标题
+    private func iconLabel(_ title: LocalizedStringKey, icon: String,
+                           color: Color = Theme.accent) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.subheadline)
+                .foregroundStyle(color)
+                .frame(width: 32, height: 32)
+                .background(color.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 9,
+                                                 style: .continuous))
+                .decorativeAccessibility()
+            Text(title)
+                .foregroundStyle(Theme.textPrimary)
+        }
+    }
+
+    /// 分支名等原样文本版（不走本地化键，避免同名键误译）
+    private func iconLabel(verbatim title: String, icon: String,
+                           color: Color = Theme.accent) -> some View {
+        HStack(spacing: 12) {
+            Image(systemName: icon)
+                .font(.subheadline)
+                .foregroundStyle(color)
+                .frame(width: 32, height: 32)
+                .background(color.opacity(0.14),
+                            in: RoundedRectangle(cornerRadius: 9,
+                                                 style: .continuous))
+                .decorativeAccessibility()
+            Text(verbatim: title)
+                .foregroundStyle(Theme.textPrimary)
+        }
+    }
+
     private func tabRow(title: LocalizedStringKey, icon: String,
                         tabValue: Int) -> some View {
         Button {
             onSelectTab(tabValue)
             dismiss()
         } label: {
-            Label(title, systemImage: icon)
+            iconLabel(title, icon: icon)
         }
     }
 
     private func actionRow(title: LocalizedStringKey, icon: String,
                            action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Label(title, systemImage: icon)
+            iconLabel(title, icon: icon)
         }
     }
 
@@ -777,14 +918,14 @@ struct RepoMoreView: View {
         NavigationLink {
             destination()
         } label: {
-            Label(title, systemImage: icon)
+            iconLabel(title, icon: icon)
         }
     }
 
     private func stateRow(title: LocalizedStringKey, icon: String,
                           active: Bool) -> some View {
         HStack {
-            Label(title, systemImage: icon)
+            iconLabel(title, icon: icon)
             Spacer()
             if watchingBusy {
                 ProgressView().controlSize(.small)

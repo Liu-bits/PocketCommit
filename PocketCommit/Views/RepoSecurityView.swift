@@ -68,6 +68,8 @@ struct RepoSecurityView: View {
                 Text("规则与赞助")
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("安全与规则")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -223,6 +225,8 @@ struct DependabotAlertsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("Dependabot 警报")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -383,6 +387,8 @@ struct DependabotAlertDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle(String(format: NSLocalizedString(
             "警报 #%lld", comment: ""), alert.number))
         .navigationBarTitleDisplayMode(.inline)
@@ -426,6 +432,8 @@ struct SecurityAdvisoriesView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("安全公告")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -561,6 +569,8 @@ struct SecurityAdvisoryDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("安全公告")
         .navigationBarTitleDisplayMode(.inline)
     }
@@ -608,6 +618,8 @@ struct RulesetsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("规则集")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -775,6 +787,8 @@ struct RulesetDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle(summary.name)
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -1009,6 +1023,8 @@ struct SponsorsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("赞助")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -1223,6 +1239,8 @@ struct DependencyGraphView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("依赖图")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

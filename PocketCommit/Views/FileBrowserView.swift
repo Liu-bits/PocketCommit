@@ -121,38 +121,40 @@ struct FileBrowserView: View {
         let context = makeRowContext(visible: visible)
         return VStack(spacing: 0) {
             if !currentPath.isEmpty {
-                HStack(spacing: 6) {
+                HStack(spacing: 8) {
                     Button {
                         let parent = (currentPath as NSString).deletingLastPathComponent
                         currentPath = parent == "." ? "" : parent
                     } label: {
                         Label("上一级", systemImage: "chevron.left")
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(Theme.accent)
                     }
                     Text("/" + currentPath)
                         .font(.caption.monospaced())
                         .foregroundStyle(Theme.textSecondary)
                         .lineLimit(1)
-                    Spacer()
+                        .truncationMode(.middle)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
+                .background(Color.primary.opacity(0.07), in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(Color.primary.opacity(0.10),
+                                           lineWidth: 0.7)
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 8)
             }
 
             if let errorMessage, !entries.isEmpty {
-                Text(errorMessage)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.red)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                banner(errorMessage, color: Theme.red)
             }
             if truncated {
-                Text("仓库文件太多，GitHub 只返回了部分列表，搜索结果可能不全")
-                    .font(.caption)
-                    .foregroundStyle(Theme.orange)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                banner(NSLocalizedString(
+                    "仓库文件太多，GitHub 只返回了部分列表，搜索结果可能不全",
+                    comment: ""), color: Theme.orange)
             }
 
             Group {
@@ -182,23 +184,26 @@ struct FileBrowserView: View {
                                                        allPaths: context.allPaths)
                                     } label: {
                                         HStack(spacing: 12) {
-                                            Image(systemName: "clock")
-                                                .foregroundStyle(Theme.accent)
-                                            VStack(alignment: .leading, spacing: 2) {
+                                            iconSquare("clock",
+                                                       color: Theme.accent)
+                                            VStack(alignment: .leading, spacing: 3) {
                                                 Text(item.fileName)
+                                                    .font(.subheadline.weight(.medium))
                                                     .foregroundStyle(Theme.textPrimary)
                                                     .lineLimit(1)
                                                 Text(item.path)
                                                     .font(.caption.monospaced())
                                                     .foregroundStyle(Theme.textSecondary)
                                                     .lineLimit(1)
+                                                    .truncationMode(.middle)
                                             }
-                                            Spacer()
+                                            Spacer(minLength: 8)
                                             Text(item.openedAt, style: .relative)
-                                                .font(.caption2)
+                                                .font(.caption)
                                                 .foregroundStyle(Theme.textSecondary)
                                         }
                                     }
+                                    .cardRow()
                                     .swipeActions(edge: .trailing) {
                                         Button(role: .destructive) {
                                             recentFiles.remove(item)
@@ -210,18 +215,25 @@ struct FileBrowserView: View {
                             } header: {
                                 HStack {
                                     Text("最近文件")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(Theme.textPrimary)
                                     Spacer()
                                     Button("清空") {
                                         recentFiles.clear(repoFullName: repo.fullName,
                                                           branch: branch)
                                     }
-                                    .font(.caption)
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
                                 }
+                                .padding(.horizontal, 16)
+                                .padding(.top, 6)
+                                .textCase(nil)
                             }
                         }
                         Section {
                             ForEach(visible) { entry in
                                 row(for: entry, context: context)
+                                    .cardRow()
                                     .contextMenu {
                                         if !entry.isDirectory {
                                             Button { startAction(.rename, entry) } label: {
@@ -257,6 +269,7 @@ struct FileBrowserView: View {
                     .padding(.vertical, 6)
                 }
                 .buttonStyle(.glassProminent)
+                .tint(Theme.accent)
                 .controlSize(.large)
                 .padding(16)
             }
@@ -324,9 +337,44 @@ struct FileBrowserView: View {
                     Text(busyMessage).font(.subheadline)
                 }
                 .padding(20)
-                .cardStyle()
+                .cardStyle(cornerRadius: 16)
             }
         }
+    }
+
+    /// 演示图图标方块：文件夹黄、文件蓝/灰
+    private func iconSquare(_ icon: String, color: Color) -> some View {
+        Image(systemName: icon)
+            .font(.body)
+            .foregroundStyle(color)
+            .frame(width: 38, height: 38)
+            .background(color.opacity(0.15),
+                        in: RoundedRectangle(cornerRadius: 11,
+                                             style: .continuous))
+            .decorativeAccessibility()
+    }
+
+    private func banner(_ text: String, color: Color) -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: "exclamationmark.circle.fill")
+                .foregroundStyle(color)
+                .decorativeAccessibility()
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(color.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(color.opacity(0.35), lineWidth: 0.7)
+        }
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     @ViewBuilder
@@ -337,56 +385,89 @@ struct FileBrowserView: View {
                 currentPath = entry.path
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(entry.name).foregroundStyle(Theme.textPrimary)
+                    iconSquare("folder.fill", color: .yellow)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(entry.name)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
                         let stats = context.folderStats[entry.path]
                             ?? FileTreeLogic.FolderStats(fileCount: 0,
                                                          totalBytes: 0)
                         Text(String(format: NSLocalizedString(
                             "%lld 个文件 · %@", comment: ""),
                             stats.fileCount, formatBytes(stats.totalBytes)))
-                            .font(.caption2)
+                            .font(.caption)
                             .foregroundStyle(Theme.textSecondary)
                         lastCommitLine(for: entry)
                     }
-                    Spacer()
+                    Spacer(minLength: 8)
                     Image(systemName: "chevron.right")
-                        .font(.caption)
+                        .font(.caption.weight(.semibold))
                         .foregroundStyle(Theme.textSecondary)
+                        .decorativeAccessibility()
                 }
             }
+            .buttonStyle(.plain)
         } else {
             NavigationLink {
                 EditorTabsView(repo: repo, branch: branch, initialPath: entry.path,
                                headSHA: headSHA, allPaths: context.allPaths)
             } label: {
                 HStack(spacing: 12) {
-                    Image(systemName: fileIcon(entry.path))
-                        .foregroundStyle(Theme.textSecondary)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(search.isEmpty ? entry.name : entry.path)
-                            .foregroundStyle(Theme.textPrimary)
-                            .lineLimit(1)
+                    iconSquare(fileIcon(entry.path), color: Theme.accent)
+                    VStack(alignment: .leading, spacing: 3) {
+                        HStack(spacing: 6) {
+                            Text(search.isEmpty ? entry.name : entry.path)
+                                .font(.subheadline.weight(.medium))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            if let ext = fileExtension(entry.name) {
+                                Text(verbatim: ext)
+                                    .font(.caption2.monospaced().weight(.semibold))
+                                    .foregroundStyle(Theme.accent)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(Theme.accent.opacity(0.14),
+                                                in: Capsule())
+                                    .decorativeAccessibility()
+                            }
+                        }
                         if let size = entry.size {
                             let share = FileTreeLogic.share(
                                 size: size, totalBytes: repoTotalBytes)
-                            Text(share >= 0.01
-                                 ? String(format: NSLocalizedString(
-                                     "%@ · 占仓库 %lld%%", comment: ""),
-                                     formatBytes(Int64(size)),
-                                     Int((share * 100).rounded()))
-                                 : formatBytes(Int64(size)))
-                                .font(.caption2)
-                                .foregroundStyle(Theme.textSecondary)
+                            if share >= 0.01 {
+                                Text(String(format: NSLocalizedString(
+                                    "占仓库 %lld%%", comment: ""),
+                                    Int((share * 100).rounded())))
+                                    .font(.caption)
+                                    .foregroundStyle(Theme.textSecondary)
+                            }
                         }
                         lastCommitLine(for: entry)
                     }
-                    Spacer()
-                    if isDraft { StatusBadge(text: "草稿", color: Theme.orange) }
+                    Spacer(minLength: 8)
+                    VStack(alignment: .trailing, spacing: 4) {
+                        if let size = entry.size {
+                            Text(formatBytes(Int64(size)))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        if isDraft {
+                            StatusBadge(text: "草稿", color: Theme.orange)
+                        }
+                    }
                 }
             }
         }
+    }
+
+    /// 扩展名胶囊文案（大写，超长不显示免得挤名字）
+    private func fileExtension(_ name: String) -> String? {
+        let ext = (name as NSString).pathExtension
+        guard !ext.isEmpty, ext.count <= 5 else { return nil }
+        return ext.uppercased()
     }
 
     private func fileIcon(_ path: String) -> String {
@@ -612,5 +693,27 @@ struct FileBrowserView: View {
             }
             newName = ""
         }
+    }
+}
+
+/// 演示图列表卡行：白 8% 玻璃感底（primary 透明度，深浅色都成立）
+/// + 高光描边，圆角 16。用 listRowBackground 而不是给 label 加底，
+/// 系统 chevron / 左滑 / 长按都留在卡面内。
+fileprivate extension View {
+    func cardRow() -> some View {
+        listRowBackground(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.07))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.10),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 3)
+        )
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 11, leading: 30,
+                                  bottom: 11, trailing: 30))
     }
 }

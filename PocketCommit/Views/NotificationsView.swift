@@ -23,23 +23,32 @@ struct NotificationsView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("范围", selection: $showAll) {
-                Text("未读").tag(false)
-                Text("全部").tag(true)
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            scopeChips
 
             filterChips
 
             if let notice {
-                Text(notice)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.green)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.green)
+                        .decorativeAccessibility()
+                    Text(notice)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Theme.green.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 16,
+                                                 style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Theme.green.opacity(0.35),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
             }
 
             content
@@ -103,6 +112,83 @@ struct NotificationsView: View {
         .task(id: showAll) { await load() }
     }
 
+    /// 范围胶囊：全部蓝选中；未读带红点与计数（演示图同款）
+    private var scopeChips: some View {
+        HStack(spacing: 8) {
+            scopeChip(title: "全部", value: true)
+            Button {
+                showAll = false
+            } label: {
+                HStack(spacing: 6) {
+                    if unreadCount > 0 {
+                        Circle()
+                            .fill(Theme.red)
+                            .frame(width: 7, height: 7)
+                            .decorativeAccessibility()
+                    }
+                    Text("未读")
+                    if unreadCount > 0 {
+                        Text(verbatim: "\(unreadCount)")
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 1)
+                            .background(!showAll
+                                        ? Color.white.opacity(0.25)
+                                        : Theme.red.opacity(0.18),
+                                        in: Capsule())
+                    }
+                }
+                .font(.subheadline.weight(!showAll ? .semibold : .regular))
+                .foregroundStyle(!showAll ? Color.white
+                                           : Theme.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(!showAll ? Theme.accent
+                                      : Color.primary.opacity(0.08),
+                            in: Capsule())
+                .overlay {
+                    if showAll {
+                        Capsule().strokeBorder(
+                            Color.primary.opacity(0.10), lineWidth: 0.7)
+                    }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(!showAll ? .isSelected : [])
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("范围")
+    }
+
+    private func scopeChip(title: LocalizedStringKey, value: Bool)
+        -> some View {
+        let selected = showAll == value
+        return Button {
+            showAll = value
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.white
+                                          : Theme.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(selected ? Theme.accent
+                                     : Color.primary.opacity(0.08),
+                            in: Capsule())
+                .overlay {
+                    if !selected {
+                        Capsule().strokeBorder(
+                            Color.primary.opacity(0.10), lineWidth: 0.7)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     @ViewBuilder
     private var content: some View {
         if loading && notifications.isEmpty {
@@ -124,6 +210,7 @@ struct NotificationsView: View {
                 if let errorMessage {
                     Section {
                         Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                            .cardRow()
                     }
                 }
                 ForEach(filtered) { item in
@@ -148,12 +235,14 @@ struct NotificationsView: View {
                         }
                         .buttonStyle(.plain)
                         .disabled(batchBusy)
+                        .cardRow()
                     } else {
                     NavigationLink {
                         RepoDetailView(repo: item.repository)
                     } label: {
                         NotificationRow(item: item)
                     }
+                    .cardRow()
                     .swipeActions(edge: .leading) {
                         if item.unread {
                             Button {
@@ -213,7 +302,7 @@ struct NotificationsView: View {
                                 .background(
                                     filter == candidate
                                         ? Color.white.opacity(0.25)
-                                        : Theme.surface,
+                                        : Color.primary.opacity(0.10),
                                     in: Capsule())
                         }
                         .font(.subheadline.weight(filter == candidate ? .semibold : .regular))
@@ -221,8 +310,16 @@ struct NotificationsView: View {
                         .padding(.horizontal, 12)
                         .padding(.vertical, 7)
                         .background(
-                            filter == candidate ? Theme.accent : Theme.surface,
+                            filter == candidate ? Theme.accent
+                                                : Color.primary.opacity(0.08),
                             in: Capsule())
+                        .overlay {
+                            if filter != candidate {
+                                Capsule().strokeBorder(
+                                    Color.primary.opacity(0.10),
+                                    lineWidth: 0.7)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -262,6 +359,7 @@ struct NotificationsView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.glassProminent)
+            .tint(Theme.accent)
             .disabled(batchBusy || selectedUnread.isEmpty)
             Text("逐条调用 GitHub 接口标已读；已读的自动跳过，失败的保留选中可重试。「全部已读」走 GitHub 的一键接口，「当前分类全部已读」只标当前筛选下的未读。")
                 .font(.caption)
@@ -270,7 +368,8 @@ struct NotificationsView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16,
+                                                    style: .continuous))
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
     }
@@ -416,41 +515,63 @@ struct NotificationsView: View {
 struct NotificationRow: View {
     let item: GitHubNotification
 
+    /// 类型色（演示图）：PR 紫、Issue 绿、提交蓝、Release 橙
+    private var typeColor: Color {
+        switch item.subject.type {
+        case "PullRequest": return .purple
+        case "Issue": return Theme.green
+        case "Release": return Theme.orange
+        case "Commit": return Theme.accent
+        default: return Theme.textSecondary
+        }
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             ZStack(alignment: .topTrailing) {
                 Image(systemName: item.iconName)
-                    .foregroundStyle(item.unread ? Theme.accent : Theme.textSecondary)
-                    .padding(8)
-                    .glassEffect(.regular, in: Circle())
+                    .font(.body)
+                    .foregroundStyle(item.unread ? typeColor
+                                                 : Theme.textSecondary)
+                    .frame(width: 38, height: 38)
+                    .background((item.unread ? typeColor
+                                             : Theme.textSecondary)
+                                    .opacity(0.15),
+                                in: RoundedRectangle(cornerRadius: 11,
+                                                     style: .continuous))
+                    .decorativeAccessibility()
                 if item.unread {
                     Circle()
                         .fill(Theme.accent)
                         .frame(width: 9, height: 9)
-                        .offset(x: 2, y: -2)
+                        .offset(x: 3, y: -3)
                         .decorativeAccessibility()
                 }
             }
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(item.subject.title)
-                    .font(.subheadline.weight(item.unread ? .semibold : .regular))
+                    .font(.subheadline.weight(item.unread
+                                              ? .semibold : .regular))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     StatusBadge(text: LocalizedStringKey(item.typeText),
-                                color: Theme.accent)
+                                color: typeColor)
                     Text(verbatim: item.reasonText)
-                    Text(item.repository.fullName)
                         .lineLimit(1)
                     Text("·")
                     Text(item.updatedAt, style: .relative)
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
+                Text(item.repository.fullName)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
         .opacity(item.unread ? 1 : 0.65)
         // 未读不能只靠蓝点+加粗：整行合并念，状态放最前面
         .accessibilityElement(children: .combine)
@@ -458,5 +579,26 @@ struct NotificationRow: View {
             item.unread ? NSLocalizedString("未读", comment: "") : nil,
             item.subject.title, item.typeText, item.repository.fullName,
         ])))
+    }
+}
+
+/// 演示图列表卡行：白 8% 玻璃感底 + 高光描边，圆角 16。
+/// 用 listRowBackground，系统 chevron / 左滑留在卡面内。
+fileprivate extension View {
+    func cardRow() -> some View {
+        listRowBackground(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.07))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.10),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 3)
+        )
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 11, leading: 30,
+                                  bottom: 11, trailing: 30))
     }
 }

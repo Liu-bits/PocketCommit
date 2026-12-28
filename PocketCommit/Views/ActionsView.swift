@@ -68,12 +68,30 @@ struct ActionsView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .padding(14).cardStyle()
                         }
-                        runWorkflowCard
                         workflowsCard
                         recentRunsCard
                     }
                     .padding(16)
                 }
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if let primary = sortedWorkflows.first(where: { $0.state == "active" }) {
+                Button {
+                    dispatchTarget = primary
+                } label: {
+                    Label("触发运行", systemImage: "play.fill")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 5)
+                }
+                .buttonStyle(.glassProminent)
+                .tint(.blue)
+                .controlSize(.large)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 6)
+                .accessibilityHint(Text(verbatim: primary.name))
             }
         }
         .toolbar {
@@ -93,7 +111,12 @@ struct ActionsView: View {
                         Label("Actions 缓存", systemImage: "internaldrive")
                     }
                 } label: {
-                    Image(systemName: "ellipsis.circle")
+                    Image(systemName: "ellipsis")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(width: 36, height: 36)
+                        .glassEffect(.regular, in: Circle())
+                        .contentShape(Circle())
                 }
                 .iconButtonAccessibility("更多操作")
             }
@@ -123,49 +146,6 @@ struct ActionsView: View {
         }
     }
 
-    /// 演示图顶部：收藏/第一个可用工作流 + 蓝色 Run workflow 大按钮
-    @ViewBuilder
-    private var runWorkflowCard: some View {
-        if let primary = sortedWorkflows.first(where: { $0.state == "active" }) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 8) {
-                    Image(systemName: "play.circle.fill")
-                        .foregroundStyle(Theme.green)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(primary.name)
-                            .font(.headline)
-                            .foregroundStyle(Theme.textPrimary)
-                            .lineLimit(1)
-                        Text(primary.path)
-                            .font(.caption.monospaced())
-                            .foregroundStyle(Theme.textSecondary)
-                            .lineLimit(1)
-                    }
-                    Spacer()
-                    Label(branch, systemImage: "arrow.triangle.branch")
-                        .font(.caption.weight(.medium))
-                        .lineLimit(1)
-                        .padding(.horizontal, 9)
-                        .padding(.vertical, 4)
-                        .glassEffect(.regular, in: Capsule())
-                }
-                Button {
-                    dispatchTarget = primary
-                } label: {
-                    Label("触发运行", systemImage: "play.fill")
-                        .font(.headline)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 4)
-                }
-                .buttonStyle(.glassProminent)
-                .tint(.blue)
-                .controlSize(.large)
-            }
-            .padding(16)
-            .cardStyle()
-        }
-    }
-
     @ViewBuilder
     private var workflowsCard: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -190,11 +170,18 @@ struct ActionsView: View {
 
     private func workflowRow(_ workflow: Workflow) -> some View {
         HStack(spacing: 12) {
-            Image(systemName: "play.circle.fill")
+            Image(systemName: "play.fill")
+                .font(.caption.weight(.bold))
                 .foregroundStyle(workflow.state == "active"
                                  ? Theme.green : Theme.textSecondary)
+                .frame(width: 30, height: 30)
+                .background((workflow.state == "active"
+                             ? Theme.green : Theme.textSecondary).opacity(0.14),
+                            in: Circle())
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(workflow.name)
+                    .font(.body.weight(.medium))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
                 Text(workflow.path)
@@ -249,9 +236,9 @@ struct ActionsView: View {
         .padding(.vertical, 8)
     }
 
-    /// 演示图 Recent runs 卡片
+    /// 演示图 Recent runs：标题 + 计数，每条运行一张玻璃卡
     private var recentRunsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("最近运行")
                     .font(.headline)
@@ -266,23 +253,28 @@ struct ActionsView: View {
                         .background(Theme.surface, in: Capsule())
                 }
             }
-            .padding(.bottom, 8)
             if runs.isEmpty {
-                Text("还没有运行记录").foregroundStyle(Theme.textSecondary)
+                Text("还没有运行记录")
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(16)
+                    .cardStyle()
             } else {
-                ForEach(Array(runs.enumerated()), id: \.element.id) { index, run in
-                    if index > 0 { Divider().padding(.leading, 36) }
+                ForEach(runs) { run in
                     NavigationLink {
                         RunDetailView(repo: repo, run: run)
                     } label: {
                         RunRow(run: run)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 12)
+                            .cardStyle(cornerRadius: 18)
+                            .contentShape(RoundedRectangle(
+                                cornerRadius: 18, style: .continuous))
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .padding(16)
-        .cardStyle()
     }
 
     private func workflowStateText(_ state: String) -> LocalizedStringKey {
@@ -338,45 +330,79 @@ struct RunRow: View {
             statusIcon
             VStack(alignment: .leading, spacing: 3) {
                 Text(run.displayTitle)
+                    .font(.body.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(1)
-                HStack(spacing: 8) {
-                    Text("#\(run.runNumber)")
-                    if let branch = run.headBranch { Text(branch) }
-                    Text(run.event)
-                    Text(run.createdAt, style: .relative)
-                }
-                .font(.caption)
-                .foregroundStyle(Theme.textSecondary)
+                Text(verbatim: metaText)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .lineLimit(1)
             }
-            Spacer()
-            // 行内徽章用纯色胶囊不用玻璃：几十行同时挂 glassEffect 滑动发卡
-            Text(LocalizedStringKey(run.statusText))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(statusColor)
-                .padding(.horizontal, 8)
-                .padding(.vertical, 3)
-                .background(statusColor.opacity(0.14), in: Capsule())
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 3) {
+                Text(run.createdAt, style: .relative)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                if run.isRunning {
+                    Text(LocalizedStringKey(run.statusText))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Color.blue)
+                } else {
+                    Text(verbatim: durationText)
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(statusColor)
+                }
+            }
+            Image(systemName: "chevron.right")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Theme.textSecondary)
+                .accessibilityHidden(true)
         }
-        .padding(.vertical, 2)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(Text(verbatim:
+            "\(run.displayTitle) · \(run.statusText) · \(metaText)"))
+    }
+
+    private var metaText: String {
+        [run.headBranch, "#\(run.runNumber)", run.event]
+            .compactMap { $0 }.joined(separator: " · ")
+    }
+
+    /// 已完成运行的墙钟时长（创建→更新），演示图右侧的 3分42秒位
+    private var durationText: String {
+        let seconds = max(0, Int(run.updatedAt.timeIntervalSince(run.createdAt)))
+        if seconds >= 3600 {
+            return "\(seconds / 3600)h \((seconds % 3600) / 60)m"
+        }
+        if seconds >= 60 {
+            return "\(seconds / 60)m \(seconds % 60)s"
+        }
+        return "\(seconds)s"
     }
 
     @ViewBuilder
     private var statusIcon: some View {
-        if run.isRunning {
-            ProgressView().controlSize(.small)
-        } else {
-            Image(systemName: run.conclusion == "success"
-                  ? "checkmark.circle.fill"
-                  : (run.conclusion == "cancelled" || run.conclusion == "skipped"
-                     || run.conclusion == "neutral")
-                      ? "minus.circle.fill" : "xmark.circle.fill")
-                .foregroundStyle(statusColor)
+        ZStack {
+            Circle()
+                .strokeBorder(statusColor.opacity(0.55), lineWidth: 1.6)
+                .frame(width: 30, height: 30)
+            if run.isRunning {
+                ProgressView().controlSize(.mini).tint(.blue)
+            } else {
+                Image(systemName: run.conclusion == "success"
+                      ? "checkmark"
+                      : (run.conclusion == "cancelled" || run.conclusion == "skipped"
+                         || run.conclusion == "neutral")
+                          ? "minus" : "xmark")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(statusColor)
+            }
         }
+        .accessibilityHidden(true)
     }
 
     private var statusColor: Color {
-        if run.isRunning { return Theme.orange }
+        if run.isRunning { return Color.blue }
         switch run.conclusion {
         case "success": return Theme.green
         case "cancelled", "skipped", "neutral": return Theme.textSecondary

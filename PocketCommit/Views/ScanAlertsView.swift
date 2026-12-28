@@ -104,6 +104,8 @@ struct CodeScanningAlertsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("代码扫描警报")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -286,6 +288,8 @@ struct CodeScanningAlertDetailView: View {
                 Text("忽略、重新打开等处置操作请在 GitHub 网页完成，App 里只查看。")
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle(String(format: NSLocalizedString(
             "警报 #%lld", comment: ""), alert.number))
         .navigationBarTitleDisplayMode(.inline)
@@ -376,6 +380,8 @@ struct SecretScanningAlertsView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("秘密扫描警报")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }
@@ -565,6 +571,8 @@ struct SecretScanningAlertDetailView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle(String(format: NSLocalizedString(
             "警报 #%lld", comment: ""), alert.number))
         .navigationBarTitleDisplayMode(.inline)

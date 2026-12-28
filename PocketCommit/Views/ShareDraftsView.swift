@@ -88,7 +88,9 @@ struct SnippetShareView: View {
                     }
                 }
             }
-            .appBackground()
+            .scrollContentBackground(.hidden)
+            .background(PocketBackground())
+            .tint(PocketPalette.blue)
             .navigationTitle("分享代码片段")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -113,6 +115,7 @@ struct SnippetShareView: View {
 /// 以及整包导出/导入（换手机、重装后恢复未提交改动）。
 struct DraftsInboxView: View {
     @EnvironmentObject var drafts: DraftStore
+    @Environment(\.colorScheme) private var colorScheme
     @State private var groupToDiscard: DraftGroup?
     @State private var changeToDiscard: DraftChange?
     @State private var opening: DraftChange?
@@ -161,24 +164,32 @@ struct DraftsInboxView: View {
                                 Button {
                                     Task { await open(change) }
                                 } label: {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: icon(for: change.kind))
-                                            .foregroundStyle(Theme.accent)
-                                            .frame(width: 24)
-                                        VStack(alignment: .leading, spacing: 2) {
+                                    HStack(spacing: 12) {
+                                        ColoredIconSquare(
+                                            icon: icon(for: change.kind),
+                                            color: color(for: change.kind),
+                                            size: 34)
+                                        VStack(alignment: .leading, spacing: 3) {
                                             Text(verbatim: change.path)
-                                                .font(.subheadline)
+                                                .font(.subheadline.weight(.semibold))
                                                 .foregroundStyle(Theme.textPrimary)
                                                 .lineLimit(1)
                                             Text("\(change.kind.label) · \(change.updatedAt.formatted(.relative(presentation: .named)))")
                                                 .font(.caption)
                                                 .foregroundStyle(Theme.textSecondary)
+                                                .lineLimit(1)
                                         }
-                                        Spacer()
+                                        Spacer(minLength: 8)
                                         if opening?.id == change.id {
                                             ProgressView().controlSize(.small)
+                                        } else {
+                                            Image(systemName: "chevron.right")
+                                                .font(.caption.weight(.semibold))
+                                                .foregroundStyle(Theme.textSecondary.opacity(0.6))
+                                                .decorativeAccessibility()
                                         }
                                     }
+                                    .padding(.vertical, 4)
                                 }
                                 .disabled(opening != nil)
                                 .swipeActions(edge: .trailing) {
@@ -190,8 +201,15 @@ struct DraftsInboxView: View {
                                 }
                             }
                         } header: {
-                            HStack {
+                            HStack(spacing: 6) {
+                                Image(systemName: "arrow.triangle.branch")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(PocketPalette.blue)
+                                    .decorativeAccessibility()
                                 Text(verbatim: "\(group.repoFullName) · \(group.branch)")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(Theme.textPrimary)
+                                    .lineLimit(1)
                                 Spacer()
                                 Menu {
                                     Button {
@@ -219,10 +237,12 @@ struct DraftsInboxView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .listRowBackground(PocketPalette.card(colorScheme))
                 .scrollContentBackground(.hidden)
             }
         }
-        .appBackground()
+        .background(PocketBackground())
+        .tint(PocketPalette.blue)
         .navigationTitle("草稿箱")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -330,6 +350,16 @@ struct DraftsInboxView: View {
         }
     }
 
+    private func color(for kind: DraftChange.Kind) -> Color {
+        switch kind {
+        case .create: return Color(red: 0.38, green: 0.82, blue: 0.55)
+        case .modify: return PocketPalette.blue
+        case .delete: return Theme.red
+        case .rename: return Color(red: 0.75, green: 0.35, blue: 0.95)
+        case .copy: return Color(red: 0.98, green: 0.62, blue: 0.16)
+        }
+    }
+
     private func icon(for kind: DraftChange.Kind) -> String {
         switch kind {
         case .create: return "doc.badge.plus"
@@ -434,6 +464,7 @@ struct DraftImportPreviewView: View {
     let onImport: (DraftImportStrategy) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
     @State private var confirmReplace = false
 
     private var folded: [DraftChange] {
@@ -477,7 +508,12 @@ struct DraftImportPreviewView: View {
                         dismiss()
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Label("合并导入", systemImage: "arrow.triangle.merge")
+                            HStack(spacing: 12) {
+                                ColoredIconSquare(icon: "arrow.triangle.merge",
+                                                  color: PocketPalette.blue)
+                                Text("合并导入")
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
                             Text("冲突的以草稿包为准折叠，本机其它草稿保留。")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -488,7 +524,13 @@ struct DraftImportPreviewView: View {
                         dismiss()
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Label("跳过冲突", systemImage: "forward.end")
+                            HStack(spacing: 12) {
+                                ColoredIconSquare(
+                                    icon: "forward.end.fill",
+                                    color: Color(red: 0.98, green: 0.62, blue: 0.16))
+                                Text("跳过冲突")
+                                    .foregroundStyle(Theme.textPrimary)
+                            }
                             Text("只导入本机没有的，冲突的保持本机版本。")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -498,7 +540,12 @@ struct DraftImportPreviewView: View {
                         confirmReplace = true
                     } label: {
                         VStack(alignment: .leading, spacing: 2) {
-                            Label("替换全部草稿", systemImage: "arrow.2.squarepath")
+                            HStack(spacing: 12) {
+                                ColoredIconSquare(icon: "arrow.2.squarepath",
+                                                  color: Theme.red)
+                                Text("替换全部草稿")
+                                    .foregroundStyle(Theme.red)
+                            }
                             Text("丢弃本机全部草稿，只留草稿包里的。")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -507,8 +554,10 @@ struct DraftImportPreviewView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .listRowBackground(PocketPalette.card(colorScheme))
             .scrollContentBackground(.hidden)
-            .appBackground()
+            .background(PocketBackground())
+            .tint(PocketPalette.blue)
             .navigationTitle("导入草稿包")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

@@ -41,86 +41,37 @@ struct ReleasesView: View {
                         Label("新建 Release", systemImage: "plus")
                     }
                     .buttonStyle(.glassProminent)
-                    .tint(Theme.green)
+                    .tint(Theme.accent)
                     .padding(.bottom, 32)
                 }
             } else {
                 List {
                     if let notice {
                         Section {
-                            Text(notice).foregroundStyle(Theme.green).font(.subheadline)
+                            banner(notice, icon: "checkmark.circle.fill",
+                                   color: Theme.green)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(
+                                    top: 4, leading: 16,
+                                    bottom: 4, trailing: 16))
                         }
                     }
                     if let errorMessage {
                         Section {
-                            Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                            banner(errorMessage,
+                                   icon: "exclamationmark.circle.fill",
+                                   color: Theme.red)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(
+                                    top: 4, leading: 16,
+                                    bottom: 4, trailing: 16))
                         }
                     }
                     ForEach(releases) { release in
-                        Section {
-                            if let body = release.body, !body.isEmpty {
-                                MarkdownText(text: body)
-                            }
-                            if release.assets.isEmpty {
-                                Text("这个版本没有附件")
-                                    .foregroundStyle(Theme.textSecondary)
-                            }
-                            ForEach(release.assets) { asset in
-                                HStack(spacing: 12) {
-                                    Image(systemName: asset.name.lowercased().hasSuffix(".ipa")
-                                          ? "app.badge.fill" : "doc.fill")
-                                        .foregroundStyle(Theme.accent)
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(asset.name).lineLimit(1)
-                                        Text("\(formatBytes(Int64(asset.size))) · \(asset.updatedAt.formatted(date: .abbreviated, time: .shortened))")
-                                            .font(.caption)
-                                            .foregroundStyle(Theme.textSecondary)
-                                    }
-                                    Spacer()
-                                    Button("下载") { startDownload(asset, release) }
-                                        .buttonStyle(.glass)
-                                        .controlSize(.small)
-                                }
-                            }
-                            HStack(spacing: 12) {
-                                Button {
-                                    editingRelease = release
-                                } label: {
-                                    Label("编辑", systemImage: "pencil")
-                                }
-                                .buttonStyle(.glass)
-                                .controlSize(.small)
-                                Button(role: .destructive) {
-                                    releaseToDelete = release
-                                } label: {
-                                    Label("删除", systemImage: "trash")
-                                }
-                                .buttonStyle(.glass)
-                                .controlSize(.small)
-                                .disabled(deletingID == release.id)
-                                Spacer()
-                            }
-                        } header: {
-                            HStack(spacing: 8) {
-                                Text(release.name.flatMap { $0.isEmpty ? nil : $0 }
-                                     ?? release.tagName)
-                                Text(release.tagName)
-                                    .font(.caption.monospaced())
-                                    .foregroundStyle(Theme.textSecondary)
-                                if release.prerelease {
-                                    StatusBadge(text: "预发布", color: Theme.orange)
-                                }
-                                if release.draft {
-                                    StatusBadge(text: "草稿", color: Theme.textSecondary)
-                                }
-                                Spacer()
-                                if let date = release.publishedAt {
-                                    Text(date, style: .relative)
-                                        .font(.caption)
-                                        .foregroundStyle(Theme.textSecondary)
-                                }
-                            }
-                        }
+                        releaseCard(release)
+                            .cardRow()
                     }
                 }
                 .listStyle(.plain)
@@ -181,6 +132,121 @@ struct ReleasesView: View {
                 }
                 pendingAsset = nil
                 pendingRelease = nil
+            }
+        }
+    }
+
+    private func banner(_ text: String, icon: String, color: Color)
+        -> some View {
+        HStack(spacing: 8) {
+            Image(systemName: icon)
+                .foregroundStyle(color)
+                .decorativeAccessibility()
+            Text(text)
+                .font(.subheadline)
+                .foregroundStyle(Theme.textPrimary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background(color.opacity(0.12),
+                    in: RoundedRectangle(cornerRadius: 16,
+                                         style: .continuous))
+        .overlay {
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .strokeBorder(color.opacity(0.35), lineWidth: 0.7)
+        }
+    }
+
+    /// 演示图版本卡：tag 蓝胶囊 + 标题 + 日期，说明、附件、操作都在卡内
+    private func releaseCard(_ release: Release) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Text(verbatim: release.tagName)
+                    .font(.caption.monospaced().weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 9)
+                    .padding(.vertical, 4)
+                    .background(Theme.accent, in: Capsule())
+                Text(release.name.flatMap { $0.isEmpty ? nil : $0 }
+                     ?? release.tagName)
+                    .font(.headline)
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                if release.prerelease {
+                    StatusBadge(text: "预发布", color: Theme.orange)
+                }
+                if release.draft {
+                    StatusBadge(text: "草稿", color: Theme.textSecondary)
+                }
+                Spacer(minLength: 8)
+                if let date = release.publishedAt {
+                    Text(date, style: .relative)
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+            }
+            if let body = release.body, !body.isEmpty {
+                MarkdownText(text: body)
+            }
+            if release.assets.isEmpty {
+                Text("这个版本没有附件")
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+            ForEach(release.assets) { asset in
+                HStack(spacing: 12) {
+                    Image(systemName: asset.name.lowercased().hasSuffix(".ipa")
+                          ? "app.badge.fill" : "doc.fill")
+                        .font(.body)
+                        .foregroundStyle(Theme.accent)
+                        .frame(width: 38, height: 38)
+                        .background(Theme.accent.opacity(0.15),
+                                    in: RoundedRectangle(cornerRadius: 11,
+                                                         style: .continuous))
+                        .decorativeAccessibility()
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(asset.name)
+                            .font(.subheadline.weight(.medium))
+                            .foregroundStyle(Theme.textPrimary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                        Text("\(formatBytes(Int64(asset.size))) · \(asset.updatedAt.formatted(date: .abbreviated, time: .shortened))")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                            .lineLimit(1)
+                    }
+                    Spacer(minLength: 8)
+                    Button {
+                        startDownload(asset, release)
+                    } label: {
+                        Label("下载", systemImage: "arrow.down.circle.fill")
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 8)
+                            .background(Theme.accent, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            HStack(spacing: 10) {
+                Button {
+                    editingRelease = release
+                } label: {
+                    Label("编辑", systemImage: "pencil")
+                }
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                Button(role: .destructive) {
+                    releaseToDelete = release
+                } label: {
+                    Label("删除", systemImage: "trash")
+                }
+                .buttonStyle(.glass)
+                .controlSize(.small)
+                .disabled(deletingID == release.id)
+                Spacer(minLength: 0)
             }
         }
     }
@@ -356,5 +422,25 @@ struct ReleaseEditorView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+    }
+}
+
+/// 演示图列表卡行：白 8% 玻璃感底 + 高光描边，圆角 16。
+fileprivate extension View {
+    func cardRow() -> some View {
+        listRowBackground(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.07))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.10),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 3)
+        )
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 14, leading: 30,
+                                  bottom: 14, trailing: 30))
     }
 }

@@ -39,22 +39,30 @@ struct IssuesView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            Picker("状态", selection: $stateFilter) {
-                Text("打开的").tag("open")
-                Text("已关闭").tag("closed")
-                Text("全部").tag("all")
-            }
-            .pickerStyle(.segmented)
-            .padding(.horizontal, 16)
-            .padding(.vertical, 10)
+            stateChips
 
             if let batchNotice {
-                Text(batchNotice)
-                    .font(.subheadline)
-                    .foregroundStyle(Theme.green)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 16)
-                    .padding(.bottom, 6)
+                HStack(spacing: 8) {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Theme.green)
+                        .decorativeAccessibility()
+                    Text(batchNotice)
+                        .font(.subheadline)
+                        .foregroundStyle(Theme.textPrimary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, 14)
+                .padding(.vertical, 10)
+                .background(Theme.green.opacity(0.12),
+                            in: RoundedRectangle(cornerRadius: 16,
+                                                 style: .continuous))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Theme.green.opacity(0.35),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 8)
             }
 
             content
@@ -113,6 +121,46 @@ struct IssuesView: View {
         .task(id: stateFilter) { await load() }
     }
 
+    /// 状态筛选胶囊：选中蓝填充白字，未选玻璃底（演示图同款）
+    private var stateChips: some View {
+        HStack(spacing: 8) {
+            stateChip(title: "打开的", value: "open")
+            stateChip(title: "已关闭", value: "closed")
+            stateChip(title: "全部", value: "all")
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("状态")
+    }
+
+    private func stateChip(title: LocalizedStringKey, value: String)
+        -> some View {
+        let selected = stateFilter == value
+        return Button {
+            stateFilter = value
+        } label: {
+            Text(title)
+                .font(.subheadline.weight(selected ? .semibold : .regular))
+                .foregroundStyle(selected ? Color.white
+                                          : Theme.textPrimary)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 8)
+                .background(selected ? Theme.accent
+                                     : Color.primary.opacity(0.08),
+                            in: Capsule())
+                .overlay {
+                    if !selected {
+                        Capsule().strokeBorder(
+                            Color.primary.opacity(0.10), lineWidth: 0.7)
+                    }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
     @ViewBuilder
     private var content: some View {
         if loading && issues.isEmpty && pullRequests.isEmpty {
@@ -131,6 +179,7 @@ struct IssuesView: View {
                     if let errorMessage {
                         Section {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                                .cardRow()
                         }
                     }
                     ForEach(issues) { issue in
@@ -146,6 +195,7 @@ struct IssuesView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(batchBusy)
+                            .cardRow()
                         } else {
                             NavigationLink {
                                 IssueDetailView(repo: repo, issue: issue) {
@@ -154,6 +204,7 @@ struct IssuesView: View {
                             } label: {
                                 IssueRow(issue: issue)
                             }
+                            .cardRow()
                         }
                     }
                     if issueHasMore { loadMoreRow }
@@ -175,6 +226,7 @@ struct IssuesView: View {
                     if let errorMessage {
                         Section {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                                .cardRow()
                         }
                     }
                     ForEach(pullRequests) { pr in
@@ -190,6 +242,7 @@ struct IssuesView: View {
                             }
                             .buttonStyle(.plain)
                             .disabled(batchBusy)
+                            .cardRow()
                         } else {
                             NavigationLink {
                                 PullRequestDetailView(repo: repo, pullRequest: pr) {
@@ -198,6 +251,7 @@ struct IssuesView: View {
                             } label: {
                                 PullRequestRow(pullRequest: pr)
                             }
+                            .cardRow()
                         }
                     }
                     if prHasMore { loadMoreRow }
@@ -284,7 +338,8 @@ struct IssuesView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
-        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 18))
+        .glassEffect(.regular, in: RoundedRectangle(cornerRadius: 16,
+                                                    style: .continuous))
         .padding(.horizontal, 10)
         .padding(.bottom, 8)
     }
@@ -595,7 +650,10 @@ struct LabelChip: View {
             .font(.caption2.weight(.semibold))
             .padding(.horizontal, 8)
             .padding(.vertical, 3)
-            .glassEffect(.regular.tint(color.opacity(0.35)), in: Capsule())
+            .background(color.opacity(0.18), in: Capsule())
+            .overlay {
+                Capsule().strokeBorder(color.opacity(0.40), lineWidth: 0.7)
+            }
             .foregroundStyle(color)
     }
 
@@ -616,14 +674,20 @@ struct IssueRow: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
+            // 状态色：打开绿、已关闭紫（GitHub 同口径）
             Image(systemName: issue.isOpen
                   ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                .foregroundStyle(issue.isOpen ? Theme.green : Theme.textSecondary)
-                .padding(8)
-                .glassEffect(.regular, in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
+                .font(.body)
+                .foregroundStyle(issue.isOpen ? Theme.green : Color.purple)
+                .frame(width: 38, height: 38)
+                .background((issue.isOpen ? Theme.green : Color.purple)
+                                .opacity(0.15),
+                            in: RoundedRectangle(cornerRadius: 11,
+                                                 style: .continuous))
+                .decorativeAccessibility()
+            VStack(alignment: .leading, spacing: 5) {
                 Text(issue.title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(2)
                 if !issue.labels.isEmpty {
@@ -634,17 +698,17 @@ struct IssueRow: View {
                     }
                 }
                 HStack(spacing: 6) {
+                    StatusBadge(text: issue.isOpen ? "打开的" : "已关闭",
+                                color: issue.isOpen ? Theme.green
+                                                    : Color.purple)
                     Text("#\(issue.number)")
                     if let login = issue.user?.login {
                         Text("·")
                         Text(login)
+                            .lineLimit(1)
                     }
                     Text("·")
                     Text(issue.updatedAt, style: .relative)
-                    if issue.comments > 0 {
-                        Text("·")
-                        Label("\(issue.comments)", systemImage: "bubble.left")
-                    }
                     if issue.isLocked {
                         Text("·")
                         Label("已锁定", systemImage: "lock.fill")
@@ -654,53 +718,90 @@ struct IssueRow: View {
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
             }
-            Spacer()
+            Spacer(minLength: 8)
+            if issue.comments > 0 {
+                Label("\(issue.comments)", systemImage: "bubble.left")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+            }
         }
-        .padding(.vertical, 4)
     }
 }
 
 struct PullRequestRow: View {
     let pullRequest: PullRequest
 
+    /// 状态色：打开绿、草稿橙、已关闭红
+    /// （列表模型没有 merged 字段，已合并与已关闭同为 closed，不猜）
+    private var stateColor: Color {
+        if pullRequest.draft == true { return Theme.orange }
+        return pullRequest.isOpen ? Theme.green : Theme.red
+    }
+
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: "arrow.triangle.pull")
-                .foregroundStyle(pullRequest.isOpen ? Theme.green : Theme.textSecondary)
-                .padding(8)
-                .glassEffect(.regular, in: Circle())
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
-                    Text(pullRequest.title)
-                        .font(.subheadline.weight(.medium))
-                        .foregroundStyle(Theme.textPrimary)
-                        .lineLimit(2)
-                    if pullRequest.draft == true {
-                        StatusBadge(text: "草稿", color: Theme.orange)
-                    }
-                    if pullRequest.isLocked {
-                        StatusBadge(text: "已锁定", color: Theme.orange)
+                .font(.body)
+                .foregroundStyle(stateColor)
+                .frame(width: 38, height: 38)
+                .background(stateColor.opacity(0.15),
+                            in: RoundedRectangle(cornerRadius: 11,
+                                                 style: .continuous))
+                .decorativeAccessibility()
+            VStack(alignment: .leading, spacing: 5) {
+                Text(pullRequest.title)
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.textPrimary)
+                    .lineLimit(2)
+                if let labels = pullRequest.labels, !labels.isEmpty {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 6) {
+                            ForEach(labels) { LabelChip(label: $0) }
+                        }
                     }
                 }
                 HStack(spacing: 6) {
+                    StatusBadge(
+                        text: pullRequest.draft == true ? "草稿"
+                            : (pullRequest.isOpen ? "打开的" : "已关闭"),
+                        color: stateColor)
                     Text("#\(pullRequest.number)")
                     if let login = pullRequest.user?.login {
                         Text("·")
                         Text(login)
+                            .lineLimit(1)
                     }
                     Text("·")
                     Text(pullRequest.updatedAt, style: .relative)
+                    if pullRequest.isLocked {
+                        Text("·")
+                        Label("已锁定", systemImage: "lock.fill")
+                            .foregroundStyle(Theme.orange)
+                    }
                 }
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
-                Text("\(pullRequest.head.ref) → \(pullRequest.base.ref)")
-                    .font(.caption.monospaced())
-                    .foregroundStyle(Theme.textSecondary)
-                    .lineLimit(1)
+                HStack(spacing: 6) {
+                    Text(verbatim: pullRequest.head.ref)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Theme.accent.opacity(0.14),
+                                    in: Capsule())
+                    Image(systemName: "arrow.right")
+                        .font(.caption2)
+                        .decorativeAccessibility()
+                    Text(verbatim: pullRequest.base.ref)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
+                        .background(Color.primary.opacity(0.08),
+                                    in: Capsule())
+                }
+                .font(.caption.monospaced())
+                .foregroundStyle(Theme.textSecondary)
+                .lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
     }
 }
 
@@ -733,11 +834,11 @@ struct IssueDetailView: View {
                 Section {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(issue.title)
-                            .font(.headline)
+                            .font(.title3.weight(.bold))
                             .foregroundStyle(Theme.textPrimary)
                         HStack(spacing: 8) {
                             StatusBadge(text: issue.isOpen ? "打开的" : "已关闭",
-                                        color: issue.isOpen ? Theme.green : Theme.textSecondary)
+                                        color: issue.isOpen ? Theme.green : Color.purple)
                             Text("#\(issue.number)")
                                 .font(.caption)
                                 .foregroundStyle(Theme.textSecondary)
@@ -772,7 +873,7 @@ struct IssueDetailView: View {
                         ReactionsBar(repo: repo,
                                      target: .issue(number: issue.number))
                     }
-                    .padding(.vertical, 4)
+                    .cardRow()
                 }
 
                 Section("评论") {
@@ -799,6 +900,7 @@ struct IssueDetailView: View {
                                            onChanged()
                                        },
                                        repo: repo)
+                            .cardRow()
                         }
                     }
                     if let errorMessage {
@@ -892,7 +994,7 @@ struct IssueDetailView: View {
                 }
             }
             .buttonStyle(.glassProminent)
-            .tint(Theme.green)
+            .tint(Theme.accent)
             .iconButtonAccessibility("发送评论")
             .disabled(sending || draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -1165,11 +1267,11 @@ struct PullRequestDetailView: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(pullRequest.title)
-                        .font(.headline)
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(Theme.textPrimary)
                     HStack(spacing: 8) {
                         StatusBadge(text: pullRequest.isOpen ? "打开的" : "已关闭",
-                                    color: pullRequest.isOpen ? Theme.green : Theme.textSecondary)
+                                    color: pullRequest.isOpen ? Theme.green : Theme.red)
                         if pullRequest.draft == true {
                             StatusBadge(text: "草稿", color: Theme.orange)
                         }
@@ -1207,7 +1309,7 @@ struct PullRequestDetailView: View {
                     ReactionsBar(repo: repo,
                                  target: .issue(number: pullRequest.number))
                 }
-                .padding(.vertical, 4)
+                .cardRow()
             }
 
             if let notice {
@@ -1654,5 +1756,26 @@ struct ReviewRow: View {
         case "PENDING": return Theme.orange
         default: return Theme.textSecondary
         }
+    }
+}
+
+/// 演示图列表卡行：白 8% 玻璃感底 + 高光描边，圆角 16。
+/// 用 listRowBackground，系统 chevron / 左滑留在卡面内。
+fileprivate extension View {
+    func cardRow() -> some View {
+        listRowBackground(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.07))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.10),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 3)
+        )
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 11, leading: 30,
+                                  bottom: 11, trailing: 30))
     }
 }

@@ -96,6 +96,8 @@ struct RepoBadgesView: View {
                     .foregroundStyle(Theme.textSecondary)
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("README 徽章")
         .navigationBarTitleDisplayMode(.inline)
         .onChange(of: selected) { _, _ in copiedAll = false }

@@ -60,6 +60,7 @@ struct RepoInsightsView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .appBackground()
         .refreshable { await load() }
         .task { await load() }
     }

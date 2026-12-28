@@ -85,6 +85,7 @@ struct RepoSizeView: View {
         }
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("仓库体积分析")
         .fileExporter(isPresented: $showExport,
                       document: RawFileDocument(data: exportData ?? Data()),

@@ -77,6 +77,8 @@ struct CodeOwnersView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .appBackground()
         .navigationTitle("CODEOWNERS")
         .navigationBarTitleDisplayMode(.inline)
         .task { await load() }

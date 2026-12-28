@@ -56,29 +56,58 @@ struct RunDetailView: View {
         }
     }
 
+    private var runStatusColor: Color {
+        if run.isRunning { return Color.blue }
+        switch run.conclusion {
+        case "success": return Theme.green
+        case "cancelled", "skipped", "neutral": return Theme.textSecondary
+        case "action_required": return Theme.orange
+        default: return Theme.red
+        }
+    }
+
     /// 演示图状态卡：标题/元信息 + 蓝色 Re-run（运行中为 Cancel），
     /// 只重跑失败、查看日志收进 … 菜单。
     private var runHeaderCard: some View {
         VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 10) {
-                if run.isRunning {
-                    ProgressView()
-                } else {
-                    Image(systemName: run.conclusion == "success"
-                          ? "checkmark.circle.fill" : "xmark.circle.fill")
-                        .font(.title2)
-                        .foregroundStyle(run.conclusion == "success"
-                                         ? Theme.green : Theme.red)
+            HStack(spacing: 12) {
+                ZStack {
+                    Circle()
+                        .strokeBorder(runStatusColor.opacity(0.6), lineWidth: 2)
+                        .frame(width: 40, height: 40)
+                    if run.isRunning {
+                        ProgressView().controlSize(.small).tint(.blue)
+                    } else {
+                        Image(systemName: run.conclusion == "success"
+                              ? "checkmark" : "xmark")
+                            .font(.headline.weight(.bold))
+                            .foregroundStyle(runStatusColor)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 2) {
+                .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
                     Text(run.displayTitle)
                         .font(.headline)
                         .foregroundStyle(Theme.textPrimary)
-                    Text("#\(run.runNumber) · \(run.headBranch ?? "-") · \(run.event) · \(run.statusText)")
+                        .lineLimit(2)
+                    Text(verbatim: "#\(run.runNumber) · \(run.headBranch ?? "-") · \(run.event)")
                         .font(.caption)
                         .foregroundStyle(Theme.textSecondary)
+                        .lineLimit(1)
+                    if !run.isRunning {
+                        Text(verbatim: RunTimingLogic.formatSeconds(
+                            run.updatedAt.timeIntervalSince(run.createdAt)))
+                            .font(.caption.monospacedDigit())
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
-                Spacer()
+                Spacer(minLength: 8)
+                Text(verbatim: run.statusText)
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(runStatusColor)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(runStatusColor.opacity(0.14), in: Capsule())
             }
             HStack(spacing: 10) {
                 if run.isRunning {
@@ -138,44 +167,76 @@ struct RunDetailView: View {
         .cardStyle()
     }
 
-    /// 演示图 IPA 下载卡：产物名/大小/时间 + 蓝色下载按钮（选路径、自动解压不变）
+    /// 演示图 IPA 下载卡：图标方块 + 产物名/大小/时间 + 蓝色下载大按钮，
+    /// 选保存路径走现有 FolderPicker（没选过时点下载也会先弹）。
     private var artifactsCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
+        VStack(alignment: .leading, spacing: 12) {
             Text("产物（下载选路径，IPA 自动解压）")
                 .font(.headline)
                 .foregroundStyle(Theme.textPrimary)
-                .padding(.bottom, 8)
             ForEach(Array(artifacts.enumerated()), id: \.element.id) { index, artifact in
-                if index > 0 { Divider().padding(.leading, 40) }
-                HStack(spacing: 12) {
-                    Image(systemName: "shippingbox.fill")
-                        .font(.title3)
-                        .foregroundStyle(Theme.accent)
-                        .frame(width: 28)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(artifact.name)
-                            .foregroundStyle(Theme.textPrimary)
-                            .lineLimit(1)
-                        Text("\(formatBytes(Int64(artifact.sizeInBytes))) · \(artifact.createdAt.formatted(date: .abbreviated, time: .shortened))")
-                            .font(.caption)
-                            .foregroundStyle(Theme.textSecondary)
+                if index > 0 { Divider() }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "app.badge.fill")
+                            .font(.title3)
+                            .foregroundStyle(Color.white)
+                            .frame(width: 44, height: 44)
+                            .background(
+                                LinearGradient(
+                                    colors: [Color.blue,
+                                             Color.blue.opacity(0.65)],
+                                    startPoint: .topLeading,
+                                    endPoint: .bottomTrailing),
+                                in: RoundedRectangle(cornerRadius: 12,
+                                                     style: .continuous))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(artifact.name)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                            Text("\(formatBytes(Int64(artifact.sizeInBytes))) · \(artifact.createdAt.formatted(date: .abbreviated, time: .shortened))")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        Spacer()
+                        if artifact.expired {
+                            StatusBadge(text: "已过期", color: Theme.red)
+                        }
                     }
-                    Spacer()
-                    if artifact.expired {
-                        StatusBadge(text: "已过期", color: Theme.red)
-                    } else {
+                    if !artifact.expired {
                         Button {
                             startDownload(artifact)
                         } label: {
                             Label("下载", systemImage: "arrow.down.circle.fill")
-                                .font(.subheadline.weight(.semibold))
+                                .font(.headline)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 4)
                         }
                         .buttonStyle(.glassProminent)
                         .tint(.blue)
-                        .controlSize(.small)
+                        .controlSize(.large)
                     }
                 }
-                .padding(.vertical, 8)
+            }
+            Button {
+                pendingArtifact = nil
+                showFolderPicker = true
+            } label: {
+                Label("选择保存文件夹（文件 App / iCloud Drive）",
+                      systemImage: "folder")
+                    .font(.subheadline.weight(.medium))
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 2)
+            }
+            .buttonStyle(.glass)
+            .controlSize(.large)
+            if let destinationName = downloads.destinationName {
+                Text(verbatim: destinationName)
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
+                    .frame(maxWidth: .infinity)
             }
         }
         .padding(16)
@@ -210,6 +271,14 @@ struct RunDetailView: View {
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                         Spacer()
+                        if let steps = job.steps, !steps.isEmpty {
+                            Text(verbatim: "\(steps.filter { $0.status == "completed" }.count)/\(steps.count)")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(Theme.textSecondary)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 2)
+                                .background(Theme.surface, in: Capsule())
+                        }
                         if let seconds = RunTimingLogic.jobSeconds(job) {
                             Text(RunTimingLogic.formatSeconds(seconds))
                                 .font(.caption.monospacedDigit())
@@ -226,24 +295,42 @@ struct RunDetailView: View {
                     if let steps = job.steps, !steps.isEmpty {
                         ForEach(Array(steps.enumerated()), id: \.offset) { index, step in
                             if index > 0 { Divider().padding(.leading, 30) }
-                            HStack(spacing: 10) {
-                                stepIcon(step).frame(width: 20)
-                                Text(step.name)
-                                    .font(.subheadline)
-                                    .foregroundStyle(step.conclusion == "failure"
-                                                     ? Theme.red : Theme.textPrimary)
-                                    .lineLimit(2)
-                                Spacer()
-                                if let seconds = RunTimingLogic.stepSeconds(step) {
-                                    Text(RunTimingLogic.formatSeconds(seconds))
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(Theme.textSecondary)
+                            VStack(alignment: .leading, spacing: 6) {
+                                HStack(spacing: 10) {
+                                    stepIcon(step).frame(width: 20)
+                                    Text(step.name)
+                                        .font(.subheadline.weight(
+                                            step.status == "in_progress"
+                                                ? .semibold : .regular))
+                                        .foregroundStyle(step.conclusion == "failure"
+                                                         ? Theme.red
+                                                         : Theme.textPrimary)
+                                        .lineLimit(2)
+                                    Spacer()
+                                    if let seconds = RunTimingLogic.stepSeconds(step) {
+                                        Text(RunTimingLogic.formatSeconds(seconds))
+                                            .font(.caption.monospacedDigit())
+                                            .foregroundStyle(Theme.textSecondary)
+                                    }
+                                    Text(stepStatus(step))
+                                        .font(.caption.weight(.medium))
+                                        .foregroundStyle(step.status == "in_progress"
+                                                         ? Color.blue
+                                                         : Theme.textSecondary)
                                 }
-                                Text(stepStatus(step))
-                                    .font(.caption)
-                                    .foregroundStyle(Theme.textSecondary)
+                                if step.status == "in_progress" {
+                                    ProgressView()
+                                        .progressViewStyle(.linear)
+                                        .tint(.blue)
+                                        .padding(.leading, 30)
+                                }
                             }
                             .padding(.vertical, 7)
+                            .padding(.horizontal, step.status == "in_progress" ? 8 : 0)
+                            .background(step.status == "in_progress"
+                                        ? Color.blue.opacity(0.12) : Color.clear,
+                                        in: RoundedRectangle(cornerRadius: 12,
+                                                             style: .continuous))
                         }
                     } else {
                         Text(job.status).foregroundStyle(Theme.textSecondary)
@@ -313,11 +400,21 @@ struct RunDetailView: View {
             Image(systemName: "clock")
                 .foregroundStyle(Theme.textSecondary)
         } else {
-            Image(systemName: step.conclusion == "success"
-                  ? "checkmark.circle.fill"
-                  : step.conclusion == "skipped" ? "minus.circle" : "xmark.circle.fill")
-                .foregroundStyle(step.conclusion == "success" ? Theme.green
-                                 : step.conclusion == "skipped" ? Theme.textSecondary : Theme.red)
+            ZStack {
+                Circle()
+                    .strokeBorder((step.conclusion == "success" ? Theme.green
+                                   : step.conclusion == "skipped"
+                                       ? Theme.textSecondary : Theme.red)
+                        .opacity(0.6), lineWidth: 1.4)
+                    .frame(width: 19, height: 19)
+                Image(systemName: step.conclusion == "success"
+                      ? "checkmark"
+                      : step.conclusion == "skipped" ? "minus" : "xmark")
+                    .font(.system(size: 9, weight: .bold))
+                    .foregroundStyle(step.conclusion == "success" ? Theme.green
+                                     : step.conclusion == "skipped"
+                                         ? Theme.textSecondary : Theme.red)
+            }
         }
     }
 

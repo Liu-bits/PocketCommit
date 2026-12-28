@@ -27,9 +27,31 @@ struct CommitsView: View {
                                message: "这个分支还没有提交记录，或者仓库是空的。")
             } else {
                 List {
+                    Section {
+                        HStack(spacing: 8) {
+                            Label(branch, systemImage: "arrow.triangle.branch")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(Theme.textPrimary)
+                                .lineLimit(1)
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 8)
+                                .glassEffect(.regular, in: Capsule())
+                            Spacer(minLength: 8)
+                            Text(String(format: NSLocalizedString(
+                                "已加载 %lld 次提交", comment: ""),
+                                commits.count))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                        .listRowInsets(EdgeInsets(top: 6, leading: 16,
+                                                  bottom: 2, trailing: 16))
+                    }
                     if let errorMessage {
                         Section {
                             Text(errorMessage).foregroundStyle(Theme.red).font(.subheadline)
+                                .cardRow()
                         }
                     }
                     ForEach(commits) { commit in
@@ -38,6 +60,7 @@ struct CommitsView: View {
                         } label: {
                             CommitRow(commit: commit)
                         }
+                        .cardRow()
                         .onAppear {
                             // 滚到最后一条自动续载，不用每次点按钮
                             if commit.sha == commits.last?.sha {
@@ -121,29 +144,38 @@ struct CommitRow: View {
     let commit: CommitSummary
 
     var body: some View {
-        HStack(spacing: 12) {
+        HStack(alignment: .top, spacing: 12) {
             CachedAsyncImage(url: commit.author?.avatarUrl) { image in
                 image.resizable().scaledToFill()
             } placeholder: {
                 Image(systemName: "person.crop.circle.fill")
                     .foregroundStyle(Theme.textSecondary)
             }
-            .frame(width: 36, height: 36)
+            .frame(width: 40, height: 40)
             .clipShape(Circle())
-            .glassEffect(.regular, in: Circle())
-            VStack(alignment: .leading, spacing: 3) {
+            .overlay {
+                Circle().strokeBorder(Theme.accent.opacity(0.45),
+                                      lineWidth: 1.2)
+            }
+            VStack(alignment: .leading, spacing: 5) {
                 Text(commit.title)
-                    .font(.subheadline.weight(.medium))
+                    .font(.subheadline.weight(.semibold))
                     .foregroundStyle(Theme.textPrimary)
                     .lineLimit(2)
                 HStack(spacing: 6) {
                     Text(commit.authorName)
+                        .lineLimit(1)
                     if let date = commit.date {
                         Text("·")
                         Text(date, style: .relative)
                     }
-                    Text("·")
-                    Text(commit.shortSHA).font(.caption.monospaced())
+                    Text(verbatim: commit.shortSHA)
+                        .font(.caption2.monospaced().weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 2)
+                        .background(Theme.accent.opacity(0.14),
+                                    in: Capsule())
                     if let v = commit.commit.verification, v.verified {
                         Label("已验证", systemImage: "checkmark.seal.fill")
                             .foregroundStyle(Theme.green)
@@ -159,9 +191,8 @@ struct CommitRow: View {
                 .font(.caption)
                 .foregroundStyle(Theme.textSecondary)
             }
-            Spacer()
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 4)
     }
 }
 
@@ -178,7 +209,7 @@ struct CommitDetailView: View {
             Section {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(summary.title)
-                        .font(.headline)
+                        .font(.title3.weight(.bold))
                         .foregroundStyle(Theme.textPrimary)
                     if !summary.body.isEmpty {
                         Text(summary.body)
@@ -216,7 +247,7 @@ struct CommitDetailView: View {
                         .font(.caption.weight(.semibold))
                     }
                 }
-                .padding(.vertical, 4)
+                .cardRow()
             }
 
             verificationSection
@@ -237,6 +268,7 @@ struct CommitDetailView: View {
                 } else if let files = detail?.files, !files.isEmpty {
                     ForEach(files) { file in
                         CommitFileRow(file: file)
+                            .cardRow()
                     }
                 } else {
                     Text("这个提交没有文件改动")
@@ -419,7 +451,6 @@ struct CommitFileRow: View {
                 }
             }
         }
-        .padding(.vertical, 4)
     }
 
     private var badgeColor: Color {
@@ -464,7 +495,7 @@ struct PatchView: View {
             }
             .padding(10)
         }
-        .cardStyle(cornerRadius: 14)
+        .cardStyle(cornerRadius: 16)
     }
 
     private func color(for line: String) -> Color {
@@ -472,5 +503,26 @@ struct PatchView: View {
         if line.hasPrefix("+") { return Theme.green }
         if line.hasPrefix("-") { return Theme.red }
         return Theme.textSecondary
+    }
+}
+
+/// 演示图列表卡行：白 8% 玻璃感底 + 高光描边，圆角 16。
+/// 用 listRowBackground，系统 chevron 留在卡面内。
+fileprivate extension View {
+    func cardRow() -> some View {
+        listRowBackground(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(Color.primary.opacity(0.07))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(Color.primary.opacity(0.10),
+                                      lineWidth: 0.7)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 3)
+        )
+        .listRowSeparator(.hidden)
+        .listRowInsets(EdgeInsets(top: 11, leading: 30,
+                                  bottom: 11, trailing: 30))
     }
 }
