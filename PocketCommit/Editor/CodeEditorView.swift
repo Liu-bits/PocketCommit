@@ -19,6 +19,8 @@ struct CodeEditorView: UIViewRepresentable {
     var onToggleFold: ((Int) -> Void)? = nil
     /// 外部要求定位到的字符范围（查找上一个/下一个）；定位后自动清回 nil
     var focusRange: Binding<NSRange?> = .constant(nil)
+    /// 显示空白字符标记（空格圆点/Tab 箭头/行尾空白标色），只画不改原文
+    var showsWhitespace: Bool = false
 
     /// 实际显示的文本：只读且有折叠时是折叠后的文本，编辑时永远是原文
     private var displayedText: String {
@@ -52,6 +54,7 @@ struct CodeEditorView: UIViewRepresentable {
         container.textView.attributedText = SyntaxHighlighter.highlight(
             displayedText, language: language, fontSize: fontSize)
         context.coordinator.appliedFontSize = fontSize
+        container.whitespaceLayoutManager?.showsWhitespace = showsWhitespace
         container.onScroll = { [weak container] in container?.gutter.setNeedsDisplay() }
         container.gutter.onTapLine = { [weak coordinator = context.coordinator] originalLine in
             coordinator?.parent.onToggleFold?(originalLine)
@@ -77,6 +80,9 @@ struct CodeEditorView: UIViewRepresentable {
         context.coordinator.parent = self
         let tv = container.textView
         tv.isEditable = isEditable
+        if container.whitespaceLayoutManager?.showsWhitespace != showsWhitespace {
+            container.whitespaceLayoutManager?.showsWhitespace = showsWhitespace
+        }
         if isEditable, tv.inputAccessoryView == nil {
             tv.inputAccessoryView = context.coordinator.makeSymbolBar(for: tv)
         } else if !isEditable, tv.inputAccessoryView != nil {
@@ -410,11 +416,25 @@ struct CodeEditorView: UIViewRepresentable {
 
 /// 行号槽 + 文本区容器
 final class EditorContainerView: UIView {
-    let textView = UITextView()
+    let textView: UITextView
     let gutter = GutterView()
     var onScroll: (() -> Void)?
 
+    /// 空白字符标记的绘制层（自定义 NSLayoutManager，只画不改原文）
+    var whitespaceLayoutManager: WhitespaceLayoutManager? {
+        textView.layoutManager as? WhitespaceLayoutManager
+    }
+
     override init(frame: CGRect) {
+        // 用自定义 layoutManager 建 UITextView，空白标记才能画在字形层
+        let storage = NSTextStorage()
+        let layoutManager = WhitespaceLayoutManager()
+        storage.addLayoutManager(layoutManager)
+        let textContainer = NSTextContainer(
+            size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
+        textContainer.widthTracksTextView = true
+        layoutManager.addTextContainer(textContainer)
+        textView = UITextView(frame: .zero, textContainer: textContainer)
         super.init(frame: frame)
         backgroundColor = .clear  // 透出页面渐变底，玻璃工具栏才有折射
 
@@ -562,6 +582,68 @@ final class GutterView: UIView {
             }
             glyphIndex = NSMaxRange(lineGlyphRange)
             if lineGlyphRange.length == 0 { break }
+        }
+    }
+}
+
+/// 空白字符标记绘制层：在字形画完后给空格画圆点、Tab 画箭头、
+/// 不换行空格画 ⍽，行尾空白标橙色。只绘制、绝不改文本，
+/// 所以编辑模式打开也不会把标记符号写进草稿。
+final class WhitespaceLayoutManager: NSLayoutManager {
+    var showsWhitespace = false {
+        didSet {
+            guard showsWhitespace != oldValue, let textStorage else { return }
+            invalidateDisplay(forCharacterRange:
+                NSRange(location: 0, length: textStorage.length))
+        }
+    }
+
+    override func drawGlyphs(forGlyphRange glyphsToShow: NSRange,
+                             at origin: CGPoint) {
+        super.drawGlyphs(forGlyphRange: glyphsToShow, at: origin)
+        guard showsWhitespace, let textStorage, textStorage.length > 0 else {
+            return
+        }
+        let text = textStorage.string as NSString
+        let charRange = characterRange(forGlyphRange: glyphsToShow,
+                                       actualGlyphRange: nil)
+        guard charRange.length > 0, let container = textContainers.first else {
+            return
+        }
+        let end = min(NSMaxRange(charRange), text.length)
+        for index in charRange.location..<end {
+            guard let mark = WhitespaceDisplayLogic.mark(
+                for: text.character(at: index)) else { continue }
+            let glyphIndex = glyphIndexForCharacter(at: index)
+            guard glyphIndex >= glyphsToShow.location,
+                  glyphIndex < NSMaxRange(glyphsToShow) else { continue }
+            let lineRect = lineFragmentRect(forGlyphAt: glyphIndex,
+                                            effectiveRange: nil)
+            let glyphLocation = location(forGlyphAt: glyphIndex)
+            let font = textStorage.attribute(.font, at: index,
+                                             effectiveRange: nil) as? UIFont
+                ?? UIFont.monospacedSystemFont(ofSize: 13, weight: .regular)
+            let isTrailing = WhitespaceDisplayLogic.isTrailingWhitespace(
+                at: index, in: text)
+            let color = isTrailing
+                ? UIColor.systemOrange.withAlphaComponent(0.9)
+                : UIColor.tertiaryLabel
+            let symbol = WhitespaceDisplayLogic.symbol(for: mark) as NSString
+            let attrs: [NSAttributedString.Key: Any] = [
+                .font: font, .foregroundColor: color
+            ]
+            let size = symbol.size(withAttributes: attrs)
+            // 字形在行内的基线位置：lineRect.minY + glyphLocation.y 是基线，
+            // 标记顶边 = 基线 - 字高近似（ascender），空格圆点自然落在中部
+            let baselineY = origin.y + lineRect.minY + glyphLocation.y
+            // Tab 箭头左对齐画在制表位起点；空格圆点在空格宽度内居中
+            let glyphWidth = boundingRect(
+                forGlyphRange: NSRange(location: glyphIndex, length: 1),
+                in: container).width
+            let x = origin.x + lineRect.minX + glyphLocation.x
+                + (mark == .tab ? 0 : max(0, (glyphWidth - size.width) / 2))
+            symbol.draw(at: CGPoint(x: x, y: baselineY - font.ascender),
+                        withAttributes: attrs)
         }
     }
 }

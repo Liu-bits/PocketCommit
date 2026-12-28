@@ -21,6 +21,11 @@ struct FileBrowserView: View {
     @State private var actionKind: FileAction?
     @State private var newName = ""
     @State private var busyMessage: String?
+    @AppStorage("fileBrowser.showLastCommit") private var showLastCommit = false
+    @State private var lastCommits: [String: CommitSummary] = [:]
+    @State private var lastCommitMissing: Set<String> = []
+    @State private var loadingLastCommits = false
+    @State private var repoTotalBytes: Int64 = 0
 
     enum FileAction { case rename, copy, delete }
 
@@ -229,12 +234,17 @@ struct FileBrowserView: View {
                     Button { Task { await load() } } label: {
                         Label("刷新", systemImage: "arrow.clockwise")
                     }
+                    Divider()
+                    Toggle(isOn: $showLastCommit) {
+                        Label("显示最后提交", systemImage: "clock.arrow.circlepath")
+                    }
                 } label: {
                     Image(systemName: "plus.circle.fill")
                 }
             }
         }
         .refreshable { await load() }
+        .task(id: lastCommitTaskID) { await loadLastCommitsIfNeeded() }
         .task(id: branch) { currentPath = ""; await load() }
         .alert("新建文件", isPresented: $showNewFile) {
             TextField("文件名，如 notes/todo.md", text: $newName)
@@ -289,7 +299,17 @@ struct FileBrowserView: View {
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: "folder.fill").foregroundStyle(Theme.accent)
-                    Text(entry.name).foregroundStyle(Theme.textPrimary)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(entry.name).foregroundStyle(Theme.textPrimary)
+                        let stats = FileTreeLogic.folderStats(
+                            entries: allEntries, folderPath: entry.path)
+                        Text(String(format: NSLocalizedString(
+                            "%lld 个文件 · %@", comment: ""),
+                            stats.fileCount, formatBytes(stats.totalBytes)))
+                            .font(.caption2)
+                            .foregroundStyle(Theme.textSecondary)
+                        lastCommitLine(for: entry)
+                    }
                     Spacer()
                     Image(systemName: "chevron.right")
                         .font(.caption)
@@ -309,10 +329,18 @@ struct FileBrowserView: View {
                             .foregroundStyle(Theme.textPrimary)
                             .lineLimit(1)
                         if let size = entry.size {
-                            Text(formatBytes(Int64(size)))
+                            let share = FileTreeLogic.share(
+                                size: size, totalBytes: repoTotalBytes)
+                            Text(share >= 0.01
+                                 ? String(format: NSLocalizedString(
+                                     "%@ · 占仓库 %lld%%", comment: ""),
+                                     formatBytes(Int64(size)),
+                                     Int((share * 100).rounded()))
+                                 : formatBytes(Int64(size)))
                                 .font(.caption2)
                                 .foregroundStyle(Theme.textSecondary)
                         }
+                        lastCommitLine(for: entry)
                     }
                     Spacer()
                     if isDraft { StatusBadge(text: "草稿", color: Theme.orange) }
@@ -357,6 +385,68 @@ struct FileBrowserView: View {
         }
     }
 
+    /// 最后提交加载的触发键：开关、目录、搜索词、条目数任一变化都重新评估。
+    private var lastCommitTaskID: String {
+        "\(showLastCommit)|\(currentPath)|\(search)|\(entries.count)|\(branch)"
+    }
+
+    /// 只给当前可见项拉最后提交（每项一次请求），上限 50 项，
+    /// 已拉到的缓存在 lastCommits 里，切目录回来不重拉。
+    /// 草稿-only 文件远程还没有提交，直接跳过不发请求。
+    private func loadLastCommitsIfNeeded() async {
+        guard showLastCommit, !entries.isEmpty else { return }
+        let known = Set(entries.map(\.path))
+        let targets = visibleEntries
+            .filter { known.contains($0.path)
+                && lastCommits[$0.path] == nil
+                && !lastCommitMissing.contains($0.path) }
+            .prefix(50)
+        guard !targets.isEmpty else { return }
+        loadingLastCommits = true
+        defer { loadingLastCommits = false }
+        let requestedBranch = branch
+        for entry in targets {
+            if Task.isCancelled || requestedBranch != branch { return }
+            do {
+                if let commit = try await GitHubAPI.shared.lastCommit(
+                    repo: repo, path: entry.path, branch: requestedBranch) {
+                    lastCommits[entry.path] = commit
+                } else {
+                    lastCommitMissing.insert(entry.path)
+                }
+            } catch {
+                if error.isCancellationError { return }
+                // 单项失败不刷整页错误：标为暂无，下次刷新可重试
+                lastCommitMissing.insert(entry.path)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func lastCommitLine(for entry: TreeEntry) -> some View {
+        if showLastCommit {
+            if let commit = lastCommits[entry.path] {
+                HStack(spacing: 4) {
+                    Text(commit.authorName)
+                    if let date = commit.date {
+                        Text("·")
+                        Text(date, style: .relative)
+                    }
+                    Text("·")
+                    Text(FileTreeLogic.lastCommitTitle(commit))
+                        .lineLimit(1)
+                }
+                .font(.caption2)
+                .foregroundStyle(Theme.textSecondary)
+            } else if loadingLastCommits
+                        && !lastCommitMissing.contains(entry.path) {
+                Text("正在加载最后提交…")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.textSecondary)
+            }
+        }
+    }
+
     private func load() async {
         loading = true
         defer { loading = false }
@@ -364,6 +454,10 @@ struct FileBrowserView: View {
             headSHA = try await GitHubAPI.shared.branchHeadSHA(repo: repo, branch: branch)
             let tree = try await GitHubAPI.shared.tree(repo: repo, branch: branch)
             entries = tree.tree
+            repoTotalBytes = FileTreeLogic.folderStats(
+                entries: tree.tree, folderPath: "").totalBytes
+            lastCommits = [:]
+            lastCommitMissing = []
             truncated = tree.truncated
             errorMessage = nil
         } catch {

@@ -82,6 +82,7 @@ final class AppSettings: ObservableObject {
     static let editorFontSizeKey = "settings.editorFontSize"
     static let themeModeKey = "settings.themeMode"
     static let languageModeKey = "settings.languageMode"
+    static let showsWhitespaceKey = "settings.showsWhitespace"
 
     static let defaultEditorFontSize: Double = 13
     static let editorFontSizeRange: ClosedRange<Double> = 11...20
@@ -120,6 +121,11 @@ final class AppSettings: ObservableObject {
         }
     }
 
+    /// 编辑器显示空白字符（空格圆点 / Tab 箭头 / 行尾空白标色），默认关
+    @Published var showsWhitespace: Bool {
+        didSet { defaults.set(showsWhitespace, forKey: Self.showsWhitespaceKey) }
+    }
+
     var locale: Locale { languageMode.locale }
 
     init(defaults: UserDefaults = .standard, appliesLanguage: Bool = true) {
@@ -135,6 +141,7 @@ final class AppSettings: ObservableObject {
             ?? .system
         languageMode = LanguageMode(rawValue: defaults.string(forKey: Self.languageModeKey) ?? "")
             ?? .system
+        showsWhitespace = defaults.bool(forKey: Self.showsWhitespaceKey)
 
         // 启动时就把上次选的语言装上，首屏即生效
         if appliesLanguage { Self.applyLanguage(languageMode) }

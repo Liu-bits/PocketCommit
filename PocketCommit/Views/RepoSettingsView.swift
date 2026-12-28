@@ -39,7 +39,8 @@ struct RepoBasicSettingsView: View {
     @State private var archived: Bool
     @State private var loaded = false
     @State private var saving = false
-    @State private var confirmVisibility = false
+    @State private var showVisibilityChange = false
+    @State private var confirmArchive = false
     @State private var notice: String?
     @State private var errorMessage: String?
     @State private var defaultBranch: String
@@ -127,9 +128,13 @@ struct RepoBasicSettingsView: View {
                     StatusBadge(text: isPrivate ? "私有" : "公开",
                                 color: isPrivate ? Theme.orange : Theme.green)
                 }
-                Button(isPrivate ? "改为公开仓库" : "改为私有仓库",
+                Text(isPrivate
+                     ? "改公开前会逐条说明影响，并要求输入仓库全名确认。"
+                     : "改私有前会逐条说明影响（星标清零、Pages 下线等）。")
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                Button(isPrivate ? "改为公开仓库…" : "改为私有仓库…",
                        role: isPrivate ? nil : .destructive) {
-                    confirmVisibility = true
+                    showVisibilityChange = true
                 }
                 .disabled(saving)
             }
@@ -140,11 +145,11 @@ struct RepoBasicSettingsView: View {
                     StatusBadge(text: archived ? "已归档" : "正常",
                                 color: archived ? Theme.orange : Theme.green)
                 }
-                Text("归档后仓库只读，不能再推送和开 Issue。")
+                Text("归档后仓库只读，不能再推送、开 Issue/PR 或评论；内容都还在，随时可取消归档。")
                     .font(.caption).foregroundStyle(Theme.textSecondary)
-                Button(archived ? "取消归档" : "归档仓库",
+                Button(archived ? "取消归档…" : "归档仓库…",
                        role: archived ? nil : .destructive) {
-                    Task { await toggleArchive() }
+                    confirmArchive = true
                 }
                 .disabled(saving)
             }
@@ -164,17 +169,28 @@ struct RepoBasicSettingsView: View {
             }
         }
         .scrollContentBackground(.hidden)
-        .confirmationDialog(isPrivate ? "把仓库改为公开？" : "把仓库改为私有？",
-                            isPresented: $confirmVisibility, titleVisibility: .visible) {
-            Button(isPrivate ? "改为公开" : "改为私有",
-                   role: isPrivate ? nil : .destructive) {
-                Task { await toggleVisibility() }
+        .sheet(isPresented: $showVisibilityChange) {
+            RepoChangeConfirmView(
+                kind: isPrivate ? .makePublic : .makePrivate,
+                repo: repo
+            ) {
+                await toggleVisibility()
+            }
+        }
+        .confirmationDialog(
+            archived ? RepoChangeKind.unarchive.title
+                     : RepoChangeKind.archive.title,
+            isPresented: $confirmArchive, titleVisibility: .visible) {
+            Button(archived ? RepoChangeKind.unarchive.actionTitle
+                            : RepoChangeKind.archive.actionTitle,
+                   role: archived ? nil : .destructive) {
+                Task { await toggleArchive() }
             }
             Button("取消", role: .cancel) {}
         } message: {
-            Text(isPrivate
-                 ? "公开后任何人都能看到全部代码和历史。"
-                 : "改私有后，星标和关注会清零，别人将看不到这个仓库。")
+            Text((archived ? RepoChangeKind.unarchive.impacts
+                           : RepoChangeKind.archive.impacts)
+                .map { "• \($0)" }.joined(separator: "\n"))
         }
         .confirmationDialog("切换默认分支？",
                             isPresented: Binding(
@@ -256,8 +272,9 @@ struct RepoBasicSettingsView: View {
         } catch { if !error.isCancellationError { fail(error) } }
     }
 
-    private func toggleVisibility() async {
-        guard !saving else { return }
+    @discardableResult
+    private func toggleVisibility() async -> Bool {
+        guard !saving else { return false }
         saving = true; defer { saving = false }
         do {
             let updated = try await GitHubAPI.shared.updateRepository(
@@ -265,7 +282,11 @@ struct RepoBasicSettingsView: View {
                 isPrivate: !isPrivate, archived: nil)
             isPrivate = updated.isPrivate
             notice = NSLocalizedString("可见性已更新", comment: ""); errorMessage = nil
-        } catch { if !error.isCancellationError { fail(error) } }
+            return true
+        } catch {
+            if !error.isCancellationError { fail(error) }
+            return false
+        }
     }
 
     private func toggleArchive() async {
@@ -295,6 +316,12 @@ struct LabelsView: View {
     @State private var toDelete: IssueLabel?
     @State private var errorMessage: String?
     @State private var deletingID: Int?
+    @State private var selecting = false
+    @State private var selected: Set<Int> = []
+    @State private var batchBusy = false
+    @State private var confirmBatchDelete = false
+    @State private var showBatchColor = false
+    @State private var batchNotice: String?
 
     var body: some View {
         Group {
@@ -309,6 +336,13 @@ struct LabelsView: View {
                 List {
                     ForEach(labels) { label in
                         HStack(spacing: 10) {
+                            if selecting {
+                                Image(systemName: selected.contains(label.id)
+                                      ? "checkmark.circle.fill" : "circle")
+                                    .foregroundStyle(selected.contains(label.id)
+                                                     ? Theme.accent
+                                                     : Theme.textSecondary)
+                            }
                             LabelChip(label: label)
                             VStack(alignment: .leading, spacing: 2) {
                                 if let d = label.description, !d.isEmpty {
@@ -324,12 +358,24 @@ struct LabelsView: View {
                             }
                         }
                         .contentShape(Rectangle())
-                        .onTapGesture { editing = label }
-                        .swipeActions {
-                            Button(role: .destructive) { toDelete = label } label: {
-                                Label("删除", systemImage: "trash")
+                        .onTapGesture {
+                            if selecting {
+                                if selected.contains(label.id) {
+                                    selected.remove(label.id)
+                                } else {
+                                    selected.insert(label.id)
+                                }
+                            } else {
+                                editing = label
                             }
-                            .disabled(deletingID == label.id)
+                        }
+                        .swipeActions {
+                            if !selecting {
+                                Button(role: .destructive) { toDelete = label } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                                .disabled(deletingID == label.id)
+                            }
                         }
                     }
                 }
@@ -337,13 +383,73 @@ struct LabelsView: View {
                 .refreshable { await load() }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if selecting {
+                HStack(spacing: 12) {
+                    Text(String(format: NSLocalizedString(
+                        "已选 %lld 个", comment: ""), selected.count))
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Button("批量改色") { showBatchColor = true }
+                        .disabled(selected.isEmpty || batchBusy)
+                    Button("批量删除", role: .destructive) {
+                        confirmBatchDelete = true
+                    }
+                    .disabled(selected.isEmpty || batchBusy)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial)
+            }
+        }
         .toolbar {
-            Button { showNew = true } label: { Image(systemName: "plus") }
+            ToolbarItemGroup(placement: .primaryAction) {
+                if selecting {
+                    Button(selected.count == labels.count && !labels.isEmpty
+                           ? "取消全选" : "全选") {
+                        selected = BatchLogic.toggledAll(
+                            selected, all: labels.map(\.id))
+                    }
+                    .disabled(batchBusy)
+                    Button("完成") {
+                        selecting = false
+                        selected = []
+                    }
+                    .disabled(batchBusy)
+                } else {
+                    Button("选择") { selecting = true }
+                        .disabled(labels.isEmpty)
+                    Button { showNew = true } label: {
+                        Image(systemName: "plus")
+                    }
                     .iconButtonAccessibility("新建")
+                }
+            }
         }
         .sheet(isPresented: $showNew) {
             LabelEditorView(repo: repo, existing: nil) { await load() }
         }
+        .sheet(isPresented: $showBatchColor) {
+            BatchLabelColorView(count: selected.count) { hex in
+                await batchRecolor(hex: hex)
+            }
+        }
+        .confirmationDialog(
+            String(format: NSLocalizedString(
+                "删除选中的 %lld 个标签？", comment: ""), selected.count),
+            isPresented: $confirmBatchDelete, titleVisibility: .visible) {
+            Button("批量删除", role: .destructive) {
+                Task { await batchDelete() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("已打上这些标签的 Issue 会失去它们，这个操作不能撤销。")
+        }
+        .alert("批量操作完成", isPresented: Binding(
+            get: { batchNotice != nil },
+            set: { if !$0 { batchNotice = nil } })) {
+            Button("好", role: .cancel) { batchNotice = nil }
+        } message: { Text(batchNotice ?? "") }
         .sheet(item: $editing) { label in
             LabelEditorView(repo: repo, existing: label) { await load() }
         }
@@ -364,9 +470,66 @@ struct LabelsView: View {
     }
 
     private func load() async {
-        do { labels = try await GitHubAPI.shared.labels(repo: repo); errorMessage = nil }
+        do {
+            labels = try await GitHubAPI.shared.labels(repo: repo)
+            errorMessage = nil
+            selected = BatchLogic.prunedSelection(
+                selected, existing: labels.map(\.id))
+        }
         catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
+    }
+
+    private var selectedLabels: [IssueLabel] {
+        labels.filter { selected.contains($0.id) }
+    }
+
+    private func batchDelete() async {
+        guard !batchBusy, !selectedLabels.isEmpty else { return }
+        batchBusy = true
+        defer { batchBusy = false }
+        var result = BatchResult()
+        var failedIDs: Set<Int> = []
+        for label in selectedLabels {
+            do {
+                try await GitHubAPI.shared.deleteLabel(
+                    repo: repo, name: label.name)
+                result.succeeded += 1
+            } catch {
+                if error.isCancellationError { return }
+                result.failed += 1
+                failedIDs.insert(label.id)
+            }
+        }
+        await load()
+        selected = failedIDs
+        if failedIDs.isEmpty { selecting = false }
+        batchNotice = result.summaryText
+    }
+
+    private func batchRecolor(hex: String) async {
+        guard !batchBusy, !selectedLabels.isEmpty else { return }
+        batchBusy = true
+        defer { batchBusy = false }
+        var result = BatchResult()
+        var failedIDs: Set<Int> = []
+        for label in selectedLabels {
+            do {
+                _ = try await GitHubAPI.shared.updateLabel(
+                    repo: repo, currentName: label.name,
+                    newName: label.name, color: hex,
+                    description: label.description ?? "")
+                result.succeeded += 1
+            } catch {
+                if error.isCancellationError { return }
+                result.failed += 1
+                failedIDs.insert(label.id)
+            }
+        }
+        await load()
+        selected = failedIDs
+        if failedIDs.isEmpty { selecting = false }
+        batchNotice = result.summaryText
     }
 
     private func delete(_ label: IssueLabel) async {
@@ -492,6 +655,12 @@ struct MilestonesView: View {
     @State private var showNew = false
     @State private var errorMessage: String?
     @State private var togglingID: Int?
+    @State private var selecting = false
+    @State private var selected: Set<Int> = []
+    @State private var batchBusy = false
+    @State private var confirmBatchDelete = false
+    @State private var toDelete: Milestone?
+    @State private var batchNotice: String?
 
     var body: some View {
         Group {
@@ -507,6 +676,13 @@ struct MilestonesView: View {
                     ForEach(milestones) { m in
                         VStack(alignment: .leading, spacing: 6) {
                             HStack {
+                                if selecting {
+                                    Image(systemName: selected.contains(m.id)
+                                          ? "checkmark.circle.fill" : "circle")
+                                        .foregroundStyle(selected.contains(m.id)
+                                                         ? Theme.accent
+                                                         : Theme.textSecondary)
+                                }
                                 Image(systemName: m.isOpen ? "flag.fill" : "flag.slash")
                                     .foregroundStyle(m.isOpen ? Theme.green : Theme.textSecondary)
                                 Text(m.title).font(.headline)
@@ -531,14 +707,31 @@ struct MilestonesView: View {
                                     .font(.caption).foregroundStyle(Theme.orange)
                             }
                         }
-                        .swipeActions {
-                            Button {
-                                Task { await toggle(m) }
-                            } label: {
-                                Label(m.isOpen ? "关闭" : "重开",
-                                      systemImage: m.isOpen ? "flag.slash" : "flag")
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            guard selecting else { return }
+                            if selected.contains(m.id) {
+                                selected.remove(m.id)
+                            } else {
+                                selected.insert(m.id)
                             }
-                            .disabled(togglingID == m.id)
+                        }
+                        .swipeActions {
+                            if !selecting {
+                                Button(role: .destructive) {
+                                    toDelete = m
+                                } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                                .disabled(togglingID == m.id)
+                                Button {
+                                    Task { await toggle(m) }
+                                } label: {
+                                    Label(m.isOpen ? "关闭" : "重开",
+                                          systemImage: m.isOpen ? "flag.slash" : "flag")
+                                }
+                                .disabled(togglingID == m.id)
+                            }
                         }
                     }
                 }
@@ -546,13 +739,86 @@ struct MilestonesView: View {
                 .refreshable { await load() }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if selecting {
+                HStack(spacing: 12) {
+                    Text(String(format: NSLocalizedString(
+                        "已选 %lld 个", comment: ""), selected.count))
+                        .font(.subheadline.weight(.semibold))
+                    Spacer()
+                    Button("批量关闭") {
+                        Task { await batchSetState(closed: true) }
+                    }
+                    .disabled(selected.isEmpty || batchBusy)
+                    Button("批量重开") {
+                        Task { await batchSetState(closed: false) }
+                    }
+                    .disabled(selected.isEmpty || batchBusy)
+                    Button("批量删除", role: .destructive) {
+                        confirmBatchDelete = true
+                    }
+                    .disabled(selected.isEmpty || batchBusy)
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .background(.ultraThinMaterial)
+            }
+        }
         .toolbar {
-            Button { showNew = true } label: { Image(systemName: "plus") }
+            ToolbarItemGroup(placement: .primaryAction) {
+                if selecting {
+                    Button(selected.count == milestones.count
+                           && !milestones.isEmpty ? "取消全选" : "全选") {
+                        selected = BatchLogic.toggledAll(
+                            selected, all: milestones.map(\.id))
+                    }
+                    .disabled(batchBusy)
+                    Button("完成") {
+                        selecting = false
+                        selected = []
+                    }
+                    .disabled(batchBusy)
+                } else {
+                    Button("选择") { selecting = true }
+                        .disabled(milestones.isEmpty)
+                    Button { showNew = true } label: {
+                        Image(systemName: "plus")
+                    }
                     .iconButtonAccessibility("新建")
+                }
+            }
         }
         .sheet(isPresented: $showNew) {
             MilestoneEditorView(repo: repo) { await load() }
         }
+        .confirmationDialog(
+            String(format: NSLocalizedString(
+                "删除选中的 %lld 个里程碑？", comment: ""), selected.count),
+            isPresented: $confirmBatchDelete, titleVisibility: .visible) {
+            Button("批量删除", role: .destructive) {
+                Task { await batchDelete() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("挂着这些里程碑的 Issue/PR 只是失去里程碑，本身不受影响；删除不能撤销。")
+        }
+        .confirmationDialog("删除这个里程碑？", isPresented: Binding(
+            get: { toDelete != nil },
+            set: { if !$0 { toDelete = nil } }),
+            titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                if let m = toDelete { Task { await delete(m) } }
+                toDelete = nil
+            }
+            Button("取消", role: .cancel) { toDelete = nil }
+        } message: {
+            Text("挂着它的 Issue/PR 只是失去里程碑，本身不受影响；删除不能撤销。")
+        }
+        .alert("批量操作完成", isPresented: Binding(
+            get: { batchNotice != nil },
+            set: { if !$0 { batchNotice = nil } })) {
+            Button("好", role: .cancel) { batchNotice = nil }
+        } message: { Text(batchNotice ?? "") }
         .alert("出错了", isPresented: Binding(
             get: { errorMessage != nil }, set: { if !$0 { errorMessage = nil } })) {
             Button("好", role: .cancel) { errorMessage = nil }
@@ -561,9 +827,85 @@ struct MilestonesView: View {
     }
 
     private func load() async {
-        do { milestones = try await GitHubAPI.shared.milestones(repo: repo); errorMessage = nil }
+        do {
+            milestones = try await GitHubAPI.shared.milestones(repo: repo)
+            errorMessage = nil
+            selected = BatchLogic.prunedSelection(
+                selected, existing: milestones.map(\.id))
+        }
         catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
+    }
+
+    private var selectedMilestones: [Milestone] {
+        milestones.filter { selected.contains($0.id) }
+    }
+
+    /// 批量关闭/重开：已经是目标状态的跳过不发请求，结果报成功/失败/跳过。
+    private func batchSetState(closed: Bool) async {
+        guard !batchBusy, !selectedMilestones.isEmpty else { return }
+        batchBusy = true
+        defer { batchBusy = false }
+        let targets = closed
+            ? BatchLogic.milestonesToClose(selectedMilestones)
+            : BatchLogic.milestonesToReopen(selectedMilestones)
+        var result = BatchResult(
+            skipped: selectedMilestones.count - targets.count)
+        var failedIDs: Set<Int> = []
+        for m in targets {
+            do {
+                _ = try await GitHubAPI.shared.setMilestoneState(
+                    repo: repo, number: m.number,
+                    state: closed ? "closed" : "open")
+                result.succeeded += 1
+            } catch {
+                if error.isCancellationError { return }
+                result.failed += 1
+                failedIDs.insert(m.id)
+            }
+        }
+        await load()
+        selected = failedIDs
+        if failedIDs.isEmpty { selecting = false }
+        batchNotice = result.summaryText
+    }
+
+    private func batchDelete() async {
+        guard !batchBusy, !selectedMilestones.isEmpty else { return }
+        batchBusy = true
+        defer { batchBusy = false }
+        var result = BatchResult()
+        var failedIDs: Set<Int> = []
+        for m in selectedMilestones {
+            do {
+                try await GitHubAPI.shared.deleteMilestone(
+                    repo: repo, number: m.number)
+                result.succeeded += 1
+            } catch {
+                if error.isCancellationError { return }
+                result.failed += 1
+                failedIDs.insert(m.id)
+            }
+        }
+        await load()
+        selected = failedIDs
+        if failedIDs.isEmpty { selecting = false }
+        batchNotice = result.summaryText
+    }
+
+    private func delete(_ m: Milestone) async {
+        guard togglingID == nil else { return }
+        togglingID = m.id
+        defer { togglingID = nil }
+        do {
+            try await GitHubAPI.shared.deleteMilestone(
+                repo: repo, number: m.number)
+            await load()
+        } catch {
+            if error.isCancellationError { return }
+            errorMessage = (error as? LocalizedError)?.errorDescription
+                ?? error.localizedDescription
+        }
     }
 
     private func toggle(_ m: Milestone) async {
@@ -814,5 +1156,162 @@ struct DeleteRepositoryView: View {
             errorMessage = (error as? LocalizedError)?.errorDescription
                 ?? error.localizedDescription
         }
+    }
+}
+
+/// 可见性变更确认页：影响逐条列清；改公开要求手输仓库全名，
+/// 改私有也要看完影响再点确认。失败时留在页内（错误在设置页显示）。
+struct RepoChangeConfirmView: View {
+    let kind: RepoChangeKind
+    let repo: Repository
+    let onConfirm: () async -> Bool
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var typed = ""
+    @State private var busy = false
+
+    private var matched: Bool {
+        !kind.requiresTypedConfirmation
+            || DangerZoneLogic.isDeleteConfirmed(input: typed,
+                                                 fullName: repo.fullName)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Label(repo.fullName,
+                          systemImage: kind == .makePublic
+                              ? "globe" : "lock.fill")
+                        .font(.headline)
+                }
+                Section("会发生什么") {
+                    ForEach(kind.impacts, id: \.self) { impact in
+                        Label(impact, systemImage: "exclamationmark.circle")
+                            .font(.subheadline)
+                    }
+                }
+                if kind.requiresTypedConfirmation {
+                    Section("输入仓库全名确认") {
+                        Text(repo.fullName)
+                            .font(.subheadline.monospaced())
+                            .foregroundStyle(Theme.textSecondary)
+                        TextField("owner/repo", text: $typed)
+                            .autocapitalization(.none)
+                            .autocorrectionDisabled()
+                        if !typed.isEmpty && !matched {
+                            Text("和仓库全名不一致，确认按钮不会启用")
+                                .font(.caption).foregroundStyle(Theme.red)
+                        }
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle(kind.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(busy)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button {
+                        Task {
+                            busy = true
+                            let ok = await onConfirm()
+                            busy = false
+                            if ok { dismiss() }
+                        }
+                    } label: {
+                        if busy { ProgressView() }
+                        else { Text(kind.actionTitle).bold() }
+                    }
+                    .foregroundStyle(kind == .makePrivate
+                                     ? Theme.red : Theme.accent)
+                    .disabled(!matched || busy)
+                }
+            }
+        }
+    }
+}
+
+/// 批量改标签颜色：选预设色或填 hex，确认后逐个更新（名字和说明不变）。
+struct BatchLabelColorView: View {
+    let count: Int
+    let onApply: (String) async -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var colorHex = "1d76db"
+    @State private var busy = false
+
+    private let presets = ["d73a4a", "0e8a16", "1d76db", "fbca04",
+                           "5319e7", "e99695", "f9d0c4", "c2e0c6"]
+    private var normalized: String? {
+        InputValidation.normalizedHexColor(colorHex)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(String(format: NSLocalizedString(
+                        "把选中的 %lld 个标签都改成这个颜色，名字和说明不变。",
+                        comment: ""), count))
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                    HStack {
+                        Text("颜色 #")
+                        TextField("1d76db", text: $colorHex)
+                            .autocapitalization(.none)
+                    }
+                    HStack(spacing: 10) {
+                        ForEach(presets, id: \.self) { hex in
+                            Circle()
+                                .fill(color(from: hex))
+                                .frame(width: 30, height: 30)
+                                .overlay(Circle().stroke(
+                                    colorHex.lowercased() == hex
+                                        ? Theme.textPrimary : .clear,
+                                    lineWidth: 2))
+                                .onTapGesture { colorHex = hex }
+                        }
+                    }
+                    if normalized == nil {
+                        Text("颜色要 6 位十六进制，如 0e8a16")
+                            .font(.caption).foregroundStyle(Theme.red)
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle("批量改色")
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(busy)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(busy ? "处理中…" : "应用") {
+                        guard let hex = normalized else { return }
+                        Task {
+                            busy = true
+                            await onApply(hex)
+                            busy = false
+                            dismiss()
+                        }
+                    }
+                    .disabled(normalized == nil || busy)
+                }
+            }
+        }
+    }
+
+    private func color(from hex: String) -> Color {
+        guard let v = UInt64(hex, radix: 16) else { return Theme.accent }
+        return Color(red: Double((v >> 16) & 0xFF) / 255,
+                     green: Double((v >> 8) & 0xFF) / 255,
+                     blue: Double(v & 0xFF) / 255)
     }
 }

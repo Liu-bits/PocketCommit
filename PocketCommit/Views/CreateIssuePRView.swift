@@ -16,10 +16,49 @@ struct CreateIssueView: View {
     @State private var errorMessage: String?
     @State private var pickersLoading = true
     @State private var pickersError: String?
+    @State private var templates: [IssueTemplate] = []
+    @State private var blankIssuesEnabled = true
+    @State private var appliedTemplatePath: String?
 
     var body: some View {
         NavigationStack {
             Form {
+                if !templates.isEmpty {
+                    Section("Issue 模板") {
+                        ForEach(templates) { template in
+                            Button {
+                                apply(template)
+                            } label: {
+                                HStack(spacing: 10) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(template.name)
+                                            .foregroundStyle(Theme.textPrimary)
+                                        if !template.about.isEmpty {
+                                            Text(template.about)
+                                                .font(.caption)
+                                                .foregroundStyle(Theme.textSecondary)
+                                        }
+                                        if template.isForm {
+                                            Text("表单模板：标题、标签、指派可套用，表单字段请在网页填写")
+                                                .font(.caption)
+                                                .foregroundStyle(Theme.orange)
+                                        }
+                                    }
+                                    Spacer()
+                                    if appliedTemplatePath == template.path {
+                                        Image(systemName: "checkmark")
+                                            .foregroundStyle(Theme.green)
+                                    }
+                                }
+                            }
+                        }
+                        if !blankIssuesEnabled {
+                            Text("这个仓库不允许空白 Issue，请先选一个模板。")
+                                .font(.caption)
+                                .foregroundStyle(Theme.orange)
+                        }
+                    }
+                }
                 Section("标题") {
                     TextField("Issue 标题", text: $title)
                 }
@@ -100,7 +139,8 @@ struct CreateIssueView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("创建") { Task { await create() } }
-                        .disabled(working || !InputValidation.isValidTitle(title))
+                        .disabled(working || !InputValidation.isValidTitle(title) ||
+                                  (!blankIssuesEnabled && appliedTemplatePath == nil))
                 }
             }
             .overlay { if working { ProgressView() } }
@@ -113,15 +153,40 @@ struct CreateIssueView: View {
         if set.contains(value) { set.remove(value) } else { set.insert(value) }
     }
 
+    /// 套用模板：标题前缀、正文、标签、指派一起填。
+    /// 标签/指派只选仓库里真实存在的，模板写了不存在的不会硬塞。
+    private func apply(_ template: IssueTemplate) {
+        appliedTemplatePath = template.path
+        if !template.titlePrefix.isEmpty {
+            title = template.titlePrefix
+        }
+        if !template.body.isEmpty {
+            bodyText = template.body
+        }
+        let knownLabels = Set(labels.map(\.name))
+        selectedLabels = Set(template.labels.filter { knownLabels.contains($0) })
+        let knownAssignees = Set(assignees.map(\.login))
+        selectedAssignees = Set(template.assignees.filter {
+            knownAssignees.contains($0)
+        })
+    }
+
     private func loadPickers() async {
         pickersLoading = true
         defer { pickersLoading = false }
         do {
             async let fetchedLabels = GitHubAPI.shared.labels(repo: repo)
             async let fetchedAssignees = GitHubAPI.shared.assignees(repo: repo)
+            async let fetchedTemplates = GitHubAPI.shared.issueTemplates(
+                repo: repo, branch: repo.defaultBranch)
             labels = try await fetchedLabels
             assignees = try await fetchedAssignees
             pickersError = nil
+            // 模板拉不到不挡新建 Issue，只是不显示模板区
+            if let result = try? await fetchedTemplates {
+                templates = result.templates
+                blankIssuesEnabled = result.blankIssuesEnabled
+            }
         } catch {
             if error.isCancellationError { return }
             // 拉取失败不能显示成「还没有标签/没有可指派用户」
@@ -165,6 +230,7 @@ struct CreatePullRequestView: View {
     @State private var draft = false
     @State private var working = false
     @State private var errorMessage: String?
+    @State private var prTemplate: String?
 
     var body: some View {
         NavigationStack {
@@ -195,6 +261,11 @@ struct CreatePullRequestView: View {
                 Section("正文") {
                     TextEditor(text: $bodyText)
                         .frame(minHeight: 120)
+                    if prTemplate != nil {
+                        Button("套用 PR 模板") {
+                            bodyText = prTemplate ?? ""
+                        }
+                    }
                 }
                 Section {
                     Toggle("草稿 PR", isOn: $draft)
@@ -237,6 +308,14 @@ struct CreatePullRequestView: View {
         base = repo.defaultBranch
         head = branches.first(where: { $0.name != repo.defaultBranch })?.name
             ?? repo.defaultBranch
+        // 有 PR 模板且正文还空着就自动套用，用户改过正文不覆盖
+        if let template = try? await GitHubAPI.shared.pullRequestTemplate(
+            repo: repo, branch: repo.defaultBranch) {
+            prTemplate = template
+            if bodyText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                bodyText = template
+            }
+        }
     }
 
     private func create() async {

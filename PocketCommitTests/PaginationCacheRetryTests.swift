@@ -114,7 +114,7 @@ final class PaginationCacheRetryTests: XCTestCase {
         store.save(["a", "b"], forKey: "repos/list", now: now)
         let loaded = store.load([String].self, forKey: "repos/list")
         XCTAssertEqual(loaded?.value, ["a", "b"])
-        XCTAssertEqual(loaded?.savedAt.timeIntervalSince1970,
+        XCTAssertEqual(loaded?.savedAt.timeIntervalSince1970 ?? -1,
                        now.timeIntervalSince1970, accuracy: 1)
         XCTAssertNil(store.load([String].self, forKey: "不存在"))
         store.remove(forKey: "repos/list")

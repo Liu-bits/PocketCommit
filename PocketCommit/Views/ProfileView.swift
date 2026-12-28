@@ -55,6 +55,9 @@ struct ProfileView: View {
                     Section("贡献图") {
                         ContributionGraphSection(login: profile.login)
                     }
+                    Section("徽章与成就") {
+                        ProfileHighlightsSection(login: profile.login)
+                    }
                     Section("仓库") {
                         if repos.isEmpty {
                             Text("还没有公开仓库")

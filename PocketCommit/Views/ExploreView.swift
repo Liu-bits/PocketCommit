@@ -358,6 +358,8 @@ struct CreateRepositoryView: View {
     @State private var repoDescription = ""
     @State private var isPrivate = false
     @State private var autoInit = true
+    @State private var gitignoreTemplate = ""
+    @State private var licenseTemplate = ""
     @State private var creating = false
     @State private var errorMessage: String?
 
@@ -384,6 +386,25 @@ struct CreateRepositoryView: View {
                     }
                     .pickerStyle(.segmented)
                     Toggle("自动创建 README", isOn: $autoInit)
+                }
+                Section("模板文件") {
+                    Picker(".gitignore 模板", selection: $gitignoreTemplate) {
+                        Text("不添加").tag("")
+                        ForEach(RepoTemplateCatalog.gitignoreOptions) { option in
+                            Text(option.name).tag(option.value)
+                        }
+                    }
+                    Picker("LICENSE 模板", selection: $licenseTemplate) {
+                        Text("不添加").tag("")
+                        ForEach(RepoTemplateCatalog.licenseOptions) { option in
+                            Text(option.name).tag(option.value)
+                        }
+                    }
+                    if !gitignoreTemplate.isEmpty || !licenseTemplate.isEmpty {
+                        Text("选了模板会生成对应文件，仓库会有初始提交。")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
+                    }
                 }
                 if let errorMessage {
                     Section {
@@ -422,7 +443,9 @@ struct CreateRepositoryView: View {
                 name: name.trimmingCharacters(in: .whitespaces),
                 description: repoDescription.trimmingCharacters(in: .whitespaces),
                 isPrivate: isPrivate,
-                autoInit: autoInit)
+                autoInit: autoInit,
+                gitignoreTemplate: gitignoreTemplate,
+                licenseTemplate: licenseTemplate)
             onCreated(repo)
             dismiss()
         } catch {

@@ -2747,3 +2747,67 @@ enum CacheLogic {
         formatBytes(bytes)
     }
 }
+
+/// contents 接口列目录时的一项（文件或子目录）。
+struct RepoContentEntry: Codable, Identifiable, Hashable {
+    let name: String
+    let path: String
+    let type: String          // file / dir / symlink / submodule
+    let size: Int?
+
+    var id: String { path }
+}
+
+/// Gist 评论：GET /gists/{id}/comments。user 可能为 null（账号已注销）。
+struct GistComment: Codable, Identifiable, Hashable {
+    let id: Int
+    let body: String
+    let user: GitHubUser?
+    let createdAt: Date
+    let updatedAt: Date
+    let htmlUrl: URL?
+
+    enum CodingKeys: String, CodingKey {
+        case id, body, user
+        case createdAt = "created_at"
+        case updatedAt = "updated_at"
+        case htmlUrl = "html_url"
+    }
+
+    var isEdited: Bool { updatedAt > createdAt }
+}
+
+/// Gist 评论/星标的纯逻辑：可单测，不碰网络。
+enum GistLogic {
+    /// 评论正文去掉首尾空白后非空才可发；GitHub 对空 body 直接 422。
+    static func isValidCommentBody(_ body: String) -> Bool {
+        !body.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    static func trimmedBody(_ body: String) -> String {
+        body.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 只有自己的评论能编辑/删除；登录名大小写不敏感，
+    /// 评论者已注销（user 为 nil）或不知道自己是谁时一律不给入口。
+    static func canModify(comment: GistComment, myLogin: String?) -> Bool {
+        guard let myLogin, !myLogin.isEmpty,
+              let author = comment.user?.login else { return false }
+        return author.caseInsensitiveCompare(myLogin) == .orderedSame
+    }
+
+    /// 自己的 Gist 不用 Fork（GitHub 对自己 Gist 的 fork 会报错），
+    /// 也不在「已星标」里对自己展示 Fork 入口。
+    static func isOwnGist(ownerLogin: String?, myLogin: String?) -> Bool {
+        guard let ownerLogin, let myLogin, !myLogin.isEmpty else { return false }
+        return ownerLogin.caseInsensitiveCompare(myLogin) == .orderedSame
+    }
+
+    /// 评论按创建时间升序（对话顺序）；时间相同按 id 保序。
+    static func sortedComments(_ comments: [GistComment]) -> [GistComment] {
+        comments.sorted {
+            $0.createdAt == $1.createdAt ? $0.id < $1.id
+                                         : $0.createdAt < $1.createdAt
+        }
+    }
+}

@@ -94,8 +94,9 @@ struct RepoHomeView: View {
         .cardStyle()
     }
 
-    /// 讨论区 / 活动动态入口（页签已满 6 个，放概览卡里不挤）
+    /// 讨论区 / 活动动态 / 安全与规则入口（页签已满 6 个，放概览卡里不挤）
     private var entryCard: some View {
+        VStack(spacing: 12) {
         HStack(spacing: 12) {
             NavigationLink {
                 DiscussionsView(repo: repo)
@@ -113,6 +114,43 @@ struct RepoHomeView: View {
                     .padding(.vertical, 6)
             }
             .buttonStyle(.glass)
+            NavigationLink {
+                CodeOwnersView(repo: repo, branch: branch)
+            } label: {
+                Label("CODEOWNERS", systemImage: "person.2.badge.gearshape")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+        HStack(spacing: 12) {
+            NavigationLink {
+                ProjectsView(repo: repo)
+            } label: {
+                Label("项目看板", systemImage: "rectangle.3.group")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+            NavigationLink {
+                RepoSecurityView(repo: repo, branch: branch)
+            } label: {
+                Label("安全与规则", systemImage: "shield.lefthalf.filled")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
+        HStack(spacing: 12) {
+            NavigationLink {
+                RepoStatsView(repo: repo, branch: branch)
+            } label: {
+                Label("Pages 与统计", systemImage: "chart.bar")
+                    .frame(maxWidth: .infinity)
+                    .padding(.vertical, 6)
+            }
+            .buttonStyle(.glass)
+        }
         }
     }
 

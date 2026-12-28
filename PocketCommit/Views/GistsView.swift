@@ -1,6 +1,11 @@
 import SwiftUI
 
 struct GistsView: View {
+    enum Scope: String, CaseIterable {
+        case mine, starred
+        var title: LocalizedStringKey { self == .mine ? "我的" : "已星标" }
+    }
+    @State private var scope: Scope = .mine
     @State private var gists: [Gist] = []
     @State private var loading = true
     @State private var errorMessage: String?
@@ -8,6 +13,7 @@ struct GistsView: View {
     @State private var editing: Gist?
     @State private var toDelete: Gist?
     @State private var deletingID: String?
+    @State private var unstarringID: String?
 
     var body: some View {
         Group {
@@ -19,11 +25,17 @@ struct GistsView: View {
                     Task { await load() }
                 }
             } else if gists.isEmpty {
-                EmptyStateView(icon: "doc.text",
-                               title: "还没有 Gist",
-                               message: "点右上角加号，建第一个代码片段。",
-                               actionTitle: "新建 Gist") {
-                    showEditor = true
+                if scope == .mine {
+                    EmptyStateView(icon: "doc.text",
+                                   title: "还没有 Gist",
+                                   message: "点右上角加号，建第一个代码片段。",
+                                   actionTitle: "新建 Gist") {
+                        showEditor = true
+                    }
+                } else {
+                    EmptyStateView(icon: "star",
+                                   title: "还没有星标的 Gist",
+                                   message: "打开一个 Gist 点星标，就会收进这里。")
                 }
             } else {
                 List {
@@ -42,12 +54,19 @@ struct GistsView: View {
                             }
                         }
                         .swipeActions {
-                            Button(role: .destructive) { toDelete = gist } label: {
-                                Label("删除", systemImage: "trash")
-                            }
-                            .disabled(deletingID == gist.id)
-                            Button { editing = gist } label: {
-                                Label("编辑", systemImage: "pencil")
+                            if scope == .mine {
+                                Button(role: .destructive) { toDelete = gist } label: {
+                                    Label("删除", systemImage: "trash")
+                                }
+                                .disabled(deletingID == gist.id)
+                                Button { editing = gist } label: {
+                                    Label("编辑", systemImage: "pencil")
+                                }
+                            } else {
+                                Button { Task { await unstar(gist) } } label: {
+                                    Label("取消星标", systemImage: "star.slash")
+                                }
+                                .disabled(unstarringID == gist.id)
                             }
                         }
                     }
@@ -58,6 +77,23 @@ struct GistsView: View {
         }
         .appBackground()
         .navigationTitle("Gist")
+        .safeAreaInset(edge: .top) {
+            Picker("范围", selection: $scope) {
+                ForEach(Scope.allCases, id: \.self) { item in
+                    Text(item.title).tag(item)
+                }
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            .accessibilityLabel("Gist 范围")
+        }
+        .onChange(of: scope) { _, _ in
+            loading = true
+            gists = []
+            errorMessage = nil
+            Task { await load() }
+        }
         .toolbar {
             Button { showEditor = true } label: { Image(systemName: "plus") }
                 .iconButtonAccessibility("新建 Gist")
@@ -86,9 +122,28 @@ struct GistsView: View {
     }
 
     private func load() async {
-        do { gists = try await GitHubAPI.shared.gists(); errorMessage = nil }
+        let requested = scope
+        do {
+            let loaded = requested == .mine
+                ? try await GitHubAPI.shared.gists()
+                : try await GitHubAPI.shared.starredGists()
+            // 切范围后旧请求回来不许覆盖新范围的列表
+            guard requested == scope else { return }
+            gists = loaded; errorMessage = nil
+        }
         catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
         loading = false
+    }
+
+    private func unstar(_ gist: Gist) async {
+        guard unstarringID == nil else { return }
+        unstarringID = gist.id
+        defer { unstarringID = nil }
+        do {
+            try await GitHubAPI.shared.unstarGist(id: gist.id)
+            gists.removeAll { $0.id == gist.id }
+        }
+        catch { if !error.isCancellationError { errorMessage = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription } }
     }
 
     private func delete(_ gist: Gist) async {
@@ -102,8 +157,28 @@ struct GistsView: View {
 
 struct GistDetailView: View {
     let gistID: String
+    @EnvironmentObject private var auth: AuthService
     @State private var gist: Gist?
     @State private var errorMessage: String?
+    @State private var isStarred: Bool?
+    @State private var starBusy = false
+    @State private var forkBusy = false
+    @State private var forkedGist: Gist?
+    @State private var comments: [GistComment] = []
+    @State private var commentsLoading = true
+    @State private var commentsError: String?
+    @State private var draft = ""
+    @State private var sending = false
+    @State private var editingComment: GistComment?
+    @State private var editDraft = ""
+    @State private var savingEdit = false
+    @State private var toDeleteComment: GistComment?
+    @State private var deletingCommentID: Int?
+
+    private var isOwn: Bool {
+        GistLogic.isOwnGist(ownerLogin: gist?.owner?.login,
+                            myLogin: auth.user?.login)
+    }
 
     var body: some View {
         ScrollView {
@@ -112,6 +187,10 @@ struct GistDetailView: View {
                     HStack {
                         StatusBadge(text: gist.isPublic ? "公开" : "私密",
                                     color: gist.isPublic ? Theme.green : Theme.orange)
+                        if let owner = gist.owner {
+                            Text(verbatim: "@\(owner.login)")
+                                .font(.caption).foregroundStyle(Theme.textSecondary)
+                        }
                         Text(gist.updatedAt, style: .relative)
                             .font(.caption).foregroundStyle(Theme.textSecondary)
                     }
@@ -137,6 +216,7 @@ struct GistDetailView: View {
                         }
                         .padding(14).cardStyle()
                     }
+                    commentsSection
                 }
                 .padding(16)
             } else if let errorMessage {
@@ -150,7 +230,188 @@ struct GistDetailView: View {
         .appBackground()
         .navigationTitle(gist?.title ?? "Gist")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            if let gist {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { Task { await toggleStar() } } label: {
+                        if starBusy {
+                            ProgressView()
+                        } else {
+                            Image(systemName: isStarred == true ? "star.fill" : "star")
+                        }
+                    }
+                    .disabled(starBusy || isStarred == nil)
+                    .iconButtonAccessibility(isStarred == true ? "取消星标" : "星标")
+                    .accessibilityValue(isStarred == true ? "已星标" : "未星标")
+                    if !isOwn {
+                        Button { Task { await fork() } } label: {
+                            if forkBusy {
+                                ProgressView()
+                            } else {
+                                Image(systemName: "tuningfork")
+                            }
+                        }
+                        .disabled(forkBusy)
+                        .iconButtonAccessibility("Fork 这个 Gist")
+                    }
+                    if let url = gist.htmlUrl {
+                        ShareLink(item: url) {
+                            Image(systemName: "square.and.arrow.up")
+                        }
+                        .iconButtonAccessibility("分享")
+                    }
+                }
+            }
+        }
+        .sheet(item: $forkedGist) { forked in
+            NavigationStack { GistDetailView(gistID: forked.id) }
+        }
+        .sheet(item: $editingComment) { comment in
+            NavigationStack {
+                Form {
+                    Section("评论") {
+                        TextEditor(text: $editDraft)
+                            .frame(minHeight: 120)
+                    }
+                    if let commentsError {
+                        Section { Text(verbatim: commentsError).foregroundStyle(Theme.red) }
+                    }
+                }
+                .navigationTitle("编辑评论")
+                .navigationBarTitleDisplayMode(.inline)
+                .interactiveDismissDisabled(savingEdit)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button("取消") { editingComment = nil }
+                            .disabled(savingEdit)
+                    }
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(savingEdit ? "保存中…" : "保存") {
+                            Task { await saveEdit(comment) }
+                        }
+                        .disabled(savingEdit
+                                  || !GistLogic.isValidCommentBody(editDraft))
+                    }
+                }
+            }
+        }
+        .confirmationDialog("删除这条评论？", isPresented: Binding(
+            get: { toDeleteComment != nil },
+            set: { if !$0 { toDeleteComment = nil } }),
+            titleVisibility: .visible) {
+            Button("删除", role: .destructive) {
+                if let comment = toDeleteComment {
+                    Task { await deleteComment(comment) }
+                }
+                toDeleteComment = nil
+            }
+            Button("取消", role: .cancel) { toDeleteComment = nil }
+        } message: { Text("删掉后找不回来。") }
+        .alert("出错了", isPresented: Binding(
+            get: { errorMessage != nil && gist != nil },
+            set: { if !$0 { errorMessage = nil } })) {
+            Button("好", role: .cancel) { errorMessage = nil }
+        } message: { Text(errorMessage ?? "") }
         .task { await load() }
+    }
+
+    private var commentsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("评论").font(.headline).headingAccessibility()
+            if commentsLoading {
+                ProgressView()
+            } else if comments.isEmpty, let commentsError {
+                ErrorRetryView(message: commentsError) {
+                    commentsLoading = true
+                    Task { await loadComments() }
+                }
+            } else if comments.isEmpty {
+                Text("还没有评论，来写第一条。")
+                    .font(.subheadline).foregroundStyle(Theme.textSecondary)
+            } else {
+                ForEach(comments) { comment in
+                    commentRow(comment)
+                }
+                if let commentsError {
+                    Text(verbatim: commentsError)
+                        .font(.caption).foregroundStyle(Theme.red)
+                }
+            }
+            VStack(alignment: .leading, spacing: 8) {
+                TextEditor(text: $draft)
+                    .frame(minHeight: 72)
+                    .overlay(alignment: .topLeading) {
+                        if draft.isEmpty {
+                            Text("写评论，支持 Markdown…")
+                                .foregroundStyle(Theme.textSecondary)
+                                .padding(.top, 8).padding(.leading, 5)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                    .accessibilityLabel("写评论")
+                HStack {
+                    Spacer()
+                    Button {
+                        Task { await sendComment() }
+                    } label: {
+                        if sending {
+                            ProgressView()
+                        } else {
+                            Label("发表评论", systemImage: "paperplane")
+                        }
+                    }
+                    .buttonStyle(.glass)
+                    .frame(minHeight: 44)
+                    .disabled(sending || !GistLogic.isValidCommentBody(draft))
+                }
+            }
+            .padding(14).cardStyle()
+        }
+    }
+
+    private func commentRow(_ comment: GistComment) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                CachedAsyncImage(url: comment.user?.avatarUrl) { image in
+                    image.resizable().scaledToFill()
+                } placeholder: {
+                    Image(systemName: "person.crop.circle.fill")
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                .frame(width: 28, height: 28)
+                .clipShape(Circle())
+                .decorativeAccessibility()
+                Text(verbatim: comment.user?.login
+                     ?? NSLocalizedString("已注销用户", comment: ""))
+                    .font(.subheadline.weight(.semibold))
+                Text(comment.createdAt, style: .relative)
+                    .font(.caption).foregroundStyle(Theme.textSecondary)
+                if comment.isEdited {
+                    Text("已编辑").font(.caption2)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Spacer()
+                if GistLogic.canModify(comment: comment,
+                                       myLogin: auth.user?.login) {
+                    Menu {
+                        Button {
+                            editDraft = comment.body
+                            commentsError = nil
+                            editingComment = comment
+                        } label: { Label("编辑", systemImage: "pencil") }
+                        Button(role: .destructive) {
+                            toDeleteComment = comment
+                        } label: { Label("删除", systemImage: "trash") }
+                            .disabled(deletingCommentID == comment.id)
+                    } label: {
+                        Image(systemName: "ellipsis.circle")
+                    }
+                    .iconButtonAccessibility("评论操作")
+                }
+            }
+            MarkdownPreview(text: comment.body, embedded: true)
+        }
+        .padding(14).cardStyle()
     }
 
     private func load() async {
@@ -160,6 +421,117 @@ struct GistDetailView: View {
         } catch {
             if !error.isCancellationError {
                 errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+            return
+        }
+        async let star: Void = loadStar()
+        async let list: Void = loadComments()
+        _ = await (star, list)
+    }
+
+    private func loadStar() async {
+        // 星标状态拉不到就不给点（isStarred 为 nil 时按钮禁用），不假装未星标
+        isStarred = try? await GitHubAPI.shared.isGistStarred(id: gistID)
+    }
+
+    private func loadComments() async {
+        do {
+            comments = GistLogic.sortedComments(
+                try await GitHubAPI.shared.gistComments(id: gistID))
+            commentsError = nil
+        } catch {
+            if !error.isCancellationError {
+                commentsError = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+        commentsLoading = false
+    }
+
+    private func toggleStar() async {
+        guard let current = isStarred, !starBusy else { return }
+        starBusy = true
+        defer { starBusy = false }
+        do {
+            if current {
+                try await GitHubAPI.shared.unstarGist(id: gistID)
+            } else {
+                try await GitHubAPI.shared.starGist(id: gistID)
+            }
+            isStarred = !current
+        } catch {
+            if !error.isCancellationError {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func fork() async {
+        guard !forkBusy else { return }
+        forkBusy = true
+        defer { forkBusy = false }
+        do {
+            forkedGist = try await GitHubAPI.shared.forkGist(id: gistID)
+        } catch {
+            if !error.isCancellationError {
+                errorMessage = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func sendComment() async {
+        guard GistLogic.isValidCommentBody(draft), !sending else { return }
+        sending = true
+        defer { sending = false }
+        do {
+            let created = try await GitHubAPI.shared.createGistComment(
+                id: gistID, body: GistLogic.trimmedBody(draft))
+            comments = GistLogic.sortedComments(comments + [created])
+            draft = ""
+            commentsError = nil
+        } catch {
+            // 发送失败保留已输入文字，不让用户重打
+            if !error.isCancellationError {
+                commentsError = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func saveEdit(_ comment: GistComment) async {
+        guard GistLogic.isValidCommentBody(editDraft), !savingEdit else { return }
+        savingEdit = true
+        defer { savingEdit = false }
+        do {
+            let updated = try await GitHubAPI.shared.updateGistComment(
+                id: gistID, commentID: comment.id,
+                body: GistLogic.trimmedBody(editDraft))
+            comments = GistLogic.sortedComments(
+                comments.map { $0.id == updated.id ? updated : $0 })
+            editingComment = nil
+            commentsError = nil
+        } catch {
+            if !error.isCancellationError {
+                commentsError = (error as? LocalizedError)?.errorDescription
+                    ?? error.localizedDescription
+            }
+        }
+    }
+
+    private func deleteComment(_ comment: GistComment) async {
+        guard deletingCommentID == nil else { return }
+        deletingCommentID = comment.id
+        defer { deletingCommentID = nil }
+        do {
+            try await GitHubAPI.shared.deleteGistComment(
+                id: gistID, commentID: comment.id)
+            comments.removeAll { $0.id == comment.id }
+        } catch {
+            if !error.isCancellationError {
+                commentsError = (error as? LocalizedError)?.errorDescription
                     ?? error.localizedDescription
             }
         }

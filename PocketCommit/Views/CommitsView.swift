@@ -11,6 +11,7 @@ struct CommitsView: View {
     @State private var page = 1
     @State private var reachedEnd = false
     @State private var errorMessage: String?
+    @State private var showCompare = false
 
     var body: some View {
         Group {
@@ -64,6 +65,17 @@ struct CommitsView: View {
             }
         }
         .refreshable { await load() }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button { showCompare = true } label: {
+                    Label("提交对比", systemImage: "arrow.left.arrow.right")
+                }
+                .disabled(commits.isEmpty)
+            }
+        }
+        .sheet(isPresented: $showCompare) {
+            CommitCompareView(repo: repo, branch: branch, knownCommits: commits)
+        }
         .task(id: branch) { await load() }
     }
 

@@ -366,6 +366,15 @@ struct SettingsView: View {
                         .background(Theme.surface)
                         .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
                 }
+
+                Toggle(isOn: Binding(
+                    get: { settings.showsWhitespace },
+                    set: { settings.showsWhitespace = $0 })) {
+                    Label("显示空白字符", systemImage: "space")
+                }
+                Text("编辑器里空格显示为圆点、Tab 显示为箭头、行尾空白标橙色，只显示不改文件内容。")
+                    .font(.caption)
+                    .foregroundStyle(Theme.textSecondary)
             } header: {
                 Text("外观")
             } footer: {
@@ -416,6 +425,11 @@ struct SettingsView: View {
             }
 
             Section("关于") {
+                NavigationLink {
+                    HelpView()
+                } label: {
+                    Label("使用帮助", systemImage: "questionmark.circle")
+                }
                 HStack {
                     Text("PocketCommit")
                     Spacer()

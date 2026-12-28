@@ -42,6 +42,11 @@ struct FileView: View {
     }
     @State private var showFileExporter = false
     @State private var exportError: String?
+    @State private var showLineJump = false
+    @State private var lineJumpInput = ""
+    @State private var showFormatDetail = false
+    /// 打开时从原始字节检测的编码（换行统计随编辑实时重算）
+    @State private var fileFormat: FileTextFormat?
     /// 当前内容来自离线缓存时的时间（断网打开看过的文件）
     @State private var cachedAt: Date?
 
@@ -113,6 +118,19 @@ struct FileView: View {
                     .padding(.bottom, 6)
             }
 
+            if let fileFormat, fileFormat.encoding.convertsToUTF8OnSave,
+               !loading, errorMessage == nil {
+                Label(String(format: NSLocalizedString(
+                    "原文件编码为 %@，编辑后提交会转为 UTF-8", comment: ""),
+                    fileFormat.encoding.rawValue),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.caption)
+                    .foregroundStyle(Theme.orange)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 6)
+            }
+
             if showFind && mode != .preview {
                 findBar
             }
@@ -143,13 +161,15 @@ struct FileView: View {
                                        foldedStartLines: foldedStartLines,
                                        onToggleFold: toggleFold,
                                        focusRange: $focusRange,
-                                       fontSize: fontSize, scrollToLine: $scrollToLine)
+                                       fontSize: fontSize, scrollToLine: $scrollToLine,
+                                       showsWhitespace: settings.showsWhitespace)
                     case .edit:
                         CodeEditorView(text: $editedText, language: language,
                                        isEditable: true, searchTerm: findText,
                                        searchOptions: findOptions,
                                        focusRange: $focusRange,
-                                       fontSize: fontSize, scrollToLine: $scrollToLine)
+                                       fontSize: fontSize, scrollToLine: $scrollToLine,
+                                       showsWhitespace: settings.showsWhitespace)
                     }
                 }
             }
@@ -175,6 +195,17 @@ struct FileView: View {
                         Label("Blame", systemImage: "person.text.rectangle")
                     }
                     if !isImage {
+                        Button {
+                            lineJumpInput = ""
+                            showLineJump = true
+                        } label: {
+                            Label("跳转到行…", systemImage: "arrow.turn.down.right")
+                        }
+                        Toggle(isOn: Binding(
+                            get: { settings.showsWhitespace },
+                            set: { settings.showsWhitespace = $0 })) {
+                            Label("显示空白字符", systemImage: "space")
+                        }
                         Button {
                             showSnippetShare = true
                         } label: {
@@ -258,6 +289,12 @@ struct FileView: View {
         }
         .sheet(isPresented: $showSnippetShare) {
             SnippetShareView(repo: repo, branch: branch, path: path, source: editedText)
+        }
+        .sheet(isPresented: $showLineJump) {
+            lineJumpSheet
+        }
+        .sheet(isPresented: $showFormatDetail) {
+            formatDetailSheet
         }
         .fileExporter(isPresented: $showFileExporter,
                       document: RawFileDocument(data: fileData ?? Data()),
@@ -461,26 +498,186 @@ struct FileView: View {
         }
     }
 
-    /// 底部状态条：行数 / 字符 / 字节 + 自动保存状态
+    /// 底部状态条：行数（点按跳转）/ 字符 / 字节 / 编码·换行（点按详情）
+    /// + 自动保存状态；窄屏横向滚动不截断
     private var editorStatusBar: some View {
-        HStack(spacing: 12) {
-            Label(String(format: NSLocalizedString("%lld 行", comment: ""),
-                         EditorStats.lineCount(of: editedText)),
-                  systemImage: "text.line.first.and.arrowtriangle.forward")
-            Label(String(format: NSLocalizedString("%lld 字符", comment: ""),
-                         EditorStats.characterCount(of: editedText)),
-                  systemImage: "character.cursor.ibeam")
-            Text(ByteCountFormatter.string(
-                fromByteCount: Int64(EditorStats.byteCount(of: editedText)),
-                countStyle: .file))
-            Spacer()
-            autosaveIndicator
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 12) {
+                Button {
+                    lineJumpInput = ""
+                    showLineJump = true
+                } label: {
+                    Label(String(format: NSLocalizedString("%lld 行", comment: ""),
+                                 EditorStats.lineCount(of: editedText)),
+                          systemImage: "text.line.first.and.arrowtriangle.forward")
+                }
+                .accessibilityLabel("跳转到行")
+                Label(String(format: NSLocalizedString("%lld 字符", comment: ""),
+                             EditorStats.characterCount(of: editedText)),
+                      systemImage: "character.cursor.ibeam")
+                Text(ByteCountFormatter.string(
+                    fromByteCount: Int64(EditorStats.byteCount(of: editedText)),
+                    countStyle: .file))
+                if let format = currentFormat {
+                    Button {
+                        showFormatDetail = true
+                    } label: {
+                        Label(format.shortLabel, systemImage: "doc.text")
+                            .foregroundStyle(
+                                format.encoding.convertsToUTF8OnSave
+                                    || format.lineEndingKind == .mixed
+                                    ? Theme.orange : Theme.textSecondary)
+                    }
+                    .accessibilityLabel("文件编码与换行符")
+                }
+                autosaveIndicator
+            }
+            .padding(.horizontal, 16)
         }
         .font(.caption)
         .foregroundStyle(Theme.textSecondary)
-        .padding(.horizontal, 16)
         .padding(.vertical, 7)
         .background(Theme.surface.opacity(0.6))
+    }
+
+    /// 当前格式：编码用打开时检测值，换行统计按当前文本实时重算
+    private var currentFormat: FileTextFormat? {
+        fileFormat?.updatingLineEndings(from: editedText)
+    }
+
+    // MARK: 行号跳转
+
+    private var lineJumpSheet: some View {
+        let totalLines = max(1, EditorStats.lineCount(of: editedText))
+        let target = LineJumpLogic.parse(lineJumpInput, totalLines: totalLines)
+        return NavigationStack {
+            VStack(alignment: .leading, spacing: 16) {
+                Text(String(format: NSLocalizedString(
+                    "这个文件共 %lld 行。输入行号，或 42:5 跳到行:列，50%% 跳到全文中间。", comment: ""),
+                    totalLines))
+                    .font(.subheadline)
+                    .foregroundStyle(Theme.textSecondary)
+                TextField("行号", text: $lineJumpInput)
+                    .textFieldStyle(.roundedBorder)
+                    .keyboardType(.numbersAndPunctuation)
+                    .autocapitalization(.none)
+                    .autocorrectionDisabled()
+                    .font(.title3.monospacedDigit())
+                    .onSubmit { if let target { jump(to: target) } }
+                if !lineJumpInput.trimmingCharacters(in: .whitespaces).isEmpty,
+                   target == nil {
+                    Label(String(format: NSLocalizedString(
+                        "无法跳转：请输入 1 到 %lld 之间的行号", comment: ""),
+                        totalLines), systemImage: "exclamationmark.circle")
+                        .font(.caption)
+                        .foregroundStyle(Theme.red)
+                }
+                HStack(spacing: 10) {
+                    Button("首行") { jump(to: .init(line: 1, column: nil)) }
+                    Button("中间") {
+                        jump(to: .init(line: max(1, totalLines / 2), column: nil))
+                    }
+                    Button("末行") { jump(to: .init(line: totalLines, column: nil)) }
+                    Spacer()
+                    Button("跳转") { if let target { jump(to: target) } }
+                        .buttonStyle(.borderedProminent)
+                        .disabled(target == nil)
+                }
+                .font(.subheadline)
+                Spacer()
+            }
+            .padding(16)
+            .appBackground()
+            .navigationTitle("跳转到行")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { showLineJump = false }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func jump(to target: LineJumpLogic.Target) {
+        showLineJump = false
+        // 目标行被折叠藏住时先展开遮挡；带列定位时清折叠保偏移准确
+        if target.column != nil {
+            foldedStartLines = []
+        } else {
+            foldedStartLines = CodeFolding.unfolding(
+                line: target.line, regions: CodeFolding.regions(in: editedText),
+                foldedStarts: foldedStartLines)
+        }
+        if mode == .preview { mode = .code }
+        // 等 sheet 收起、编辑器挂载后再下发目标（同大纲跳转）
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+            if let column = target.column,
+               let offset = LineJumpLogic.utf16Offset(
+                   line: target.line, column: column, in: editedText) {
+                focusRange = NSRange(location: offset, length: 0)
+            } else {
+                scrollToLine = target.line
+            }
+        }
+    }
+
+    // MARK: 编码 / 换行详情
+
+    private var formatDetailSheet: some View {
+        NavigationStack {
+            List {
+                if let format = currentFormat {
+                    Section("编码") {
+                        LabeledContent("检测结果", value: format.encoding.rawValue)
+                        if format.encoding.convertsToUTF8OnSave {
+                            Label("编辑后提交草稿会把文件转为 UTF-8，原编码不会保留。",
+                                  systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(Theme.orange)
+                        } else {
+                            Text("提交草稿时编码不变。")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Section("换行符") {
+                        LabeledContent("LF（Unix）", value: "\(format.lfCount)")
+                        LabeledContent("CRLF（Windows）", value: "\(format.crlfCount)")
+                        LabeledContent("CR（旧 Mac）", value: "\(format.crCount)")
+                        LabeledContent("末尾换行",
+                                       value: format.hasFinalNewline
+                                           ? NSLocalizedString("有", comment: "")
+                                           : NSLocalizedString("没有", comment: ""))
+                        if format.lineEndingKind == .mixed {
+                            Label("这个文件混用了多种换行符，提交前建议统一。",
+                                  systemImage: "exclamationmark.triangle")
+                                .font(.caption)
+                                .foregroundStyle(Theme.orange)
+                        }
+                    }
+                }
+                Section("统计") {
+                    LabeledContent("行数",
+                                   value: "\(EditorStats.lineCount(of: editedText))")
+                    LabeledContent("字符",
+                                   value: "\(EditorStats.characterCount(of: editedText))")
+                    LabeledContent("大小", value: ByteCountFormatter.string(
+                        fromByteCount: Int64(EditorStats.byteCount(of: editedText)),
+                        countStyle: .file))
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle("文件格式")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("完成") { showFormatDetail = false }
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     @ViewBuilder
@@ -618,7 +815,8 @@ struct FileView: View {
                            onToggleFold: toggleFold,
                            focusRange: $focusRange,
                            fontSize: fontSize,
-                           scrollToLine: $scrollToLine)
+                           scrollToLine: $scrollToLine,
+                           showsWhitespace: settings.showsWhitespace)
         }
     }
 
@@ -652,6 +850,7 @@ struct FileView: View {
         if let draft = existingDraft, draft.kind == .create {
             originalText = nil
             editedText = draft.content ?? ""
+            fileFormat = FileTextFormat.decode(Data(editedText.utf8))?.format
             mode = .edit
             RecentFilesStore.shared.record(repoFullName: repo.fullName,
                                            branch: branch, path: path)
@@ -693,7 +892,10 @@ struct FileView: View {
             }
             return
         }
-        guard let text = file.decodedText else {
+        // 从原始字节检测编码：UTF-8/ASCII/BOM/UTF-16/GB18030 等都能打开，
+        // 状态条标明编码，非 UTF-8 编辑提交会转 UTF-8（界面有警告）
+        guard let data = file.decodedData,
+              let decoded = FileTextFormat.decode(data) else {
             // contents 接口对 >1MB 文件不回内容（encoding 为 none），
             // 和二进制区分开，别误导用户
             errorMessage = (file.encoding == "none" || file.size > 1_000_000)
@@ -701,8 +903,9 @@ struct FileView: View {
                 : NSLocalizedString("这是二进制文件，暂不支持在手机上查看和编辑", comment: "")
             return
         }
-        originalText = text
-        editedText = existingDraft?.content ?? text
+        fileFormat = decoded.format
+        originalText = decoded.text
+        editedText = existingDraft?.content ?? decoded.text
         mode = hasPreview ? .preview : .code
         RecentFilesStore.shared.record(repoFullName: repo.fullName,
                                        branch: branch, path: path)

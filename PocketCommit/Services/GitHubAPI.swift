@@ -508,15 +508,24 @@ final class GitHubAPI {
         return resp.items
     }
 
-    /// POST /user/repos
+    /// POST /user/repos。gitignoreTemplate / licenseTemplate 是 GitHub
+    /// 官方模板名，选了模板 GitHub 会生成对应文件并产生初始提交。
     func createRepository(name: String, description: String,
-                          isPrivate: Bool, autoInit: Bool) async throws -> Repository {
+                          isPrivate: Bool, autoInit: Bool,
+                          gitignoreTemplate: String = "",
+                          licenseTemplate: String = "") async throws -> Repository {
         var payload: [String: Any] = [
             "name": name,
             "private": isPrivate,
             "auto_init": autoInit
         ]
         if !description.isEmpty { payload["description"] = description }
+        if !gitignoreTemplate.isEmpty {
+            payload["gitignore_template"] = gitignoreTemplate
+        }
+        if !licenseTemplate.isEmpty {
+            payload["license_template"] = licenseTemplate
+        }
         return try await send(makeRequest("user/repos", method: "POST",
                                           body: jsonBody(payload)))
     }
@@ -825,6 +834,60 @@ final class GitHubAPI {
         try await sendNoContent(makeRequest("gists/\(enc(id))", method: "DELETE"))
     }
 
+    /// GET /gists/starred：我星标过的 Gist。
+    func starredGists() async throws -> [Gist] {
+        try await send(makeRequest("gists/starred",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// GET /gists/{id}/star：204 已星标，404 未星标（同仓库星标的判定方式）。
+    func isGistStarred(id: String) async throws -> Bool {
+        let request = try makeRequest("gists/\(enc(id))/star")
+        let (data, response) = try await perform(request)
+        guard let http = response as? HTTPURLResponse else {
+            throw GitHubError.invalidResponse
+        }
+        if http.statusCode == 204 { return true }
+        if http.statusCode == 404 { return false }
+        try check(response: response, data: data)
+        return false
+    }
+
+    func starGist(id: String) async throws {
+        try await sendNoContent(makeRequest("gists/\(enc(id))/star", method: "PUT"))
+    }
+
+    func unstarGist(id: String) async throws {
+        try await sendNoContent(makeRequest("gists/\(enc(id))/star", method: "DELETE"))
+    }
+
+    /// POST /gists/{id}/forks：把别人的 Gist 复制一份到自己名下，返回新 Gist。
+    func forkGist(id: String) async throws -> Gist {
+        try await send(makeRequest("gists/\(enc(id))/forks", method: "POST"))
+    }
+
+    func gistComments(id: String) async throws -> [GistComment] {
+        try await send(makeRequest("gists/\(enc(id))/comments",
+                                   query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    func createGistComment(id: String, body: String) async throws -> GistComment {
+        try await send(makeRequest("gists/\(enc(id))/comments", method: "POST",
+                                   body: try jsonBody(["body": body])))
+    }
+
+    func updateGistComment(id: String, commentID: Int,
+                           body: String) async throws -> GistComment {
+        try await send(makeRequest("gists/\(enc(id))/comments/\(commentID)",
+                                   method: "PATCH",
+                                   body: try jsonBody(["body": body])))
+    }
+
+    func deleteGistComment(id: String, commentID: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "gists/\(enc(id))/comments/\(commentID)", method: "DELETE"))
+    }
+
     // MARK: - 仓库设置
 
     func updateRepository(repo: Repository, description: String?, homepage: String?,
@@ -903,6 +966,13 @@ final class GitHubAPI {
     func setMilestoneState(repo: Repository, number: Int, state: String) async throws -> Milestone {
         try await send(makeRequest("repos/\(repo.fullName)/milestones/\(number)",
                                    method: "PATCH", body: try jsonBody(["state": state])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/milestones/{number}
+    /// 删掉后挂着它的 Issue/PR 只是失去里程碑，本身不受影响。
+    func deleteMilestone(repo: Repository, number: Int) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/milestones/\(number)", method: "DELETE"))
     }
 
     // MARK: - PR 审查
@@ -1004,6 +1074,68 @@ final class GitHubAPI {
     /// GET /repos/{owner}/{repo}/traffic/clones（近 14 天，需 push 权限，否则 403）
     func trafficClones(repo: Repository) async throws -> TrafficClones {
         try await send(makeRequest("repos/\(repo.fullName)/traffic/clones"))
+    }
+
+    /// GET /repos/{owner}/{repo}/traffic/popular/referrers
+    /// 近 14 天访客来源 Top 10，需 push 权限，否则 403。
+    func trafficReferrers(repo: Repository) async throws -> [TrafficReferrer] {
+        try await send(makeRequest("repos/\(repo.fullName)/traffic/popular/referrers"))
+    }
+
+    /// GET /repos/{owner}/{repo}/traffic/popular/paths
+    /// 近 14 天热门页面 Top 10，需 push 权限，否则 403。
+    func trafficPaths(repo: Repository) async throws -> [TrafficPath] {
+        try await send(makeRequest("repos/\(repo.fullName)/traffic/popular/paths"))
+    }
+
+    // MARK: - Pages / 统计
+
+    /// GET /repos/{owner}/{repo}/pages，没启用时 404 → nil（不是错误）。
+    func pages(repo: Repository) async throws -> RepoPages? {
+        do {
+            return try await send(makeRequest("repos/\(repo.fullName)/pages"))
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+    }
+
+    /// POST /repos/{owner}/{repo}/pages，从分支目录启用（legacy 构建）。
+    /// 私有仓库 Pages 需要付费计划等限制时 GitHub 会拒绝，原因原样抛出。
+    func enablePages(repo: Repository, branch: String, path: String) async throws -> RepoPages {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pages", method: "POST",
+            body: jsonBody(["source": ["branch": branch, "path": path]])))
+    }
+
+    /// PUT /repos/{owner}/{repo}/pages，改发布分支/目录。
+    func updatePagesSource(repo: Repository, branch: String, path: String) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/pages", method: "PUT",
+            body: jsonBody(["source": ["branch": branch, "path": path]])))
+    }
+
+    /// DELETE /repos/{owner}/{repo}/pages，停用 Pages（站点下线，仓库文件不动）。
+    func disablePages(repo: Repository) async throws {
+        try await sendNoContent(makeRequest(
+            "repos/\(repo.fullName)/pages", method: "DELETE"))
+    }
+
+    /// GET /repos/{owner}/{repo}/pages/builds/latest，从没构建过时 404 → nil。
+    func latestPagesBuild(repo: Repository) async throws -> PagesBuild? {
+        do {
+            return try await send(makeRequest(
+                "repos/\(repo.fullName)/pages/builds/latest"))
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+    }
+
+    /// 最近 100 次运行 + 总数，给 Actions 用量统计用（样本口径界面明说）。
+    func runsSample(repo: Repository) async throws -> (runs: [WorkflowRun], total: Int) {
+        let resp: WorkflowRunsResponse = try await send(makeRequest(
+            "repos/\(repo.fullName)/actions/runs",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+        return (resp.workflowRuns, resp.totalCount)
     }
 
     // MARK: - Fork / 模板生成
@@ -1797,6 +1929,35 @@ final class GitHubAPI {
         return calendar
     }
 
+    /// 用户身份徽章标记。成就徽章（Achievements）没有公开接口，
+    /// 只能网页看；这里拿 GraphQL User 上真实存在的身份标记。
+    func profileHighlights(login: String) async throws -> ProfileHighlights {
+        struct Response: Decodable {
+            let user: ProfileHighlights?
+        }
+        let query = """
+        query($login: String!) {
+          user(login: $login) {
+            isGitHubStar
+            isCampusExpert
+            isDeveloperProgramMember
+            isEmployee
+            isHireable
+            hasSponsorsListing
+            pronouns
+            twitterUsername
+            status { emoji message indicatesLimitedAvailability }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query, variables: ["login": login])
+        guard let highlights = response.user else {
+            throw GitHubError.http(404, NSLocalizedString("用户不存在", comment: ""))
+        }
+        return highlights
+    }
+
     // MARK: - 仓库活动动态
 
     /// GET /repos/{owner}/{repo}/events
@@ -1997,5 +2158,405 @@ extension GitHubAPI {
         try await send(makeRequest("repos/\(repo.fullName)/actions/caches",
                                    method: "DELETE",
                                    query: [URLQueryItem(name: "key", value: key)]))
+    }
+
+    // MARK: - Issue / PR 模板与 CODEOWNERS
+
+    /// GET /repos/{owner}/{repo}/contents/{path} 列目录。
+    /// 路径不存在时 GitHub 返回 404，原样抛出由调用方判断。
+    func directoryContents(repo: Repository, path: String,
+                           branch: String) async throws -> [RepoContentEntry] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/contents/\(encPath(path))",
+            query: [URLQueryItem(name: "ref", value: branch)]))
+    }
+
+    /// 读一个文本文件，不存在返回 nil，其他错误原样抛。
+    private func optionalTextFile(repo: Repository, path: String,
+                                  branch: String) async throws -> String? {
+        do {
+            return try await fileContent(repo: repo, path: path,
+                                         branch: branch).decodedText
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+    }
+
+    /// 仓库的 Issue 模板列表 + 是否允许空白 Issue。
+    /// 先看 .github/ISSUE_TEMPLATE/ 目录，没有再找单个模板文件；
+    /// 都没有就返回空列表（不是错误，界面按无模板处理）。
+    func issueTemplates(repo: Repository, branch: String) async throws
+        -> (templates: [IssueTemplate], blankIssuesEnabled: Bool) {
+        var blankEnabled = true
+        do {
+            let entries = try await directoryContents(
+                repo: repo, path: ".github/ISSUE_TEMPLATE", branch: branch)
+            var templates: [IssueTemplate] = []
+            for entry in entries where entry.type == "file" {
+                let name = entry.name.lowercased()
+                if name == "config.yml" || name == "config.yaml" {
+                    if let text = try await optionalTextFile(
+                        repo: repo, path: entry.path, branch: branch) {
+                        blankEnabled = IssueTemplateParser
+                            .blankIssuesEnabled(configContent: text)
+                    }
+                    continue
+                }
+                guard IssueTemplateParser.isTemplateFile(path: entry.path),
+                      templates.count < 20,
+                      let text = try await optionalTextFile(
+                        repo: repo, path: entry.path, branch: branch)
+                else { continue }
+                templates.append(IssueTemplateParser.parse(
+                    path: entry.path, content: text))
+            }
+            return (templates.sorted { $0.name < $1.name }, blankEnabled)
+        } catch let error as GitHubError where error.isNotFound {
+            // 没有模板目录，再找单个模板文件
+            for candidate in [".github/ISSUE_TEMPLATE.md",
+                              "ISSUE_TEMPLATE.md",
+                              "docs/ISSUE_TEMPLATE.md"] {
+                if let text = try await optionalTextFile(
+                    repo: repo, path: candidate, branch: branch) {
+                    return ([IssueTemplateParser.parse(
+                        path: candidate, content: text)], true)
+                }
+            }
+            return ([], true)
+        }
+    }
+
+    /// PR 模板正文。GitHub 认 .github/、根目录、docs/ 三处，
+    /// 也支持 .github/PULL_REQUEST_TEMPLATE/ 目录放多个（这里取第一个）。
+    func pullRequestTemplate(repo: Repository,
+                             branch: String) async throws -> String? {
+        for candidate in [".github/pull_request_template.md",
+                          ".github/PULL_REQUEST_TEMPLATE.md",
+                          "pull_request_template.md",
+                          "docs/pull_request_template.md"] {
+            if let text = try await optionalTextFile(
+                repo: repo, path: candidate, branch: branch),
+               !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return text
+            }
+        }
+        do {
+            let entries = try await directoryContents(
+                repo: repo, path: ".github/PULL_REQUEST_TEMPLATE",
+                branch: branch)
+            if let first = entries.first(where: {
+                $0.type == "file" && $0.name.lowercased().hasSuffix(".md")
+            }) {
+                return try await optionalTextFile(
+                    repo: repo, path: first.path, branch: branch)
+            }
+        } catch let error as GitHubError where error.isNotFound {
+            return nil
+        }
+        return nil
+    }
+
+    /// CODEOWNERS 文件（根目录 / .github/ / docs/ 三处 GitHub 都认）。
+    /// 返回实际路径和解析后的规则；没有这个文件返回 nil。
+    func codeOwners(repo: Repository, branch: String) async throws
+        -> (path: String, rules: [CodeOwnerRule])? {
+        for candidate in ["CODEOWNERS", ".github/CODEOWNERS",
+                          "docs/CODEOWNERS"] {
+            if let text = try await optionalTextFile(
+                repo: repo, path: candidate, branch: branch) {
+                return (candidate, CodeOwnersParser.parse(text))
+            }
+        }
+        return nil
+    }
+
+    // MARK: - 安全：Dependabot 警报 / 安全公告 / 规则集 / 赞助 / 依赖图
+
+    /// GET /repos/{owner}/{repo}/dependabot/alerts
+    /// 需要仓库管理员或安全权限；没权限 GitHub 回 403/404，
+    /// 界面显示「需要管理员权限」空状态，不当普通错误刷。
+    /// state 传 nil 拉全部（open 在界面排前面），最多前 100 条。
+    func dependabotAlerts(repo: Repository,
+                          state: String? = nil) async throws -> [DependabotAlert] {
+        var query = [URLQueryItem(name: "per_page", value: "100"),
+                     URLQueryItem(name: "sort", value: "created"),
+                     URLQueryItem(name: "direction", value: "desc")]
+        if let state {
+            query.append(URLQueryItem(name: "state", value: state))
+        }
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/dependabot/alerts", query: query))
+    }
+
+    /// GET /repos/{owner}/{repo}/security-advisories
+    /// 仓库自己的安全公告（GHSA）；草稿/分诊中的只有有权限的人看得到。
+    func securityAdvisories(repo: Repository) async throws -> [RepoSecurityAdvisory] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/security-advisories",
+            query: [URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/rulesets?includes_parents=true
+    /// 连组织/企业继承下来的规则集一起拉，界面标明来源。
+    func rulesets(repo: Repository) async throws -> [RulesetSummary] {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/rulesets",
+            query: [URLQueryItem(name: "includes_parents", value: "true"),
+                    URLQueryItem(name: "per_page", value: "100")]))
+    }
+
+    /// GET /repos/{owner}/{repo}/rulesets/{id}（含继承规则集的详情）
+    func ruleset(repo: Repository, id: Int) async throws -> RulesetDetail {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/rulesets/\(id)"))
+    }
+
+    /// .github/FUNDING.yml 赞助链接。GitHub 只认 .github/ 下这个文件
+    /// （.yml/.yaml 都行）；没有返回空数组，不是错误。
+    func fundingLinks(repo: Repository,
+                      branch: String) async throws -> [FundingLink] {
+        for candidate in [".github/FUNDING.yml", ".github/FUNDING.yaml"] {
+            if let text = try await optionalTextFile(
+                repo: repo, path: candidate, branch: branch) {
+                return FundingParser.parse(text)
+            }
+        }
+        return []
+    }
+
+    /// 仓库所有者的 GitHub Sponsors 概况（REST 没有，走 GraphQL）。
+    /// 所有者可能是用户也可能是组织，用 repositoryOwner 统一查；
+    /// 没开通赞助时 isSponsorable=false，界面如实说明。
+    func sponsorInfo(ownerLogin: String) async throws -> SponsorInfo {
+        struct Response: Decodable {
+            struct OwnerBox: Decodable {
+                let isSponsorable: Bool?
+                let sponsorshipsAsMaintainer: Conn?
+                struct Conn: Decodable {
+                    let totalCount: Int
+                    let nodes: [SponsorshipEntry]?
+                }
+            }
+            let repositoryOwner: OwnerBox?
+        }
+        let query = """
+        query($login: String!) {
+          repositoryOwner(login: $login) {
+            ... on User {
+              isSponsorable
+              sponsorshipsAsMaintainer(first: 50) {
+                totalCount
+                nodes {
+                  createdAt privacyLevel isActive
+                  sponsorEntity {
+                    __typename
+                    ... on User { login avatarUrl }
+                    ... on Organization { login avatarUrl }
+                  }
+                  tier { name monthlyPriceInDollars isOneTime }
+                }
+              }
+            }
+            ... on Organization {
+              isSponsorable
+              sponsorshipsAsMaintainer(first: 50) {
+                totalCount
+                nodes {
+                  createdAt privacyLevel isActive
+                  sponsorEntity {
+                    __typename
+                    ... on User { login avatarUrl }
+                    ... on Organization { login avatarUrl }
+                  }
+                  tier { name monthlyPriceInDollars isOneTime }
+                }
+              }
+            }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query, variables: ["login": ownerLogin])
+        guard let owner = response.repositoryOwner else {
+            throw GitHubError.http(404, NSLocalizedString("找不到这个账号", comment: ""))
+        }
+        return SponsorInfo(
+            isSponsorable: owner.isSponsorable ?? false,
+            totalCount: owner.sponsorshipsAsMaintainer?.totalCount ?? 0,
+            entries: owner.sponsorshipsAsMaintainer?.nodes ?? [])
+    }
+
+    /// 依赖图清单（REST 没有，走 GraphQL dependencyGraphManifests）。
+    /// 仓库没开启依赖图或没有清单文件时返回空数组，
+    /// 界面显示说明空状态；每个清单最多回前 100 条依赖。
+    func dependencyManifests(repo: Repository) async throws -> [DependencyManifest] {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct Conn: Decodable {
+                    let nodes: [DependencyManifest]?
+                }
+                let dependencyGraphManifests: Conn?
+            }
+            let repository: RepoBox?
+        }
+        let query = """
+        query($owner: String!, $name: String!) {
+          repository(owner: $owner, name: $name) {
+            dependencyGraphManifests(first: 50) {
+              nodes {
+                filename blobPath dependenciesCount
+                dependencies(first: 100) {
+                  totalCount
+                  nodes {
+                    packageName requirements packageManager hasDependencies
+                    repository { nameWithOwner url }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        let (owner, name) = splitFullName(repo)
+        let response: Response = try await graphql(
+            query: query, variables: ["owner": owner, "name": name])
+        return response.repository?.dependencyGraphManifests?.nodes ?? []
+    }
+
+    // MARK: - 项目看板 Projects（GraphQL projectsV2，REST 没有新版看板）
+
+    /// 仓库关联的项目看板（前 20 个，按更新时间倒序）。
+    /// 没关联任何项目时返回空数组，界面显示说明空状态。
+    func projects(repo: Repository) async throws -> [ProjectSummary] {
+        struct Response: Decodable {
+            struct RepoBox: Decodable {
+                struct Conn: Decodable {
+                    let totalCount: Int?
+                    let nodes: [ProjectSummary]?
+                }
+                let projectsV2: Conn?
+            }
+            let repository: RepoBox?
+        }
+        let query = """
+        query($owner: String!, $name: String!) {
+          repository(owner: $owner, name: $name) {
+            projectsV2(first: 20,
+                       orderBy: {field: UPDATED_AT, direction: DESC}) {
+              totalCount
+              nodes {
+                id number title shortDescription url closed public updatedAt
+                items { totalCount }
+              }
+            }
+          }
+        }
+        """
+        let (owner, name) = splitFullName(repo)
+        let response: Response = try await graphql(
+            query: query, variables: ["owner": owner, "name": name])
+        return ProjectBoardLogic.sorted(
+            response.repository?.projectsV2?.nodes ?? [])
+    }
+
+    /// 一个看板的前 100 张卡片（含 Status 单选字段值，分组在纯逻辑里做）。
+    /// 返回 (卡片, 总数)，超过 100 张时界面如实说明只显示前 100。
+    func projectItems(projectID: String) async throws -> ([ProjectItem], Int) {
+        struct Response: Decodable {
+            struct NodeBox: Decodable {
+                struct Conn: Decodable {
+                    let totalCount: Int?
+                    let nodes: [ProjectItem]?
+                }
+                let items: Conn?
+            }
+            let node: NodeBox?
+        }
+        let query = """
+        query($id: ID!) {
+          node(id: $id) {
+            ... on ProjectV2 {
+              items(first: 100) {
+                totalCount
+                nodes {
+                  id type isArchived
+                  content {
+                    __typename
+                    ... on Issue { number title state url }
+                    ... on PullRequest { number title state url }
+                    ... on DraftIssue { title }
+                  }
+                  fieldValues(first: 20) {
+                    nodes {
+                      __typename
+                      ... on ProjectV2ItemFieldSingleSelectValue {
+                        name
+                        field {
+                          ... on ProjectV2SingleSelectField { name }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query, variables: ["id": projectID])
+        guard let conn = response.node?.items else {
+            throw GitHubError.http(404, NSLocalizedString(
+                "项目不存在或无权查看", comment: ""))
+        }
+        let items = conn.nodes ?? []
+        return (items, conn.totalCount ?? items.count)
+    }
+}
+
+// MARK: - 文件树最后提交 / 任意两提交对比 / 贡献者周统计
+
+extension GitHubAPI {
+    /// 某路径（文件或文件夹）在该分支的最后一次提交。
+    /// GET /repos/{}/commits?sha={branch}&path={path}&per_page=1
+    /// 没有提交记录（草稿新文件）返回 nil，不是错误。
+    func lastCommit(repo: Repository, path: String,
+                    branch: String) async throws -> CommitSummary? {
+        let items: [CommitSummary] = try await send(makeRequest(
+            "repos/\(repo.fullName)/commits", query: [
+                URLQueryItem(name: "sha", value: branch),
+                URLQueryItem(name: "path", value: path),
+                URLQueryItem(name: "per_page", value: "1")
+            ]))
+        return items.first
+    }
+
+    /// 任意两个提交/分支/Tag 对比，与分支比较同一接口。
+    /// GET /repos/{}/compare/{base}...{head}，ref 整段编码（含斜杠的分支名）。
+    func compareRefs(repo: Repository, base: String,
+                     head: String) async throws -> CompareResult {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/compare/\(enc(base))...\(enc(head))"))
+    }
+
+    /// GET /repos/{}/stats/contributors：每位贡献者总提交与逐周增删行/提交数。
+    /// GitHub 首次常回 202（正在计算）→ 返回 (空, true) 让界面如实说明；
+    /// 空仓库 204 → (空, false)。
+    func contributorActivity(repo: Repository) async throws
+        -> (activity: [ContributorActivity], computing: Bool) {
+        let request = try makeRequest(
+            "repos/\(repo.fullName)/stats/contributors")
+        let (data, response) = try await perform(request)
+        let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+        if code == 202 { return ([], true) }
+        if code == 204 { return ([], false) }
+        try check(response: response, data: data)
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        do {
+            return (try decoder.decode([ContributorActivity].self, from: data), false)
+        } catch {
+            throw GitHubError.invalidResponse
+        }
     }
 }
