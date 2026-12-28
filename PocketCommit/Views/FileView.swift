@@ -162,15 +162,15 @@ struct FileView: View {
                                        foldedStartLines: foldedStartLines,
                                        onToggleFold: toggleFold,
                                        focusRange: $focusRange,
-                                       fontSize: fontSize, scrollToLine: $scrollToLine,
-                                       showsWhitespace: settings.showsWhitespace)
+                                       showsWhitespace: settings.showsWhitespace,
+                                       fontSize: fontSize, scrollToLine: $scrollToLine)
                     case .edit:
                         CodeEditorView(text: $editedText, language: language,
                                        isEditable: true, searchTerm: findText,
                                        searchOptions: findOptions,
                                        focusRange: $focusRange,
-                                       fontSize: fontSize, scrollToLine: $scrollToLine,
-                                       showsWhitespace: settings.showsWhitespace)
+                                       showsWhitespace: settings.showsWhitespace,
+                                       fontSize: fontSize, scrollToLine: $scrollToLine)
                     }
                 }
             }
@@ -182,107 +182,7 @@ struct FileView: View {
         .appBackground()
         .navigationTitle((path as NSString).lastPathComponent)
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                Menu {
-                    NavigationLink {
-                        FileHistoryView(repo: repo, branch: branch, path: path)
-                    } label: {
-                        Label("文件历史", systemImage: "clock.arrow.circlepath")
-                    }
-                    NavigationLink {
-                        BlameView(repo: repo, branch: branch, path: path)
-                    } label: {
-                        Label("Blame", systemImage: "person.text.rectangle")
-                    }
-                    if !isImage {
-                        Button {
-                            lineJumpInput = ""
-                            showLineJump = true
-                        } label: {
-                            Label("跳转到行…", systemImage: "arrow.turn.down.right")
-                        }
-                        Toggle(isOn: Binding(
-                            get: { settings.showsWhitespace },
-                            set: { settings.showsWhitespace = $0 })) {
-                            Label("显示空白字符", systemImage: "space")
-                        }
-                        Button {
-                            showSnippetShare = true
-                        } label: {
-                            Label("分享代码片段", systemImage: "text.quote")
-                        }
-                        Button {
-                            showBookmarks = true
-                        } label: {
-                            Label("书签", systemImage: "bookmark")
-                        }
-                    }
-                    Button {
-                        showFileExporter = true
-                    } label: {
-                        Label("下载此文件", systemImage: "arrow.down.doc")
-                    }
-                    .disabled(fileData == nil)
-                    if let tempURL = tempFileURL() {
-                        ShareLink(item: tempURL) {
-                            Label("分享此文件", systemImage: "square.and.arrow.up")
-                        }
-                    }
-                    if let url = ShareTools.filePermalink(
-                        repoFullName: repo.fullName, branch: branch, path: path) {
-                        Link(destination: url) {
-                            Label("在 GitHub 网页打开", systemImage: "safari")
-                        }
-                    }
-                    Divider()
-                    RepoShareMenuItems(repo: repo)
-                } label: {
-                    Image(systemName: "ellipsis.circle")
-                }
-                .iconButtonAccessibility("更多操作")
-                if !isImage && mode == .code {
-                    Menu {
-                        Button {
-                            foldedStartLines = Set(foldRegions.map(\.startLine))
-                        } label: {
-                            Label("全部折叠", systemImage: "rectangle.compress.vertical")
-                        }
-                        .disabled(foldRegions.isEmpty)
-                        Button {
-                            foldedStartLines = []
-                        } label: {
-                            Label("全部展开", systemImage: "rectangle.expand.vertical")
-                        }
-                        .disabled(foldedStartLines.isEmpty)
-                    } label: {
-                        Image(systemName: "chevron.up.chevron.down")
-                    }
-                    .accessibilityLabel("代码折叠")
-                }
-                if !isImage {
-                    Button {
-                        outlineSymbols = SymbolOutline.parse(
-                            source: editedText, language: language)
-                        showOutline = true
-                    } label: { Image(systemName: "list.bullet.indent") }
-                        .accessibilityLabel("大纲")
-                    Button {
-                        showFind.toggle()
-                    } label: { Image(systemName: "magnifyingglass") }
-                        .iconButtonAccessibility("查找")
-                }
-                if mode == .edit {
-                    Button {
-                        saveDraft()
-                    } label: {
-                        Label(savedFlash ? "已存草稿" : "存草稿",
-                              systemImage: savedFlash ? "checkmark" : "tray.and.arrow.down")
-                    }
-                    .disabled(!isDirty && existingDraft == nil)
-                }
-            }
-        }
+        .toolbar { fileToolbar }
         .task {
             await load()
             if let initialLine, initialLine > 0, errorMessage == nil, !isImage {
@@ -346,6 +246,127 @@ struct FileView: View {
             // 不能只认编辑模式（loading/加载失败时 isDirty 为 false，不会误存）
             if !loading && errorMessage == nil && isDirty { saveDraft() }
         }
+    }
+
+
+    // MARK: 工具栏（拆分避免 body 表达式过大编译超时）
+
+    @ToolbarContentBuilder
+    private var fileToolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            moreMenu
+            foldMenu
+            toolbarActions
+        }
+    }
+
+    @ViewBuilder
+    private var moreMenu: some View {
+                Menu {
+                    NavigationLink {
+                        FileHistoryView(repo: repo, branch: branch, path: path)
+                    } label: {
+                        Label("文件历史", systemImage: "clock.arrow.circlepath")
+                    }
+                    NavigationLink {
+                        BlameView(repo: repo, branch: branch, path: path)
+                    } label: {
+                        Label("Blame", systemImage: "person.text.rectangle")
+                    }
+                    if !isImage {
+                        Button {
+                            lineJumpInput = ""
+                            showLineJump = true
+                        } label: {
+                            Label("跳转到行…", systemImage: "arrow.turn.down.right")
+                        }
+                        Toggle(isOn: Binding(
+                            get: { settings.showsWhitespace },
+                            set: { settings.showsWhitespace = $0 })) {
+                            Label("显示空白字符", systemImage: "space")
+                        }
+                        Button {
+                            showSnippetShare = true
+                        } label: {
+                            Label("分享代码片段", systemImage: "text.quote")
+                        }
+                        Button {
+                            showBookmarks = true
+                        } label: {
+                            Label("书签", systemImage: "bookmark")
+                        }
+                    }
+                    Button {
+                        showFileExporter = true
+                    } label: {
+                        Label("下载此文件", systemImage: "arrow.down.doc")
+                    }
+                    .disabled(fileData == nil)
+                    if let tempURL = tempFileURL() {
+                        ShareLink(item: tempURL) {
+                            Label("分享此文件", systemImage: "square.and.arrow.up")
+                        }
+                    }
+                    if let url = ShareTools.filePermalink(
+                        repoFullName: repo.fullName, branch: branch, path: path) {
+                        Link(destination: url) {
+                            Label("在 GitHub 网页打开", systemImage: "safari")
+                        }
+                    }
+                    Divider()
+                    RepoShareMenuItems(repo: repo)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .iconButtonAccessibility("更多操作")
+    }
+
+    @ViewBuilder
+    private var foldMenu: some View {
+                if !isImage && mode == .code {
+                    Menu {
+                        Button {
+                            foldedStartLines = Set(foldRegions.map(\.startLine))
+                        } label: {
+                            Label("全部折叠", systemImage: "rectangle.compress.vertical")
+                        }
+                        .disabled(foldRegions.isEmpty)
+                        Button {
+                            foldedStartLines = []
+                        } label: {
+                            Label("全部展开", systemImage: "rectangle.expand.vertical")
+                        }
+                        .disabled(foldedStartLines.isEmpty)
+                    } label: {
+                        Image(systemName: "chevron.up.chevron.down")
+                    }
+                    .accessibilityLabel("代码折叠")
+                }
+    }
+
+    @ViewBuilder
+    private var toolbarActions: some View {
+                if !isImage {
+                    Button {
+                        outlineSymbols = SymbolOutline.parse(
+                            source: editedText, language: language)
+                        showOutline = true
+                    } label: { Image(systemName: "list.bullet.indent") }
+                        .accessibilityLabel("大纲")
+                    Button {
+                        showFind.toggle()
+                    } label: { Image(systemName: "magnifyingglass") }
+                        .iconButtonAccessibility("查找")
+                }
+                if mode == .edit {
+                    Button {
+                        saveDraft()
+                    } label: {
+                        Label(savedFlash ? "已存草稿" : "存草稿",
+                              systemImage: savedFlash ? "checkmark" : "tray.and.arrow.down")
+                    }
+                    .disabled(!isDirty && existingDraft == nil)
+                }
     }
 
     // MARK: 查找替换栏
@@ -770,9 +791,9 @@ struct FileView: View {
                            foldedStartLines: foldedStartLines,
                            onToggleFold: toggleFold,
                            focusRange: $focusRange,
+                           showsWhitespace: settings.showsWhitespace,
                            fontSize: fontSize,
-                           scrollToLine: $scrollToLine,
-                           showsWhitespace: settings.showsWhitespace)
+                           scrollToLine: $scrollToLine)
         }
     }
 

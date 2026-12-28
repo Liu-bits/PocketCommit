@@ -22,7 +22,7 @@ struct FollowingFeedView: View {
     @State private var errorMessage: String?
 
     private var filtered: [RepoEvent] { FeedLogic.filtered(events, by: filter) }
-    private var groups: [(day: FeedDay, events: [RepoEvent])] {
+    private var groups: [FeedDayGroup] {
         FeedLogic.groupedByDay(filtered)
     }
     private var counts: [FeedFilter: Int] { FeedLogic.counts(in: events) }
