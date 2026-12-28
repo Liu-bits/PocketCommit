@@ -1009,6 +1009,23 @@
         }
       }
     },
+    "%lld 个二进制/媒体文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld binary/media files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个二进制/媒体文件"
+          }
+        }
+      }
+    },
     "%lld 个仓库": {
       "localizations": {
         "en": {
@@ -1041,6 +1058,23 @@
         }
       }
     },
+    "%lld 个图片文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld image files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个图片文件"
+          }
+        }
+      }
+    },
     "%lld 个大文件合计": {
       "localizations": {
         "en": {
@@ -1053,6 +1087,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个大文件合计"
+          }
+        }
+      }
+    },
+    "%lld 个字体文件 · 约 %lld 个字体族": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld font files · about %lld families"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个字体文件 · 约 %lld 个字体族"
+          }
+        }
+      }
+    },
+    "%lld 个字体超过 1 MB，网页或移动端可考虑子集化或改用 woff2。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fonts are over 1 MB; for web or mobile, consider subsetting or woff2."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个字体超过 1 MB，网页或移动端可考虑子集化或改用 woff2。"
           }
         }
       }
@@ -1089,6 +1157,38 @@
         }
       }
     },
+    "%lld 个数据文件": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld data files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个数据文件"
+          }
+        }
+      }
+    },
+    "%lld 个数据文件超过 1 MB（其中 %lld 个超过 10 MB），大文件进仓库会让克隆变慢，可考虑 Git LFS 或移出仓库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld data files are over 1 MB (%lld over 10 MB). Large files slow down clones; consider Git LFS or moving them out of the repo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个数据文件超过 1 MB（其中 %lld 个超过 10 MB），大文件进仓库会让克隆变慢，可考虑 Git LFS 或移出仓库。"
+          }
+        }
+      }
+    },
     "%lld 个文件": {
       "localizations": {
         "en": {
@@ -1121,6 +1221,22 @@
         }
       }
     },
+    "%lld 个文件 · %lld 类": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files · %lld types"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件 · %lld 类"
+          }
+        }
+      }
+    },
     "%lld 个文件 · 共 %lld 行 · 注释 %lld · 空行 %lld": {
       "localizations": {
         "en": {
@@ -1137,6 +1253,39 @@
         }
       }
     },
+    "%lld 个文件没能从路径看出语言（默认语言或命名不合约定），只报文件不猜。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The language of %lld files could not be read from their paths (default language or unconventional naming); they are listed without guessing."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件没能从路径看出语言（默认语言或命名不合约定），只报文件不猜。"
+          }
+        }
+      }
+    },
+    "%lld 个文件超过 10 MB（其中 %lld 个超过 50 MB），克隆会明显变慢，可考虑 Git LFS 或移出仓库。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files are over 10 MB (%lld over 50 MB); cloning will be noticeably slower — consider Git LFS or moving them out of the repo."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个文件超过 10 MB（其中 %lld 个超过 50 MB），克隆会明显变慢，可考虑 Git LFS 或移出仓库。"
+          }
+        }
+      }
+    },
     "%lld 个服务 · %lld 个文件": {
       "localizations": {
         "en": {
@@ -1149,6 +1298,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个服务 · %lld 个文件"
+          }
+        }
+      }
+    },
+    "%lld 个本地化文件 · %lld 种语言": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld localization files · %lld languages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个本地化文件 · %lld 种语言"
           }
         }
       }
@@ -1197,6 +1362,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 个生态 · %lld 个文件"
+          }
+        }
+      }
+    },
+    "%lld 个目录 · 最深 %lld 层": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld directories · %lld levels deep"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个目录 · 最深 %lld 层"
           }
         }
       }
@@ -1374,6 +1555,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 张卡片"
+          }
+        }
+      }
+    },
+    "%lld 张图片超过 1 MB（其中 %lld 张超过 5 MB），克隆与下载会变慢，可考虑压缩或改用 WebP。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld images are over 1 MB (%lld over 5 MB). They slow down cloning and downloads; consider compressing them or switching to WebP."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 张图片超过 1 MB（其中 %lld 张超过 5 MB），克隆与下载会变慢，可考虑压缩或改用 WebP。"
           }
         }
       }
@@ -1774,6 +1972,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "10 MB 以上"
+          }
+        }
+      }
+    },
+    "3D 模型": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D models"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "3D 模型"
           }
         }
       }
@@ -3666,6 +3881,22 @@
         }
       }
     },
+    "SQL 转储": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL dumps"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SQL 转储"
+          }
+        }
+      }
+    },
     "SUPPORT（支持说明）": {
       "localizations": {
         "en": {
@@ -4984,6 +5215,39 @@
         }
       }
     },
+    "二进制/媒体文件清单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary & media files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制/媒体文件清单"
+          }
+        }
+      }
+    },
+    "二进制与安装包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binaries & packages"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制与安装包"
+          }
+        }
+      }
+    },
     "二进制文件": {
       "localizations": {
         "en": {
@@ -5000,6 +5264,22 @@
         }
       }
     },
+    "二进制文件 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary files %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制文件 %@"
+          }
+        }
+      }
+    },
     "二进制文件或空文件没有 Blame。": {
       "localizations": {
         "en": {
@@ -5012,6 +5292,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "二进制文件或空文件没有 Blame。"
+          }
+        }
+      }
+    },
+    "二进制文档": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Binary documents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "二进制文档"
           }
         }
       }
@@ -5220,6 +5517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "仓库"
+          }
+        }
+      }
+    },
+    "仓库体检报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Repository Health Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仓库体检报告"
           }
         }
       }
@@ -5956,6 +6269,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "会把目标分支的最新提交合并进 PR 分支并产生一个合并提交，检查会重新跑一遍。head 分支在 Fork 里且没允许维护者修改时会被拒绝，原因会原样显示。"
+          }
+        }
+      }
+    },
+    "位图": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raster"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "位图"
           }
         }
       }
@@ -7984,6 +8314,22 @@
         }
       }
     },
+    "其它": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其它"
+          }
+        }
+      }
+    },
     "其它文档": {
       "localizations": {
         "en": {
@@ -8566,6 +8912,22 @@
         }
       }
     },
+    "分支 %@ · 生成于 %@ · 只基于文件树路径与大小，不下载内容。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Branch %@ · Generated %@ · Based only on file-tree paths and sizes; no content downloaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支 %@ · 生成于 %@ · 只基于文件树路径与大小，不下载内容。"
+          }
+        }
+      }
+    },
     "分支 %@ 已存在": {
       "localizations": {
         "en": {
@@ -8790,6 +9152,22 @@
         }
       }
     },
+    "分类清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Category inventory"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分类清单"
+          }
+        }
+      }
+    },
     "分诊中": {
       "localizations": {
         "en": {
@@ -8866,6 +9244,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "切换默认分支？"
+          }
+        }
+      }
+    },
+    "列式数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Columnar data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "列式数据"
           }
         }
       }
@@ -10087,6 +10481,22 @@
         }
       }
     },
+    "单个文件大小中位数 %@ · 平均 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Median file size %@ · Average %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "单个文件大小中位数 %@ · 平均 %@"
+          }
+        }
+      }
+    },
     "单个文件平均大小": {
       "localizations": {
         "en": {
@@ -10131,6 +10541,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "单日最多"
+          }
+        }
+      }
+    },
+    "占仓库体积 %lld%%": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% of repository size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占仓库体积 %lld%%"
           }
         }
       }
@@ -10259,6 +10686,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "历史记录已清理。"
+          }
+        }
+      }
+    },
+    "压缩包": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archives"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "压缩包"
           }
         }
       }
@@ -11195,6 +11639,108 @@
         }
       }
     },
+    "另有 %lld 个图片在第三方目录里，未计入（不是本项目自己的）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more images are in vendored folders and are not counted (not this project's own)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个图片在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个图片大小未知，未计入体积合计。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more images have unknown sizes and are not included in the size total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个图片大小未知，未计入体积合计。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个字体在第三方目录里，未计入（不是本项目自己的）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more fonts are in third-party folders and not counted (not this project's own)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个字体在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个字体大小未知，未计入体积合计。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more fonts have unknown size and are not in the total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个字体大小未知，未计入体积合计。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more files are in third-party folders and not counted (not this project's own)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个文件大小未知，未计入体积合计。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more files have unknown size and are not in the total."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个文件大小未知，未计入体积合计。"
+          }
+        }
+      }
+    },
     "另有 %lld 个文档文件在第三方目录里，未计入（不是本项目自己的）。": {
       "localizations": {
         "en": {
@@ -11223,6 +11769,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "另有 %lld 个测试文件在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个目录未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more directories not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个目录未显示。"
           }
         }
       }
@@ -11271,6 +11833,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "另有 %lld 个配置文件在第三方目录里，未计入（不是本项目自己的）。"
+          }
+        }
+      }
+    },
+    "另有 %lld 种扩展名未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more extensions not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 种扩展名未显示。"
           }
         }
       }
@@ -11820,6 +12398,74 @@
         }
       }
     },
+    "可变": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Variable"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可变"
+          }
+        }
+      }
+    },
+    "可变字体 %lld 个 · 网页字体 %lld 个": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld variable fonts · %lld web fonts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可变字体 %lld 个 · 网页字体 %lld 个"
+          }
+        }
+      }
+    },
+    "可执行文件与库": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Executables & libraries"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可执行文件与库"
+          }
+        }
+      }
+    },
+    "可执行文件与库 %lld 个 · 压缩包 %lld 个": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld executables & libraries · %lld archives"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "可执行文件与库 %lld 个 · 压缩包 %lld 个"
+          }
+        }
+      }
+    },
     "可推送": {
       "localizations": {
         "en": {
@@ -12201,6 +12847,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "合并队列"
+          }
+        }
+      }
+    },
+    "合计": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合计"
           }
         }
       }
@@ -12973,6 +13635,23 @@
         }
       }
     },
+    "图标": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图标"
+          }
+        }
+      }
+    },
     "图片": {
       "localizations": {
         "en": {
@@ -13033,6 +13712,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "图片缓存"
+          }
+        }
+      }
+    },
+    "图片资源清单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image assets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图片资源清单"
           }
         }
       }
@@ -13373,6 +14069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在这一行评论"
+          }
+        }
+      }
+    },
+    "地理数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geo data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "地理数据"
           }
         }
       }
@@ -14036,6 +14748,22 @@
         }
       }
     },
+    "大小未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown size"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "大小未知"
+          }
+        }
+      }
+    },
     "大文件": {
       "localizations": {
         "en": {
@@ -14228,6 +14956,38 @@
         }
       }
     },
+    "媒体与二进制文档": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Media & binary documents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "媒体与二进制文档"
+          }
+        }
+      }
+    },
+    "子树内最大": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest in subtree"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "子树内最大"
+          }
+        }
+      }
+    },
     "子模块": {
       "localizations": {
         "en": {
@@ -14256,6 +15016,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "子目录"
+          }
+        }
+      }
+    },
+    "字体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字体"
+          }
+        }
+      }
+    },
+    "字体文件清单": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Font files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "字体文件清单"
           }
         }
       }
@@ -14384,6 +15177,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "安全警报"
+          }
+        }
+      }
+    },
+    "安装包与镜像": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installers & images"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "安装包与镜像"
           }
         }
       }
@@ -14852,6 +15662,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "导出下载记录"
+          }
+        }
+      }
+    },
+    "导出体检报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Health Report"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出体检报告"
           }
         }
       }
@@ -16367,6 +17193,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已复制下载记录"
+          }
+        }
+      }
+    },
+    "已复制体检报告": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Health report copied"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制体检报告"
           }
         }
       }
@@ -19832,6 +20674,22 @@
         }
       }
     },
+    "把汇总、提醒项、分类清单与最大的文件导出成一份报告；只基于文件树，不下载内容。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export the summary, findings, category inventories, and largest files as one report; based only on the file tree, no content downloaded."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把汇总、提醒项、分类清单与最大的文件导出成一份报告；只基于文件树，不下载内容。"
+          }
+        }
+      }
+    },
     "把目标分支的最新提交合并进这个 PR 的分支，落后较多或检查要求与最新代码一起跑时用。": {
       "localizations": {
         "en": {
@@ -20216,6 +21074,89 @@
         }
       }
     },
+    "按扩展名把每个文件归入一类（图片、媒体、字体与上面的专项清单同口径），只看文件树不读内容；JSON/YAML 等既可能是数据也可能是配置，统一算数据，XML 算标记与样式，无扩展名文件不猜用途。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each file is put in one type by extension (images, media and fonts match the lists above), using only the file tree. JSON/YAML may be data or config and count as data; XML counts as markup & styles; files without an extension are not guessed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名把每个文件归入一类（图片、媒体、字体与上面的专项清单同口径），只看文件树不读内容；JSON/YAML 等既可能是数据也可能是配置，统一算数据，XML 算标记与样式，无扩展名文件不猜用途。"
+          }
+        }
+      }
+    },
+    "按扩展名识别 ttf/otf/woff/woff2 等字体，字体族按文件名剥掉字重与斜体后缀近似估算，不解析字体内部信息；这里不判断授权条款，商用前请自己核对字体许可证。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts (ttf/otf/woff/woff2…) are matched by extension; families are approximated from file names by stripping weight/italic suffixes, without reading font metadata. Licensing is not judged here — check the font license yourself before commercial use."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名识别 ttf/otf/woff/woff2 等字体，字体族按文件名剥掉字重与斜体后缀近似估算，不解析字体内部信息；这里不判断授权条款，商用前请自己核对字体许可证。"
+          }
+        }
+      }
+    },
+    "按扩展名识别位图、矢量图、图标与设计源文件，只看文件树不判断像素尺寸；LFS 图片在文件树里只是指针，真实体积看不到。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Raster images, vector graphics, icons and design sources are identified by file extension from the file tree only; pixel dimensions are not checked. LFS images appear as small pointers, so their real size is not visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名识别位图、矢量图、图标与设计源文件，只看文件树不判断像素尺寸；LFS 图片在文件树里只是指针，真实体积看不到。"
+          }
+        }
+      }
+    },
+    "按扩展名识别表格、结构化文本、地理、列式、SQL 转储与数据笔记本；.json 既可能是数据也可能是配置，这里按数据报数，本地化目录里的 json 在本地化清单里不重复计。LFS 文件在文件树里只是指针，真实体积看不到。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabular, structured text, geo, columnar, SQL dump and notebook files by extension. .json can be data or config; it is counted as data here, while json in locale folders is counted under localization instead. LFS files appear in the tree only as pointers, so their real size is not visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名识别表格、结构化文本、地理、列式、SQL 转储与数据笔记本；.json 既可能是数据也可能是配置，这里按数据报数，本地化目录里的 json 在本地化清单里不重复计。LFS 文件在文件树里只是指针，真实体积看不到。"
+          }
+        }
+      }
+    },
+    "按扩展名识别视频、音频、压缩包、可执行文件与库、安装包与镜像、3D 模型、数据库与 PDF 等二进制文档；图片与字体在各自清单里不重复计。无扩展名的可执行文件认不出来，LFS 文件在文件树里只是指针，真实体积看不到。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video, audio, archives, executables & libraries, installers & images, 3D models, databases and binary documents like PDF are matched by extension; images and fonts live in their own lists and are not double-counted. Extensionless executables can't be recognized, and LFS files are only pointers in the tree, so their real size isn't visible."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按扩展名识别视频、音频、压缩包、可执行文件与库、安装包与镜像、3D 模型、数据库与 PDF 等二进制文档；图片与字体在各自清单里不重复计。无扩展名的可执行文件认不出来，LFS 文件在文件树里只是指针，真实体积看不到。"
+          }
+        }
+      }
+    },
     "按提交": {
       "localizations": {
         "en": {
@@ -20373,6 +21314,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "按测试目录与各语言约定命名识别（XCTest、pytest、Jest 等只是痕迹提示），只看文件树不判断覆盖率与能否跑过；单元与集成测试分不清时不硬分。"
+          }
+        }
+      }
+    },
+    "按约定扩展名与目录识别 xcstrings、strings、po、arb、resx、xliff、Android strings.xml、messages properties 与 locales 目录 json；语言代码从路径近似提取，不读内容、不判断翻译完成度。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "xcstrings, strings, po, arb, resx, xliff, Android strings.xml, messages properties and locales-folder json by convention. Language codes are approximated from paths; contents are not read and translation completeness is not judged."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按约定扩展名与目录识别 xcstrings、strings、po、arb、resx、xliff、Android strings.xml、messages properties 与 locales 目录 json；语言代码从路径近似提取，不读内容、不判断翻译完成度。"
           }
         }
       }
@@ -21308,6 +22265,22 @@
         }
       }
     },
+    "提醒项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Findings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提醒项"
+          }
+        }
+      }
+    },
     "搜 GitHub 上的任意仓库": {
       "localizations": {
         "en": {
@@ -22066,6 +23039,22 @@
         }
       }
     },
+    "数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据"
+          }
+        }
+      }
+    },
     "数据与存储": {
       "localizations": {
         "en": {
@@ -22078,6 +23067,55 @@
           "stringUnit": {
             "state": "translated",
             "value": "数据与存储"
+          }
+        }
+      }
+    },
+    "数据库": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Databases"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据库"
+          }
+        }
+      }
+    },
+    "数据文件清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据文件清单"
+          }
+        }
+      }
+    },
+    "数据笔记本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notebooks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "数据笔记本"
           }
         }
       }
@@ -22110,6 +23148,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件"
+          }
+        }
+      }
+    },
+    "文件 %lld 个 · 目录 %lld 个 · 合计 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files · %lld directories · %@ total"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件 %lld 个 · 目录 %lld 个 · 合计 %@"
           }
         }
       }
@@ -22338,6 +23392,22 @@
         }
       }
     },
+    "文件树被 GitHub 截断，报告只覆盖返回的部分。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file tree was truncated by GitHub; this report only covers the returned part."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件树被 GitHub 截断，报告只覆盖返回的部分。"
+          }
+        }
+      }
+    },
     "文件格式": {
       "localizations": {
         "en": {
@@ -22350,6 +23420,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "文件格式"
+          }
+        }
+      }
+    },
+    "文件类型分布": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Type Distribution"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件类型分布"
           }
         }
       }
@@ -24471,6 +25557,22 @@
         }
       }
     },
+    "有 %lld 个 .env 文件可能含密钥，不要分享。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld .env files may contain secrets; do not share them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个 .env 文件可能含密钥，不要分享。"
+          }
+        }
+      }
+    },
     "有 %lld 个 .env 类文件可能含密钥：不要把内容发给别人，确认它们本就该进仓库。": {
       "localizations": {
         "en": {
@@ -24483,6 +25585,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %lld 个 .env 类文件可能含密钥：不要把内容发给别人，确认它们本就该进仓库。"
+          }
+        }
+      }
+    },
+    "有 %lld 个二进制/媒体文件超过 50 MB。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld binary/media files exceed 50 MB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个二进制/媒体文件超过 50 MB。"
+          }
+        }
+      }
+    },
+    "有 %lld 个字体超过 1 MB。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld fonts exceed 1 MB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个字体超过 1 MB。"
           }
         }
       }
@@ -24535,6 +25669,22 @@
         }
       }
     },
+    "有 %lld 个文件超过 GitHub 100 MB 上限。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files exceed GitHub's 100 MB limit."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件超过 GitHub 100 MB 上限。"
+          }
+        }
+      }
+    },
     "有 %lld 个文件超过 GitHub 100 MB 上限，正常推送会被拒绝（多半是 LFS 或历史遗留）。": {
       "localizations": {
         "en": {
@@ -24547,6 +25697,102 @@
           "stringUnit": {
             "state": "translated",
             "value": "有 %lld 个文件超过 GitHub 100 MB 上限，正常推送会被拒绝（多半是 LFS 或历史遗留）。"
+          }
+        }
+      }
+    },
+    "有 %lld 个文件超过 GitHub 50 MB 警告线。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files exceed GitHub's 50 MB warning line."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个文件超过 GitHub 50 MB 警告线。"
+          }
+        }
+      }
+    },
+    "有 %lld 个生态有清单文件但未发现锁文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld ecosystems have a manifest but no lock file found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个生态有清单文件但未发现锁文件。"
+          }
+        }
+      }
+    },
+    "有 %lld 个空目录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld empty directories."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个空目录。"
+          }
+        }
+      }
+    },
+    "有 %lld 个路径问题（大小写冲突/Windows 保留名/结尾点或空格/很长路径）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld path problems (case collisions / Windows reserved names / trailing dots or spaces / very long paths)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个路径问题（大小写冲突/Windows 保留名/结尾点或空格/很长路径）。"
+          }
+        }
+      }
+    },
+    "有 %lld 个重复文件，只留一份约可省 %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld duplicate files; keeping one copy would save about %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 个重复文件，只留一份约可省 %@。"
+          }
+        }
+      }
+    },
+    "有 %lld 张图片超过 5 MB。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld images exceed 5 MB."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有 %lld 张图片超过 5 MB。"
           }
         }
       }
@@ -25339,6 +26585,22 @@
         }
       }
     },
+    "本地化文件清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Localization files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本地化文件清单"
+          }
+        }
+      }
+    },
     "本文件": {
       "extractionState": "manual",
       "localizations": {
@@ -25967,6 +27229,22 @@
         }
       }
     },
+    "标记与样式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Markup & styles"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记与样式"
+          }
+        }
+      }
+    },
     "标记为可评审": {
       "localizations": {
         "en": {
@@ -26255,6 +27533,22 @@
         }
       }
     },
+    "根目录有 %lld 份许可证文件，可能是双重许可，请人工确认。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld license files at the root; possibly dual licensing, please confirm manually."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录有 %lld 份许可证文件，可能是双重许可，请人工确认。"
+          }
+        }
+      }
+    },
     "根目录有多份许可证文件：可能是双重许可，也可能需要人工确认以哪份为准。": {
       "localizations": {
         "en": {
@@ -26267,6 +27561,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "根目录有多份许可证文件：可能是双重许可，也可能需要人工确认以哪份为准。"
+          }
+        }
+      }
+    },
+    "根目录没有 README。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No README at the root."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录没有 README。"
           }
         }
       }
@@ -26287,6 +27597,22 @@
         }
       }
     },
+    "根目录没有许可证文件，默认保留全部权利。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No license file at the root; all rights reserved by default."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录没有许可证文件，默认保留全部权利。"
+          }
+        }
+      }
+    },
     "根目录没有许可证文件：默认保留全部权利，别人不能合法复用（子目录或 NOTICE 不算）。": {
       "localizations": {
         "en": {
@@ -26299,6 +27625,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "根目录没有许可证文件：默认保留全部权利，别人不能合法复用（子目录或 NOTICE 不算）。"
+          }
+        }
+      }
+    },
+    "根目录直属 %lld 个文件 · %@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files directly in the root · %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "根目录直属 %lld 个文件 · %@。"
           }
         }
       }
@@ -27823,6 +29165,22 @@
         }
       }
     },
+    "每个目录的体积是它整个子树（含子目录）的合计，直属个数只算直接放在该目录里的文件；第三方目录不排除、单独标记，正好能看它占了多少。只看文件树大小不下载内容，大小未知不计入合计，空目录靠文件树条目发现。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each directory's size is its whole subtree (including subdirectories); the direct count only covers files placed directly in it. Vendored directories are included and marked, so you can see how much they take. Based only on file-tree sizes without downloading content; unknown sizes are excluded from totals, and empty directories come from file-tree entries."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每个目录的体积是它整个子树（含子目录）的合计，直属个数只算直接放在该目录里的文件；第三方目录不排除、单独标记，正好能看它占了多少。只看文件树大小不下载内容，大小未知不计入合计，空目录靠文件树条目发现。"
+          }
+        }
+      }
+    },
     "比上游多 %lld 个提交，不用同步": {
       "localizations": {
         "en": {
@@ -28224,6 +29582,40 @@
         }
       }
     },
+    "没有发现二进制/媒体文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No binary/media files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现二进制/媒体文件。"
+          }
+        }
+      }
+    },
+    "没有发现图片资源。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image assets found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现图片资源。"
+          }
+        }
+      }
+    },
     "没有发现大小写冲突、Windows 保留名或结尾点/空格问题。": {
       "localizations": {
         "en": {
@@ -28236,6 +29628,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有发现大小写冲突、Windows 保留名或结尾点/空格问题。"
+          }
+        }
+      }
+    },
+    "没有发现字体文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No font files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现字体文件。"
           }
         }
       }
@@ -28288,6 +29697,22 @@
         }
       }
     },
+    "没有发现数据文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No data files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现数据文件。"
+          }
+        }
+      }
+    },
     "没有发现文档文件。": {
       "localizations": {
         "en": {
@@ -28300,6 +29725,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有发现文档文件。"
+          }
+        }
+      }
+    },
+    "没有发现本地化文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No localization files found."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现本地化文件。"
           }
         }
       }
@@ -28348,6 +29789,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有发现许可证类文件。"
+          }
+        }
+      }
+    },
+    "没有发现需要提醒的项目。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No findings to report."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现需要提醒的项目。"
           }
         }
       }
@@ -28577,6 +30034,22 @@
         }
       }
     },
+    "没有文件可统计。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files to count."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有文件可统计。"
+          }
+        }
+      }
+    },
     "没有未读通知": {
       "localizations": {
         "en": {
@@ -28669,6 +30142,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有独有提交"
+          }
+        }
+      }
+    },
+    "没有目录可统计。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No directories to measure."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有目录可统计。"
           }
         }
       }
@@ -29654,6 +31143,22 @@
         }
       }
     },
+    "源码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源码"
+          }
+        }
+      }
+    },
     "源码 ZIP · %@ · %@": {
       "localizations": {
         "en": {
@@ -29666,6 +31171,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "源码 ZIP · %@ · %@"
+          }
+        }
+      }
+    },
+    "源码与标记样式占全部文件的 %lld%%。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source code and markup/styles make up %lld%% of all files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源码与标记样式占全部文件的 %lld%%。"
           }
         }
       }
@@ -30502,6 +32023,22 @@
         }
       }
     },
+    "目录体积分布": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directory size distribution"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录体积分布"
+          }
+        }
+      }
+    },
     "目录名": {
       "localizations": {
         "en": {
@@ -30578,6 +32115,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "目标分支（tag 不存在时从这里打）"
+          }
+        }
+      }
+    },
+    "直属 %lld 个 · 子树 %lld 个 · 子目录 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld direct · %lld in subtree · %lld subdirectories"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直属 %lld 个 · 子树 %lld 个 · 子目录 %lld 个"
           }
         }
       }
@@ -30691,6 +32244,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "真的删除 %@？"
+          }
+        }
+      }
+    },
+    "矢量图": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vector"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "矢量图"
           }
         }
       }
@@ -31368,6 +32938,54 @@
         }
       }
     },
+    "第三方目录 %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendored directories %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三方目录 %@"
+          }
+        }
+      }
+    },
+    "第三方目录排除": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendored excluded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三方目录排除"
+          }
+        }
+      }
+    },
+    "第三方目录里有 %lld 个文件 · %@，已计入上面的分布。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files in vendored directories · %@, included above."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "第三方目录里有 %lld 个文件 · %@，已计入上面的分布。"
+          }
+        }
+      }
+    },
     "等待中": {
       "localizations": {
         "en": {
@@ -31896,6 +33514,22 @@
         }
       }
     },
+    "类内最大": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Largest in type"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类内最大"
+          }
+        }
+      }
+    },
     "类型": {
       "localizations": {
         "en": {
@@ -32116,6 +33750,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "结构体"
+          }
+        }
+      }
+    },
+    "结构化文本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Structured text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "结构化文本"
           }
         }
       }
@@ -33456,6 +35106,38 @@
         }
       }
     },
+    "表格数据": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tabular data"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格数据"
+          }
+        }
+      }
+    },
+    "表格数据 %lld 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tabular data files"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格数据 %lld 个"
+          }
+        }
+      }
+    },
     "要求签名提交": {
       "localizations": {
         "en": {
@@ -33644,6 +35326,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "规则（%lld 条）"
+          }
+        }
+      }
+    },
+    "视频": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "视频"
           }
         }
       }
@@ -34371,6 +36070,23 @@
         }
       }
     },
+    "设计源文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Design source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设计源文件"
+          }
+        }
+      }
+    },
     "访客来源": {
       "localizations": {
         "en": {
@@ -34754,6 +36470,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "说明（可选）"
+          }
+        }
+      }
+    },
+    "说明：按文件名与扩展名识别，同名普通文件可能误认；第三方目录里的文件未计入分类清单；Git LFS 文件在文件树里只是指针，真实体积不在内；提醒项是信号不是评分。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes: identified by file name and extension, so same-named ordinary files may be misclassified; files in vendored directories are excluded from category inventories; Git LFS files are only pointers in the tree, so their real size is not included; findings are signals, not a score."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "说明：按文件名与扩展名识别，同名普通文件可能误认；第三方目录里的文件未计入分类清单；Git LFS 文件在文件树里只是指针，真实体积不在内；提醒项是信号不是评分。"
           }
         }
       }
@@ -39905,6 +41637,23 @@
         }
       }
     },
+    "音频": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音频"
+          }
+        }
+      }
+    },
     "页签": {
       "localizations": {
         "en": {
@@ -40177,6 +41926,23 @@
         }
       }
     },
+    "高清变体 @2x/@3x %lld 个 · 截图 %lld 张 · 资产目录内 %lld 个": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld @2x/@3x variants · %lld screenshots · %lld in asset catalogs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "高清变体 @2x/@3x %lld 个 · 截图 %lld 张 · 资产目录内 %lld 个"
+          }
+        }
+      }
+    },
     "默认": {
       "localizations": {
         "en": {
@@ -40337,648 +42103,690 @@
         }
       }
     },
-    "没有发现图片资源。": {
-      "extractionState": "manual",
+    "扩展名体积分布": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No image assets found."
+            "value": "Extension size distribution"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有发现图片资源。"
+            "value": "扩展名体积分布"
           }
         }
       }
     },
-    "%lld 个图片文件": {
-      "extractionState": "manual",
+    "%lld 个文件 · %lld 种扩展名": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld image files"
+            "value": "%lld files · %lld extensions"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个图片文件"
+            "value": "%lld 个文件 · %lld 种扩展名"
           }
         }
       }
     },
-    "占仓库体积 %lld%%": {
-      "extractionState": "manual",
+    "体积前 5 种扩展名占全部体积的 %lld%%。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld%% of repository size"
+            "value": "The 5 largest extensions make up %lld%% of the total size."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "占仓库体积 %lld%%"
+            "value": "体积前 5 种扩展名占全部体积的 %lld%%。"
           }
         }
       }
     },
-    "%lld 张图片超过 1 MB（其中 %lld 张超过 5 MB），克隆与下载会变慢，可考虑压缩或改用 WebP。": {
-      "extractionState": "manual",
+    "平均 %@ · %lld 个目录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld images are over 1 MB (%lld over 5 MB). They slow down cloning and downloads; consider compressing them or switching to WebP."
+            "value": "Average %@ · %lld folders"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 张图片超过 1 MB（其中 %lld 张超过 5 MB），克隆与下载会变慢，可考虑压缩或改用 WebP。"
+            "value": "平均 %@ · %lld 个目录"
           }
         }
       }
     },
-    "高清变体 @2x/@3x %lld 个 · 截图 %lld 张 · 资产目录内 %lld 个": {
-      "extractionState": "manual",
+    "%lld 个目录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld @2x/@3x variants · %lld screenshots · %lld in asset catalogs"
+            "value": "%lld folders"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "高清变体 @2x/@3x %lld 个 · 截图 %lld 张 · 资产目录内 %lld 个"
+            "value": "%lld 个目录"
           }
         }
       }
     },
-    "另有 %lld 个图片大小未知，未计入体积合计。": {
-      "extractionState": "manual",
+    "其中 %lld 个是大写扩展名写法（如 .JPG），已与小写合并。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more images have unknown sizes and are not included in the size total."
+            "value": "%lld of them use an uppercase extension (e.g. .JPG) and are grouped with the lowercase form."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个图片大小未知，未计入体积合计。"
+            "value": "其中 %lld 个是大写扩展名写法（如 .JPG），已与小写合并。"
           }
         }
       }
     },
-    "另有 %lld 个图片在第三方目录里，未计入（不是本项目自己的）。": {
-      "extractionState": "manual",
+    "其中 %lld 个在第三方目录里 · %@。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more images are in vendored folders and are not counted (not this project's own)."
+            "value": "%lld of them are in vendored folders · %@."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个图片在第三方目录里，未计入（不是本项目自己的）。"
+            "value": "其中 %lld 个在第三方目录里 · %@。"
           }
         }
       }
     },
-    "图片资源清单": {
-      "extractionState": "manual",
+    "该扩展名最大": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Image assets"
+            "value": "Largest with this extension"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图片资源清单"
+            "value": "该扩展名最大"
           }
         }
       }
     },
-    "按扩展名识别位图、矢量图、图标与设计源文件，只看文件树不判断像素尺寸；LFS 图片在文件树里只是指针，真实体积看不到。": {
-      "extractionState": "manual",
+    "有 %lld 种扩展名只有 1 个文件。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raster images, vector graphics, icons and design sources are identified by file extension from the file tree only; pixel dimensions are not checked. LFS images appear as small pointers, so their real size is not visible."
+            "value": "%lld extensions have only 1 file."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按扩展名识别位图、矢量图、图标与设计源文件，只看文件树不判断像素尺寸；LFS 图片在文件树里只是指针，真实体积看不到。"
+            "value": "有 %lld 种扩展名只有 1 个文件。"
           }
         }
       }
     },
-    "位图": {
-      "extractionState": "manual",
+    "有 %lld 个点文件（如 .gitignore），没有扩展名的归在无扩展名组。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Raster"
+            "value": "%lld dotfiles (e.g. .gitignore); those without an extension are in the no-extension group."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "位图"
+            "value": "有 %lld 个点文件（如 .gitignore），没有扩展名的归在无扩展名组。"
           }
         }
       }
     },
-    "矢量图": {
-      "extractionState": "manual",
+    "按文件扩展名分组（大小写不敏感，.JPG 与 .jpg 同组；tar.gz 等复合压缩包按双扩展名整组），只看文件树大小不下载内容。第三方目录不排除、单独标记，大小未知的文件计数但不计入体积合计，平均大小只算已知大小的文件。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vector"
+            "value": "Grouped by file extension (case-insensitive, so .JPG and .jpg are one group; compound archives like tar.gz count as a double extension), using tree sizes only without downloading content. Vendored folders are included and marked separately; files with unknown size are counted but not added to the size total, and averages only use files with a known size."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "矢量图"
+            "value": "按文件扩展名分组（大小写不敏感，.JPG 与 .jpg 同组；tar.gz 等复合压缩包按双扩展名整组），只看文件树大小不下载内容。第三方目录不排除、单独标记，大小未知的文件计数但不计入体积合计，平均大小只算已知大小的文件。"
           }
         }
       }
     },
-    "图标": {
-      "extractionState": "manual",
+    "还没有历史快照，分析成功后会自动记一条，下次打开就能看到涨跌。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Icon"
+            "value": "No size snapshots yet. One is recorded automatically after a successful analysis, so next time you can see the change."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "图标"
+            "value": "还没有历史快照，分析成功后会自动记一条，下次打开就能看到涨跌。"
           }
         }
       }
     },
-    "设计源文件": {
-      "extractionState": "manual",
+    "与上次分析相比": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Design source"
+            "value": "Since last analysis"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "设计源文件"
+            "value": "与上次分析相比"
           }
         }
       }
     },
-    "%lld 个二进制/媒体文件": {
-      "extractionState": "manual",
+    "文件数变化": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld binary/media files"
+            "value": "File count change"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个二进制/媒体文件"
+            "value": "文件数变化"
           }
         }
       }
     },
-    "%lld 个字体文件 · 约 %lld 个字体族": {
-      "extractionState": "manual",
+    "两次里有一次文件树被截断，合计口径不一致，涨跌只能参考。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld font files · about %lld families"
+            "value": "One of the two trees was truncated, so the totals are not measured the same way; treat the change as a rough guide."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个字体文件 · 约 %lld 个字体族"
+            "value": "两次里有一次文件树被截断，合计口径不一致，涨跌只能参考。"
           }
         }
       }
     },
-    "%lld 个字体超过 1 MB，网页或移动端可考虑子集化或改用 woff2。": {
-      "extractionState": "manual",
+    "这是本分支第一条快照，下次分析后就能看到涨跌。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld fonts are over 1 MB; for web or mobile, consider subsetting or woff2."
+            "value": "This is the first snapshot for this branch; the next analysis will show the change."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个字体超过 1 MB，网页或移动端可考虑子集化或改用 woff2。"
+            "value": "这是本分支第一条快照，下次分析后就能看到涨跌。"
           }
         }
       }
     },
-    "%lld 个文件超过 10 MB（其中 %lld 个超过 50 MB），克隆会明显变慢，可考虑 Git LFS 或移出仓库。": {
-      "extractionState": "manual",
+    "本分支 %lld 条快照": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld files are over 10 MB (%lld over 50 MB); cloning will be noticeably slower — consider Git LFS or moving them out of the repo."
+            "value": "%lld snapshots on this branch"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld 个文件超过 10 MB（其中 %lld 个超过 50 MB），克隆会明显变慢，可考虑 Git LFS 或移出仓库。"
+            "value": "本分支 %lld 条快照"
           }
         }
       }
     },
-    "3D 模型": {
-      "extractionState": "manual",
+    "净变化 %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "3D models"
+            "value": "Net %@"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "3D 模型"
+            "value": "净变化 %@"
           }
         }
       }
     },
-    "二进制/媒体文件清单": {
-      "extractionState": "manual",
+    "期间最小 / 最大": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Binary & media files"
+            "value": "Min / max in period"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "二进制/媒体文件清单"
+            "value": "期间最小 / 最大"
           }
         }
       }
     },
-    "二进制文档": {
-      "extractionState": "manual",
+    "最新": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Binary documents"
+            "value": "Latest"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "二进制文档"
+            "value": "最新"
           }
         }
       }
     },
-    "压缩包": {
-      "extractionState": "manual",
+    "文件树截断": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archives"
+            "value": "Tree truncated"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "压缩包"
+            "value": "文件树截断"
           }
         }
       }
     },
-    "另有 %lld 个字体在第三方目录里，未计入（不是本项目自己的）。": {
-      "extractionState": "manual",
+    "%lld 个文件 · %lld 个目录": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more fonts are in third-party folders and not counted (not this project's own)."
+            "value": "%lld files · %lld folders"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个字体在第三方目录里，未计入（不是本项目自己的）。"
+            "value": "%lld 个文件 · %lld 个目录"
           }
         }
       }
     },
-    "另有 %lld 个字体大小未知，未计入体积合计。": {
-      "extractionState": "manual",
+    "比上一条 %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more fonts have unknown size and are not in the total."
+            "value": "%@ vs previous"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个字体大小未知，未计入体积合计。"
+            "value": "比上一条 %@"
           }
         }
       }
     },
-    "另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。": {
-      "extractionState": "manual",
+    "另有 %lld 条更早的快照未显示。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more files are in third-party folders and not counted (not this project's own)."
+            "value": "%lld older snapshots not shown."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。"
+            "value": "另有 %lld 条更早的快照未显示。"
           }
         }
       }
     },
-    "另有 %lld 个文件大小未知，未计入体积合计。": {
-      "extractionState": "manual",
+    "其它分支还有 %lld 条快照，切到对应分支查看。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld more files have unknown size and are not in the total."
+            "value": "%lld more snapshots on other branches; switch branch to see them."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "另有 %lld 个文件大小未知，未计入体积合计。"
+            "value": "其它分支还有 %lld 条快照，切到对应分支查看。"
           }
         }
       }
     },
-    "可变": {
-      "extractionState": "manual",
+    "清除本仓库大小历史": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Variable"
+            "value": "Clear size history for this repository"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可变"
+            "value": "清除本仓库大小历史"
           }
         }
       }
     },
-    "可变字体 %lld 个 · 网页字体 %lld 个": {
-      "extractionState": "manual",
+    "清除本仓库大小历史？": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld variable fonts · %lld web fonts"
+            "value": "Clear size history for this repository?"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可变字体 %lld 个 · 网页字体 %lld 个"
+            "value": "清除本仓库大小历史？"
           }
         }
       }
     },
-    "可执行文件与库": {
-      "extractionState": "manual",
+    "只清本机记录，不影响 GitHub 上的任何数据。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Executables & libraries"
+            "value": "Only the on-device records are cleared; nothing on GitHub is affected."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可执行文件与库"
+            "value": "只清本机记录，不影响 GitHub 上的任何数据。"
           }
         }
       }
     },
-    "可执行文件与库 %lld 个 · 压缩包 %lld 个": {
-      "extractionState": "manual",
+    "大小历史快照": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld executables & libraries · %lld archives"
+            "value": "Size history snapshots"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "可执行文件与库 %lld 个 · 压缩包 %lld 个"
+            "value": "大小历史快照"
           }
         }
       }
     },
-    "字体文件清单": {
-      "extractionState": "manual",
+    "每次分析成功在本机记一条（同分支同提交同合计不重复记），只存仓库、分支、提交与合计，不存账号。合计是文件树大小，不含 Git 历史，LFS 只算指针；文件树被截断的快照会标出来，与完整快照比涨跌会失真。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Font files"
+            "value": "A snapshot is recorded on this device after each successful analysis (the same branch, commit and total is not recorded twice), storing only the repository, branch, commit and totals — no account. Totals are file-tree sizes without Git history, and LFS counts as pointers only; truncated-tree snapshots are marked, and comparing them with complete ones skews the change."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "字体文件清单"
+            "value": "每次分析成功在本机记一条（同分支同提交同合计不重复记），只存仓库、分支、提交与合计，不存账号。合计是文件树大小，不含 Git 历史，LFS 只算指针；文件树被截断的快照会标出来，与完整快照比涨跌会失真。"
           }
         }
       }
     },
-    "安装包与镜像": {
-      "extractionState": "manual",
+    "没有变化": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Installers & images"
+            "value": "No change"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "安装包与镜像"
+            "value": "没有变化"
           }
         }
       }
     },
-    "按扩展名识别 ttf/otf/woff/woff2 等字体，字体族按文件名剥掉字重与斜体后缀近似估算，不解析字体内部信息；这里不判断授权条款，商用前请自己核对字体许可证。": {
-      "extractionState": "manual",
+    "系统垃圾": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fonts (ttf/otf/woff/woff2…) are matched by extension; families are approximated from file names by stripping weight/italic suffixes, without reading font metadata. Licensing is not judged here — check the font license yourself before commercial use."
+            "value": "System junk"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按扩展名识别 ttf/otf/woff/woff2 等字体，字体族按文件名剥掉字重与斜体后缀近似估算，不解析字体内部信息；这里不判断授权条款，商用前请自己核对字体许可证。"
+            "value": "系统垃圾"
           }
         }
       }
     },
-    "按扩展名识别视频、音频、压缩包、可执行文件与库、安装包与镜像、3D 模型、数据库与 PDF 等二进制文档；图片与字体在各自清单里不重复计。无扩展名的可执行文件认不出来，LFS 文件在文件树里只是指针，真实体积看不到。": {
-      "extractionState": "manual",
+    "Python 缓存": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video, audio, archives, executables & libraries, installers & images, 3D models, databases and binary documents like PDF are matched by extension; images and fonts live in their own lists and are not double-counted. Extensionless executables can't be recognized, and LFS files are only pointers in the tree, so their real size isn't visible."
+            "value": "Python cache"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "按扩展名识别视频、音频、压缩包、可执行文件与库、安装包与镜像、3D 模型、数据库与 PDF 等二进制文档；图片与字体在各自清单里不重复计。无扩展名的可执行文件认不出来，LFS 文件在文件树里只是指针，真实体积看不到。"
+            "value": "Python 缓存"
           }
         }
       }
     },
-    "数据库": {
-      "extractionState": "manual",
+    "构建中间产物": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Databases"
+            "value": "Build intermediates"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "数据库"
+            "value": "构建中间产物"
           }
         }
       }
     },
-    "没有发现二进制/媒体文件。": {
-      "extractionState": "manual",
+    "临时/备份/日志": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No binary/media files found."
+            "value": "Temp / backup / logs"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有发现二进制/媒体文件。"
+            "value": "临时/备份/日志"
           }
         }
       }
     },
-    "没有发现字体文件。": {
-      "extractionState": "manual",
+    "覆盖率产物": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No font files found."
+            "value": "Coverage output"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "没有发现字体文件。"
+            "value": "覆盖率产物"
           }
         }
       }
     },
-    "视频": {
-      "extractionState": "manual",
+    "编辑器状态文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Video"
+            "value": "Editor state files"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "视频"
+            "value": "编辑器状态文件"
           }
         }
       }
     },
-    "音频": {
-      "extractionState": "manual",
+    "%lld 个生成文件": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Audio"
+            "value": "%lld generated files"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "音频"
+            "value": "%lld 个生成文件"
+          }
+        }
+      }
+    },
+    "占全部已知体积的 %lld%%，通常可以删掉并加进 .gitignore。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld%% of known size; usually safe to delete and add to .gitignore."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "占全部已知体积的 %lld%%，通常可以删掉并加进 .gitignore。"
+          }
+        }
+      }
+    },
+    "没有发现 .DS_Store、缓存或构建中间产物等生成文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No generated files found (.DS_Store, caches, or build intermediates)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有发现 .DS_Store、缓存或构建中间产物等生成文件。"
+          }
+        }
+      }
+    },
+    "另有 %lld 个未显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld more not shown."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "另有 %lld 个未显示。"
+          }
+        }
+      }
+    },
+    "生成文件与系统垃圾": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Generated files & system junk"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "生成文件与系统垃圾"
+          }
+        }
+      }
+    },
+    "按文件名识别 .DS_Store、Thumbs.db、__pycache__、.pyc、.class、临时/备份/日志等通常不该提交的生成物，只看文件树不下载内容。个别文件可能是故意提交的（如测试夹具里的日志），先确认再删；第三方目录里的也计入、单独标记。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Flags .DS_Store, Thumbs.db, __pycache__, .pyc, .class, temp/backup/log files and other generated files that usually should not be committed, using only the file tree. Some may be intentional (such as log fixtures); confirm before deleting. Files in vendored directories are included and marked separately."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按文件名识别 .DS_Store、Thumbs.db、__pycache__、.pyc、.class、临时/备份/日志等通常不该提交的生成物，只看文件树不下载内容。个别文件可能是故意提交的（如测试夹具里的日志），先确认再删；第三方目录里的也计入、单独标记。"
           }
         }
       }

@@ -62,8 +62,12 @@ enum RepoSizeLogic {
         var dirs: [String: GroupTotal] = [:]
         var exts: [String: GroupTotal] = [:]
         var buckets = bucketLowerBounds.map { Bucket(lowerBound: $0) }
+        var seenPaths: Set<String> = []
 
         for entry in entries {
+            // 同路径重复条目（文件/目录/子模块）只算一次，
+            // 与目录/扩展名分布同口径，快照合计才不虚高
+            guard seenPaths.insert(entry.path).inserted else { continue }
             if entry.isDirectory {
                 result.directoryCount += 1
                 continue

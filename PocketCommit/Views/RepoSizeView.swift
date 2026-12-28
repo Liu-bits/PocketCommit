@@ -25,6 +25,8 @@ struct RepoSizeView: View {
     @State private var shareItem: HealthShareItem?
     @State private var exportMessage: String?
     @State private var notice: String?
+    @State private var sizeHistory: [RepoSizeHistoryLogic.Snapshot] = []
+    @State private var showClearHistory = false
 
     struct HealthShareItem: Identifiable {
         let url: URL
@@ -48,6 +50,7 @@ struct RepoSizeView: View {
             controlSection
             if let analysis {
                 summarySection(analysis)
+                sizeHistorySection()
                 exportSection()
                 largestSection(analysis)
                 largeFilesSection(analysis)
@@ -61,10 +64,15 @@ struct RepoSizeView: View {
                 imageFilesSection()
                 mediaFilesSection()
                 fontFilesSection()
+                dataFilesSection()
+                localeFilesSection()
                 pathSection()
+                fileTypeSection()
+                directoryVolumeSection()
                 directorySection(analysis)
-                extensionSection(analysis)
-                bucketSection(analysis)
+                extensionVolumeSection()
+                generatedFilesSection()
+                histogramSection()
             }
         }
         .listStyle(.plain)
@@ -92,6 +100,142 @@ struct RepoSizeView: View {
             await loadBranches()
             await load()
         }
+    }
+
+    /// 大小历史快照：分析成功自动记一条（同分支同状态不重复记），
+    /// 与上次同分支快照比涨跌；只存本机，可清除。
+    private func sizeHistorySection() -> some View {
+        let branchName = analyzedBranch.isEmpty ? branch : analyzedBranch
+        let mine = RepoSizeHistoryLogic.snapshots(
+            repository: repo.fullName, branch: branchName,
+            in: sizeHistory)
+        let otherBranches = RepoSizeHistoryLogic.snapshots(
+            repository: repo.fullName, in: sizeHistory).count - mine.count
+        return Section {
+            if mine.isEmpty {
+                Text("还没有历史快照，分析成功后会自动记一条，下次打开就能看到涨跌。")
+                    .foregroundStyle(.secondary)
+            } else {
+                if mine.count >= 2 {
+                    let delta = RepoSizeHistoryLogic.delta(
+                        of: mine[0], from: mine[1])
+                    LabeledContent(
+                        "与上次分析相比",
+                        value: signedBytes(delta.bytes)
+                            + (delta.share.map {
+                                String(format: "（%+.1f%%）", $0 * 100)
+                            } ?? ""))
+                    if delta.files != 0 {
+                        LabeledContent(
+                            "文件数变化",
+                            value: String(format: "%+lld", delta.files))
+                    }
+                    if mine[0].treeTruncated != mine[1].treeTruncated {
+                        Text("两次里有一次文件树被截断，合计口径不一致，涨跌只能参考。")
+                            .font(.footnote).foregroundStyle(.orange)
+                    }
+                } else {
+                    Text("这是本分支第一条快照，下次分析后就能看到涨跌。")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if let trend = RepoSizeHistoryLogic.trend(
+                    repository: repo.fullName, branch: branchName,
+                    in: sizeHistory), trend.count >= 2 {
+                    LabeledContent(
+                        String(format: NSLocalizedString(
+                            "本分支 %lld 条快照", comment: ""),
+                            trend.count),
+                        value: String(format: NSLocalizedString(
+                            "净变化 %@", comment: ""),
+                            signedBytes(trend.netBytes)))
+                    LabeledContent(
+                        "期间最小 / 最大",
+                        value: "\(formatBytes(trend.minBytes)) / \(formatBytes(trend.maxBytes))")
+                }
+                ForEach(Array(mine.prefix(10).enumerated()),
+                        id: \.element.id) { index, snapshot in
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(snapshot.recordedAt,
+                                 format: .dateTime.year().month().day()
+                                    .hour().minute())
+                                .font(.subheadline)
+                            if index == 0 {
+                                Text("最新")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            if snapshot.treeTruncated {
+                                Text("文件树截断")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            }
+                            Spacer()
+                            Text(formatBytes(snapshot.totalBytes))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        Text(String(format: NSLocalizedString(
+                            "%lld 个文件 · %lld 个目录", comment: ""),
+                            snapshot.fileCount,
+                            snapshot.directoryCount))
+                            .font(.caption2).foregroundStyle(.secondary)
+                        if index + 1 < mine.count {
+                            let delta = RepoSizeHistoryLogic.delta(
+                                of: snapshot, from: mine[index + 1])
+                            if delta.bytes != 0 {
+                                Text(String(format: NSLocalizedString(
+                                    "比上一条 %@", comment: ""),
+                                    signedBytes(delta.bytes)))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                if mine.count > 10 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 条更早的快照未显示。", comment: ""),
+                        mine.count - 10))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if otherBranches > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "其它分支还有 %lld 条快照，切到对应分支查看。",
+                        comment: ""), otherBranches))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                Button(role: .destructive) {
+                    showClearHistory = true
+                } label: {
+                    Label("清除本仓库大小历史", systemImage: "trash")
+                }
+                .confirmationDialog(
+                    "清除本仓库大小历史？",
+                    isPresented: $showClearHistory,
+                    titleVisibility: .visible) {
+                    Button("清除", role: .destructive) {
+                        sizeHistory = RepoSizeHistoryStore.clear(
+                            repository: repo.fullName)
+                    }
+                    Button("取消", role: .cancel) {}
+                } message: {
+                    Text("只清本机记录，不影响 GitHub 上的任何数据。")
+                }
+            }
+        } header: {
+            Text("大小历史快照")
+        } footer: {
+            Text("每次分析成功在本机记一条（同分支同提交同合计不重复记），只存仓库、分支、提交与合计，不存账号。合计是文件树大小，不含 Git 历史，LFS 只算指针；文件树被截断的快照会标出来，与完整快照比涨跌会失真。")
+        }
+    }
+
+    private func signedBytes(_ bytes: Int64) -> String {
+        if bytes == 0 {
+            return NSLocalizedString("没有变化", comment: "")
+        }
+        return (bytes > 0 ? "+" : "−") + formatBytes(abs(bytes))
     }
 
     private func exportSection() -> some View {
@@ -976,6 +1120,151 @@ struct RepoSizeView: View {
         }
     }
 
+    private func dataFilesSection() -> some View {
+        let summary = RepoDataFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现数据文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个数据文件", comment: ""),
+                           summary.fileCount),
+                    value: summary.percentOfProject.map {
+                        String(format: NSLocalizedString("占仓库体积 %lld%%", comment: ""), $0)
+                    } ?? formatBytes(summary.totalBytes))
+                if summary.over1MBCount > 0 {
+                    Text(String(format: NSLocalizedString("%lld 个数据文件超过 1 MB（其中 %lld 个超过 10 MB），大文件进仓库会让克隆变慢，可考虑 Git LFS 或移出仓库。", comment: ""),
+                                summary.over1MBCount, summary.over10MBCount))
+                        .font(.footnote).foregroundStyle(.orange)
+                }
+                if summary.tabularCount > 0 {
+                    Text(String(format: NSLocalizedString("表格数据 %lld 个", comment: ""),
+                                summary.tabularCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text("." + group.format)
+                                .font(.subheadline.weight(.medium))
+                            Text(dataCategoryTitle(group.category))
+                                .font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        group.files.count,
+                                        formatBytes(group.totalBytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(20)) { file in
+                            treeFileRow(path: file.path, detail: "",
+                                        bytes: file.bytes)
+                        }
+                        if group.files.count > 20 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 20))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("数据文件清单")
+        } footer: {
+            Text("按扩展名识别表格、结构化文本、地理、列式、SQL 转储与数据笔记本；.json 既可能是数据也可能是配置，这里按数据报数，本地化目录里的 json 在本地化清单里不重复计。LFS 文件在文件树里只是指针，真实体积看不到。")
+        }
+    }
+
+    private func dataCategoryTitle(
+        _ category: RepoDataFilesLogic.Category
+    ) -> String {
+        switch category {
+        case .tabular: return NSLocalizedString("表格数据", comment: "")
+        case .structured: return NSLocalizedString("结构化文本", comment: "")
+        case .geo: return NSLocalizedString("地理数据", comment: "")
+        case .columnar: return NSLocalizedString("列式数据", comment: "")
+        case .dump: return NSLocalizedString("SQL 转储", comment: "")
+        case .notebook: return NSLocalizedString("数据笔记本", comment: "")
+        }
+    }
+
+    private func localeFilesSection() -> some View {
+        let summary = RepoLocaleFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.groups.isEmpty {
+                Text("没有发现本地化文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个本地化文件 · %lld 种语言", comment: ""),
+                           summary.fileCount, summary.localeCount),
+                    value: summary.percentOfProject.map {
+                        String(format: NSLocalizedString("占仓库体积 %lld%%", comment: ""), $0)
+                    } ?? formatBytes(summary.totalBytes))
+                if !summary.locales.isEmpty {
+                    Text(summary.locales.joined(separator: " · "))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.unknownLocaleCount > 0 {
+                    Text(String(format: NSLocalizedString("%lld 个文件没能从路径看出语言（默认语言或命名不合约定），只报文件不猜。", comment: ""),
+                                summary.unknownLocaleCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(group.format == "android-xml"
+                                 ? "Android strings.xml"
+                                 : "." + group.format)
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        group.files.count,
+                                        formatBytes(group.totalBytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        ForEach(group.files.prefix(20)) { file in
+                            treeFileRow(path: file.path,
+                                        detail: file.locale ?? "",
+                                        bytes: file.bytes)
+                        }
+                        if group.files.count > 20 {
+                            Text(String(format: NSLocalizedString("还有 %lld 个未显示。", comment: ""),
+                                        group.files.count - 20))
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("本地化文件清单")
+        } footer: {
+            Text("按约定扩展名与目录识别 xcstrings、strings、po、arb、resx、xliff、Android strings.xml、messages properties 与 locales 目录 json；语言代码从路径近似提取，不读内容、不判断翻译完成度。")
+        }
+    }
+
     private func imageCategoryTitle(
         _ category: RepoImageFilesLogic.Category
     ) -> String {
@@ -1058,6 +1347,200 @@ struct RepoSizeView: View {
         }
     }
 
+    private func fileTypeSection() -> some View {
+        let summary = RepoFileTypeLogic.summarize(entries: entries)
+        return Section {
+            if summary.categories.isEmpty {
+                Text("没有文件可统计。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString("%lld 个文件 · %lld 类", comment: ""),
+                           summary.fileCount, summary.categories.count),
+                    value: formatBytes(summary.totalBytes))
+                Text(String(format: NSLocalizedString("源码与标记样式占全部文件的 %lld%%。", comment: ""),
+                            Int((summary.codeFileShare * 100).rounded())))
+                    .font(.footnote).foregroundStyle(.secondary)
+                ForEach(summary.categories) { category in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(fileTypeTitle(category.category))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+                                        category.files,
+                                        formatBytes(category.bytes)))
+                                .font(.caption).foregroundStyle(.secondary)
+                            if let percent = summary.percent(of: category) {
+                                Text("\(percent)%")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        ProgressView(
+                            value: RepoSizeLogic.share(
+                                part: category.bytes,
+                                total: summary.totalBytes))
+                        Text(category.extensions.prefix(5).map {
+                            ($0.ext.isEmpty
+                                ? NSLocalizedString("无扩展名", comment: "")
+                                : "." + $0.ext) + " ×\($0.files)"
+                        }.joined(separator: " · "))
+                            .font(.caption2).foregroundStyle(.secondary)
+                            .lineLimit(2)
+                        if category.extensions.count > 5 {
+                            Text(String(format: NSLocalizedString("另有 %lld 种扩展名未显示。", comment: ""),
+                                        category.extensions.count - 5))
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                        if let largest = category.largestPath,
+                           category.files > 1 {
+                            treeFileRow(
+                                path: largest,
+                                detail: NSLocalizedString("类内最大", comment: ""),
+                                bytes: category.largestBytes)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+            if summary.unknownSizeCount > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件大小未知，未计入体积合计。", comment: ""),
+                            summary.unknownSizeCount))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+            if summary.vendoredExcluded > 0 {
+                Text(String(format: NSLocalizedString("另有 %lld 个文件在第三方目录里，未计入（不是本项目自己的）。", comment: ""),
+                            summary.vendoredExcluded))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
+        } header: {
+            Text("文件类型分布")
+        } footer: {
+            Text("按扩展名把每个文件归入一类（图片、媒体、字体与上面的专项清单同口径），只看文件树不读内容；JSON/YAML 等既可能是数据也可能是配置，统一算数据，XML 算标记与样式，无扩展名文件不猜用途。")
+        }
+    }
+
+    private func fileTypeTitle(
+        _ category: RepoFileTypeLogic.Category) -> String {
+        switch category {
+        case .source: return NSLocalizedString("源码", comment: "")
+        case .markup: return NSLocalizedString("标记与样式", comment: "")
+        case .data: return NSLocalizedString("数据", comment: "")
+        case .docs: return NSLocalizedString("文档", comment: "")
+        case .image: return NSLocalizedString("图片", comment: "")
+        case .media: return NSLocalizedString("媒体与二进制文档", comment: "")
+        case .archive: return NSLocalizedString("压缩包", comment: "")
+        case .binary: return NSLocalizedString("二进制与安装包", comment: "")
+        case .font: return NSLocalizedString("字体", comment: "")
+        case .other: return NSLocalizedString("其它", comment: "")
+        case .noExtension: return NSLocalizedString("无扩展名", comment: "")
+        }
+    }
+
+    private func directoryVolumeSection() -> some View {
+        let summary = RepoDirectoryLogic.summarize(entries: entries)
+        // 根目录子树就是全仓，单列汇总行；列表只列非根目录，
+        // 不然根目录永远第一、占比条没有信息量。
+        let listed = summary.directories.filter { !$0.path.isEmpty }
+        return Section {
+            if listed.isEmpty {
+                Text("没有目录可统计。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString(
+                        "%lld 个目录 · 最深 %lld 层", comment: ""),
+                        summary.directoryCount, summary.maxDepth),
+                    value: formatBytes(summary.totalBytes))
+                if let root = summary.root, root.directFiles > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "根目录直属 %lld 个文件 · %@。", comment: ""),
+                        root.directFiles, formatBytes(root.directBytes)))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(listed.prefix(20)) { directory in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(directory.path + "/")
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
+                            if directory.isVendored {
+                                Text("第三方目录")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            }
+                            Spacer()
+                            Text(formatBytes(directory.subtreeBytes))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                            if let percent = summary.percent(of: directory) {
+                                Text("\(percent)%")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        ProgressView(
+                            value: RepoSizeLogic.share(
+                                part: directory.subtreeBytes,
+                                total: summary.totalBytes))
+                        Text(String(format: NSLocalizedString(
+                            "直属 %lld 个 · 子树 %lld 个 · 子目录 %lld 个",
+                            comment: ""),
+                            directory.directFiles,
+                            directory.subtreeFiles,
+                            directory.childDirectoryCount))
+                            .font(.caption2).foregroundStyle(.secondary)
+                        if directory.isEmpty {
+                            Text("空目录")
+                                .font(.caption2).foregroundStyle(.secondary)
+                        } else if let largest = directory.largestPath,
+                                  directory.subtreeFiles > 1 {
+                            treeFileRow(
+                                path: largest,
+                                detail: NSLocalizedString(
+                                    "子树内最大", comment: ""),
+                                bytes: directory.largestBytes)
+                        }
+                        if directory.subtreeUnknownSizeCount > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个文件大小未知，未计入体积合计。",
+                                comment: ""),
+                                directory.subtreeUnknownSizeCount))
+                                .font(.caption2).foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                if listed.count > 20 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 个目录未显示。", comment: ""),
+                        listed.count - 20))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.emptyDirectoryCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "有 %lld 个空目录。", comment: ""),
+                        summary.emptyDirectoryCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.vendoredFiles > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "第三方目录里有 %lld 个文件 · %@，已计入上面的分布。",
+                        comment: ""),
+                        summary.vendoredFiles,
+                        formatBytes(summary.vendoredBytes)))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text("目录体积分布")
+        } footer: {
+            Text("每个目录的体积是它整个子树（含子目录）的合计，直属个数只算直接放在该目录里的文件；第三方目录不排除、单独标记，正好能看它占了多少。只看文件树大小不下载内容，大小未知不计入合计，空目录靠文件树条目发现。")
+        }
+    }
+
     private func directorySection(_ a: RepoSizeLogic.Analysis) -> some View {
         Section("按顶层目录") {
             ForEach(a.topDirectories) { group in
@@ -1069,35 +1552,349 @@ struct RepoSizeView: View {
         }
     }
 
-    private func extensionSection(_ a: RepoSizeLogic.Analysis) -> some View {
-        Section("按扩展名") {
-            ForEach(a.extensions.prefix(20)) { group in
-                groupRow(title: group.key.isEmpty
-                            ? NSLocalizedString("无扩展名", comment: "")
-                            : "." + group.key,
-                         group: group, total: a.totalBytes)
+    private func extensionVolumeSection() -> some View {
+        let summary = RepoExtensionLogic.summarize(entries: entries)
+        return Section {
+            if summary.extensions.isEmpty {
+                Text("没有文件可统计。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString(
+                        "%lld 个文件 · %lld 种扩展名", comment: ""),
+                        summary.fileCount, summary.extensionCount),
+                    value: formatBytes(summary.totalBytes))
+                if summary.extensionCount > 5,
+                   let top5 = summary.topShare(5) {
+                    Text(String(format: NSLocalizedString(
+                        "体积前 5 种扩展名占全部体积的 %lld%%。",
+                        comment: ""),
+                        Int((top5 * 100).rounded())))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.extensions.prefix(20)) { total in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(total.ext.isEmpty
+                                    ? NSLocalizedString(
+                                        "无扩展名", comment: "")
+                                    : "." + total.ext)
+                                .font(.subheadline.weight(.medium))
+                                .lineLimit(1)
+                            Spacer()
+                            Text(String(format: NSLocalizedString(
+                                "%lld 个 · %@", comment: ""),
+                                total.files,
+                                formatBytes(total.bytes)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let percent = summary.percent(of: total) {
+                                Text("\(percent)%")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        ProgressView(
+                            value: RepoSizeLogic.share(
+                                part: total.bytes,
+                                total: summary.totalBytes))
+                        if let mean = total.meanBytes {
+                            Text(String(format: NSLocalizedString(
+                                "平均 %@ · %lld 个目录", comment: ""),
+                                formatBytes(mean), total.directoryCount))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        } else {
+                            Text(String(format: NSLocalizedString(
+                                "%lld 个目录", comment: ""),
+                                total.directoryCount))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        if total.uppercaseCount > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "其中 %lld 个是大写扩展名写法（如 .JPG），已与小写合并。",
+                                comment: ""),
+                                total.uppercaseCount))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        if total.vendoredFiles > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "其中 %lld 个在第三方目录里 · %@。",
+                                comment: ""),
+                                total.vendoredFiles,
+                                formatBytes(total.vendoredBytes)))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        if total.unknownSizeCount > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个文件大小未知，未计入体积合计。",
+                                comment: ""),
+                                total.unknownSizeCount))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let largest = total.largestPath,
+                           total.files > 1 {
+                            treeFileRow(
+                                path: largest,
+                                detail: NSLocalizedString(
+                                    "该扩展名最大", comment: ""),
+                                bytes: total.largestBytes)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+                if summary.extensions.count > 20 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 种扩展名未显示。", comment: ""),
+                        summary.extensions.count - 20))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.singletonCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "有 %lld 种扩展名只有 1 个文件。", comment: ""),
+                        summary.singletonCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.dotfileCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "有 %lld 个点文件（如 .gitignore），没有扩展名的归在无扩展名组。",
+                        comment: ""),
+                        summary.dotfileCount))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                if summary.vendoredFiles > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "第三方目录里有 %lld 个文件 · %@，已计入上面的分布。",
+                        comment: ""),
+                        summary.vendoredFiles,
+                        formatBytes(summary.vendoredBytes)))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
-            if a.extensions.count > 20 {
-                Text(String(format: NSLocalizedString("还有 %lld 种扩展名未显示。", comment: ""),
-                            a.extensions.count - 20))
-                    .font(.footnote).foregroundStyle(.secondary)
-            }
+        } header: {
+            Text("扩展名体积分布")
+        } footer: {
+            Text("按文件扩展名分组（大小写不敏感，.JPG 与 .jpg 同组；tar.gz 等复合压缩包按双扩展名整组），只看文件树大小不下载内容。第三方目录不排除、单独标记，大小未知的文件计数但不计入体积合计，平均大小只算已知大小的文件。")
         }
     }
 
-    private func bucketSection(_ a: RepoSizeLogic.Analysis) -> some View {
-        Section("按文件大小分布") {
-            ForEach(a.buckets) { bucket in
-                HStack {
-                    Text(bucketTitle(bucket.lowerBound))
-                        .font(.subheadline)
-                    Spacer()
-                    Text(String(format: NSLocalizedString("%lld 个 · %@", comment: ""),
+    private func generatedTitle(
+        _ category: RepoGeneratedFilesLogic.Category) -> String {
+        switch category {
+        case .systemJunk:
+            return NSLocalizedString("系统垃圾", comment: "")
+        case .pythonCache:
+            return NSLocalizedString("Python 缓存", comment: "")
+        case .buildOutput:
+            return NSLocalizedString("构建中间产物", comment: "")
+        case .tempBackup:
+            return NSLocalizedString("临时/备份/日志", comment: "")
+        case .coverage:
+            return NSLocalizedString("覆盖率产物", comment: "")
+        case .editorState:
+            return NSLocalizedString("编辑器状态文件", comment: "")
+        }
+    }
+
+    private func generatedFilesSection() -> some View {
+        let summary = RepoGeneratedFilesLogic.summarize(entries: entries)
+        return Section {
+            if summary.fileCount == 0 {
+                Text("没有文件可统计。")
+                    .foregroundStyle(.secondary)
+            } else if summary.clean {
+                Text("没有发现 .DS_Store、缓存或构建中间产物等生成文件。")
+                    .foregroundStyle(.secondary)
+            } else {
+                LabeledContent(
+                    String(format: NSLocalizedString(
+                        "%lld 个生成文件", comment: ""),
+                        summary.generatedCount),
+                    value: formatBytes(summary.generatedBytes))
+                if let share = summary.generatedShare, share > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "占全部已知体积的 %lld%%，通常可以删掉并加进 .gitignore。",
+                        comment: ""),
+                        Int((share * 100).rounded())))
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
+                ForEach(summary.groups) { group in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack(spacing: 6) {
+                            Text(generatedTitle(group.category))
+                                .font(.subheadline.weight(.medium))
+                            Spacer()
+                            Text(String(format: NSLocalizedString(
+                                "%lld 个 · %@", comment: ""),
+                                group.files, formatBytes(group.bytes)))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if group.vendoredFiles > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "其中 %lld 个在第三方目录里 · %@。",
+                                comment: ""),
+                                group.vendoredFiles,
+                                formatBytes(group.vendoredBytes)))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        if group.unknownSizeCount > 0 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个文件大小未知，未计入体积合计。",
+                                comment: ""),
+                                group.unknownSizeCount))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                        ForEach(group.paths.prefix(5), id: \.self) { path in
+                            treeFileRow(
+                                path: path,
+                                detail: generatedTitle(group.category),
+                                bytes: path == group.largestPath
+                                    ? group.largestBytes : nil)
+                        }
+                        if group.files > 5 {
+                            Text(String(format: NSLocalizedString(
+                                "另有 %lld 个未显示。", comment: ""),
+                                group.files - 5))
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        } header: {
+            Text("生成文件与系统垃圾")
+        } footer: {
+            Text("按文件名识别 .DS_Store、Thumbs.db、__pycache__、.pyc、.class、临时/备份/日志等通常不该提交的生成物，只看文件树不下载内容。个别文件可能是故意提交的（如测试夹具里的日志），先确认再删；第三方目录里的也计入、单独标记。")
+        }
+    }
+
+    /// 文件大小分布直方图：对数分档，条长按文件数，
+    /// 每档同时报体积与累计占比；百分位与集中度在上方。
+    private func histogramSection() -> some View {
+        let histogram = RepoSizeHistogramLogic.histogram(entries: entries)
+        let maxFiles = max(histogram.buckets.map(\.files).max() ?? 0, 1)
+        return Section {
+            if histogram.knownFiles == 0 {
+                Text("没有已知大小的文件，无法画分布。")
+                    .foregroundStyle(.secondary)
+            } else {
+                if let p50 = histogram.p50, let p90 = histogram.p90,
+                   let p99 = histogram.p99 {
+                    LabeledContent(
+                        "文件大小百分位",
+                        value: String(format: NSLocalizedString(
+                            "一半不超过 %@ · 90%% 不超过 %@ · 99%% 不超过 %@",
+                            comment: ""),
+                            formatBytes(p50), formatBytes(p90),
+                            formatBytes(p99)))
+                }
+                if let small = histogram.smallFileShare {
+                    LabeledContent(
+                        "不超过 10 KB 的文件",
+                        value: percent(small))
+                }
+                if histogram.largeFiles > 0 {
+                    LabeledContent(
+                        "至少 1 MB 的文件",
+                        value: String(format: NSLocalizedString(
+                            "%lld 个 · 占体积 %@", comment: ""),
+                            histogram.largeFiles,
+                            histogram.largeByteShare.map(percent) ?? "—"))
+                }
+                if let top = histogram.topOnePercentShare {
+                    LabeledContent(
+                        "最大的 1% 文件占体积",
+                        value: percent(top))
+                }
+                ForEach(histogram.buckets) { bucket in
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(histogramBucketTitle(bucket))
+                                .font(.subheadline)
+                            if bucket.lowerBound
+                                == histogram.modalLowerBound {
+                                Text("文件最多")
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                            if bucket.lowerBound
+                                == histogram.heaviestLowerBound {
+                                Text("体积最重")
+                                    .font(.caption2)
+                                    .foregroundStyle(.orange)
+                            }
+                            Spacer()
+                            Text(String(format: NSLocalizedString(
+                                "%lld 个 · %@", comment: ""),
                                 bucket.files, formatBytes(bucket.bytes)))
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(.secondary)
+                        }
+                        ProgressView(
+                            value: Double(bucket.files),
+                            total: Double(maxFiles))
+                        Text(histogramBucketDetail(bucket))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                    }
+                    .padding(.vertical, 2)
+                }
+                if histogram.unknownSizeCount > 0 {
+                    Text(String(format: NSLocalizedString(
+                        "另有 %lld 个文件大小未知，未计入分布。",
+                        comment: ""), histogram.unknownSizeCount))
                         .font(.caption).foregroundStyle(.secondary)
                 }
             }
+        } header: {
+            Text("文件大小分布")
+        } footer: {
+            Text("对数分档，空文件单列，条长按文件数（不是体积）；每档下方是文件占比、体积占比与累计文件占比。百分位按最近秩法：90% 不超过某值表示九成文件不大于它。大小未知的文件不计入，LFS 文件只算指针大小，文件树被截断时只覆盖返回部分。")
         }
+    }
+
+    private func histogramBucketTitle(
+        _ bucket: RepoSizeHistogramLogic.Bucket) -> String {
+        switch bucket.lowerBound {
+        case 0:
+            return NSLocalizedString("空文件（0 字节）", comment: "")
+        case 1:
+            return NSLocalizedString("1 – 99 字节", comment: "")
+        case 100:
+            return NSLocalizedString("100 字节 – 1 KB", comment: "")
+        case 512_000:
+            return "500 KB – 1 MB"
+        case 5_242_880:
+            return "5 MB – 10 MB"
+        case 52_428_800:
+            return "50 MB – 100 MB"
+        case 104_857_600:
+            return NSLocalizedString("100 MB 以上", comment: "")
+        default:
+            let upper = bucket.upperBound.map(formatBytes) ?? ""
+            return "\(formatBytes(bucket.lowerBound)) – \(upper)"
+        }
+    }
+
+    private func histogramBucketDetail(
+        _ bucket: RepoSizeHistogramLogic.Bucket) -> String {
+        guard bucket.files > 0 else {
+            return NSLocalizedString("无文件", comment: "")
+        }
+        return String(format: NSLocalizedString(
+            "文件 %@ · 体积 %@ · 累计文件 %@",
+            comment: ""),
+            bucket.fileShare.map(percent) ?? "—",
+            bucket.byteShare.map(percent) ?? "—",
+            bucket.cumulativeFileShare.map(percent) ?? "—")
     }
 
     private func groupRow(title: String, group: RepoSizeLogic.GroupTotal,
@@ -1114,17 +1911,6 @@ struct RepoSizeView: View {
                 .font(.caption).foregroundStyle(.secondary)
         }
         .padding(.vertical, 2)
-    }
-
-    private func bucketTitle(_ lower: Int64) -> String {
-        switch lower {
-        case 0: return NSLocalizedString("小于 1 KB", comment: "")
-        case 1_024: return "1 KB – 10 KB"
-        case 10_240: return "10 KB – 100 KB"
-        case 102_400: return "100 KB – 1 MB"
-        case 1_048_576: return "1 MB – 10 MB"
-        default: return NSLocalizedString("10 MB 以上", comment: "")
-        }
     }
 
     private func percent(_ share: Double) -> String {
@@ -1154,6 +1940,11 @@ struct RepoSizeView: View {
             entries = response.tree
             analysis = RepoSizeLogic.analyze(entries: response.tree)
             analyzedBranch = targetBranch
+            sizeHistory = RepoSizeHistoryStore.record(
+                RepoSizeHistoryLogic.makeSnapshot(
+                    repository: repo.fullName, branch: targetBranch,
+                    headSHA: sha, entries: response.tree,
+                    treeTruncated: response.truncated))
         } catch is CancellationError {
             // 离开页面取消，不刷错误
         } catch {

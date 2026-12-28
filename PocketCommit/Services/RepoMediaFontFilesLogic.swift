@@ -81,6 +81,9 @@ enum RepoMediaFilesLogic {
         "pdf": .document, "epub": .document, "mobi": .document,
         "docx": .document, "xlsx": .document, "pptx": .document,
         "doc": .document, "xls": .document, "ppt": .document,
+        "odt": .document, "ods": .document, "odp": .document,
+        "rtf": .document, "pages": .document, "key": .document,
+        "numbers": .document,
     ]
 
     static func classify(path: String) -> (Category, String)? {
