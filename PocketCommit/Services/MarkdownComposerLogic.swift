@@ -190,6 +190,7 @@ enum MarkdownToolbarLogic {
     static func wrapLastWord(_ text: String, with marker: String,
                              placeholder: String) -> String {
         let trailingCount = text.reversed().prefix(while: { $0.isWhitespace }).count
+        let trailing = String(text.suffix(trailingCount))
         let core = String(text.dropLast(trailingCount))
         guard !core.isEmpty else {
             return text + marker + placeholder + marker
