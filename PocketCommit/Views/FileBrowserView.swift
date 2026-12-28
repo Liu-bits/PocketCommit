@@ -21,7 +21,8 @@ struct FileBrowserView: View {
     @State private var actionKind: FileAction?
     @State private var newName = ""
     @State private var busyMessage: String?
-    @AppStorage("fileBrowser.showLastCommit") private var showLastCommit = false
+    @AppStorage(SettingsTransferLogic.showLastCommitKey)
+    private var showLastCommit = false
     @State private var lastCommits: [String: CommitSummary] = [:]
     @State private var lastCommitMissing: Set<String> = []
     @State private var loadingLastCommits = false

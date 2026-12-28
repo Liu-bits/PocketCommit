@@ -170,6 +170,21 @@ final class OfflineCacheStore {
         try? FileManager.default.removeItem(at: fileURL(forKey: key))
     }
 
+    /// 缓存清理页用：条目数与占用字节。
+    func usage() -> CacheUsage {
+        lock.lock()
+        defer { lock.unlock() }
+        return DirectoryCacheLogic.usage(of: directory)
+    }
+
+    /// 清空全部离线缓存（只删缓存文件，不动草稿），返回删掉的统计。
+    @discardableResult
+    func clearAll() -> CacheUsage {
+        lock.lock()
+        defer { lock.unlock() }
+        return DirectoryCacheLogic.clear(directory)
+    }
+
     /// 超过条目上限时删最旧的（按文件修改时间）。
     private func pruneLocked() {
         let fm = FileManager.default
@@ -212,14 +227,18 @@ final class ImageCacheStore {
     private let directory: URL
     private let session: URLSession
 
-    private init() {
+    init(directory: URL? = nil) {
         memory.countLimit = 200
         memory.totalCostLimit = 50 * 1024 * 1024
-        let base = FileManager.default.urls(
-            for: .cachesDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
-        directory = base.appendingPathComponent("PocketCommitImages",
-                                                isDirectory: true)
+        if let directory {
+            self.directory = directory
+        } else {
+            let base = FileManager.default.urls(
+                for: .cachesDirectory, in: .userDomainMask).first
+                ?? FileManager.default.temporaryDirectory
+            self.directory = base.appendingPathComponent("PocketCommitImages",
+                                                         isDirectory: true)
+        }
         try? FileManager.default.createDirectory(
             at: directory, withIntermediateDirectories: true)
         let config = URLSessionConfiguration.default
@@ -253,6 +272,18 @@ final class ImageCacheStore {
         memory.setObject(image, forKey: url as NSURL, cost: data.count)
         try? data.write(to: file, options: .atomic)
         return image
+    }
+
+    /// 缓存清理页用：磁盘图片数与占用字节（内存缓存不计字节）。
+    func diskUsage() -> CacheUsage {
+        DirectoryCacheLogic.usage(of: directory)
+    }
+
+    /// 清空内存+磁盘图片缓存，返回磁盘删掉的统计。
+    @discardableResult
+    func clearAll() -> CacheUsage {
+        memory.removeAllObjects()
+        return DirectoryCacheLogic.clear(directory)
     }
 }
 

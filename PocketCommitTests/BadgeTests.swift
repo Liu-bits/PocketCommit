@@ -40,6 +40,11 @@ final class BadgeTests: XCTestCase {
         XCTAssertFalse(BadgeLogic.isValidWorkflowFile("a/b.yml"))
         XCTAssertFalse(BadgeLogic.isValidWorkflowFile("my build.yml"))
         XCTAssertFalse(BadgeLogic.isValidWorkflowFile(""))
+        XCTAssertFalse(BadgeLogic.isValidWorkflowFile(".yml"))
+        XCTAssertFalse(BadgeLogic.isValidWorkflowFile("..yaml"))
+        // 非 ASCII 分支名必须百分号编码，不能原样进链接
+        XCTAssertEqual(BadgeLogic.encodeSegment("功能/登录"),
+                       "%E5%8A%9F%E8%83%BD%2F%E7%99%BB%E5%BD%95")
         XCTAssertEqual(
             BadgeLogic.badgeURL(kind: .workflow,
                                 fullName: "octocat/hello", branch: "main",

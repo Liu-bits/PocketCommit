@@ -376,6 +376,8 @@ struct CommitDetailView: View {
 
 struct CommitFileRow: View {
     let file: CommitFileChange
+    /// PR 详情传入时，diff 每行可点评论按钮新建行内评论；其它场景不传。
+    var onCommentLine: ((PatchCommentLine) -> Void)? = nil
     @State private var showPatch = false
 
     var body: some View {
@@ -413,7 +415,7 @@ struct CommitFileRow: View {
                 .buttonStyle(.glass)
                 .controlSize(.small)
                 if showPatch {
-                    PatchView(patch: patch)
+                    PatchView(patch: patch, onCommentLine: onCommentLine)
                 }
             }
         }
@@ -431,18 +433,33 @@ struct CommitFileRow: View {
 }
 
 /// unified diff 逐行上色：+ 绿、− 红、@@ 橙。
+/// 传入 onCommentLine 时（PR 详情），可评论行尾有评论按钮，
+/// 点开在这一行新建行内评论；行号由 PatchLineParser 算。
 struct PatchView: View {
     let patch: String
+    var onCommentLine: ((PatchCommentLine) -> Void)? = nil
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             VStack(alignment: .leading, spacing: 1) {
-                ForEach(Array(patch.components(separatedBy: "\n").enumerated()),
-                        id: \.offset) { _, line in
-                    Text(line.isEmpty ? " " : line)
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(color(for: line))
-                        .fixedSize(horizontal: true, vertical: false)
+                ForEach(PatchLineParser.parse(patch)) { line in
+                    HStack(spacing: 6) {
+                        Text(line.text.isEmpty ? " " : line.text)
+                            .font(.caption2.monospaced())
+                            .foregroundStyle(color(for: line.text))
+                            .fixedSize(horizontal: true, vertical: false)
+                        if let onCommentLine, line.isCommentable {
+                            Button {
+                                onCommentLine(line)
+                            } label: {
+                                Image(systemName: "text.bubble")
+                                    .font(.caption2)
+                            }
+                            .buttonStyle(.plain)
+                            .foregroundStyle(Theme.accent)
+                            .iconButtonAccessibility("在这一行评论")
+                        }
+                    }
                 }
             }
             .padding(10)

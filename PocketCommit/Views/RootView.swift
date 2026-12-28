@@ -293,6 +293,11 @@ struct SettingsView: View {
                 } else {
                     Text("已登录").foregroundStyle(Theme.textPrimary)
                 }
+                NavigationLink {
+                    RateLimitView()
+                } label: {
+                    Label("API 配额", systemImage: "gauge.with.dots.needle.33percent")
+                }
                 Button(role: .destructive) {
                     confirmLogout = true
                 } label: {
@@ -394,6 +399,24 @@ struct SettingsView: View {
                     Label("选择保存文件夹（文件 App / iCloud Drive）",
                           systemImage: "folder.badge.gearshape")
                 }
+            }
+
+            Section {
+                NavigationLink {
+                    SettingsTransferView()
+                } label: {
+                    Label("设置导出/导入",
+                          systemImage: "square.and.arrow.up.on.square")
+                }
+                NavigationLink {
+                    CacheCleanupView()
+                } label: {
+                    Label("缓存清理", systemImage: "internaldrive")
+                }
+            } header: {
+                Text("数据与存储")
+            } footer: {
+                Text("设置文件只含主题/语言/字号等偏好，不含账号与令牌；缓存清理只删缓存和历史记录，不动草稿与下载文件。")
             }
 
             Section {

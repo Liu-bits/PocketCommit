@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UniformTypeIdentifiers
 
 /// 单文件导出文档（原始字节），供 fileExporter 保存到文件 App / iCloud Drive。
@@ -108,13 +109,27 @@ struct SnippetShareView: View {
     }
 }
 
-/// 草稿箱：所有仓库/分支的未提交草稿集中查看、丢弃、跳转编辑。
+/// 草稿箱：所有仓库/分支的未提交草稿集中查看、丢弃、跳转编辑，
+/// 以及整包导出/导入（换手机、重装后恢复未提交改动）。
 struct DraftsInboxView: View {
     @EnvironmentObject var drafts: DraftStore
     @State private var groupToDiscard: DraftGroup?
     @State private var changeToDiscard: DraftChange?
     @State private var opening: DraftChange?
     @State private var openedTarget: DraftTarget?
+    @State private var exportData: Data?
+    @State private var exportFilename = "pocketcommit-drafts.json"
+    @State private var showExporter = false
+    @State private var showImporter = false
+    @State private var pendingBundle: DraftBundle?
+    @State private var showImportPreview = false
+    @State private var shareItem: ShareURLItem?
+    @State private var transferMessage: String?
+
+    struct ShareURLItem: Identifiable {
+        let url: URL
+        var id: String { url.path }
+    }
 
     /// 草稿直达目标：仓库 + 草稿所在分支 + 文件（删除类只进文件页签）
     struct DraftTarget: Identifiable, Hashable {
@@ -133,7 +148,11 @@ struct DraftsInboxView: View {
         Group {
             if groups.isEmpty {
                 EmptyStateView(icon: "tray", title: "草稿箱是空的",
-                               message: "在文件里编辑并存草稿后，未提交的改动会集中出现在这里。")
+                               message: "在文件里编辑并存草稿后，未提交的改动会集中出现在这里。也可以导入之前导出的草稿包恢复。",
+                               actionTitle: "导入草稿包",
+                               actionIcon: "square.and.arrow.down") {
+                    showImporter = true
+                }
             } else {
                 List {
                     ForEach(groups) { group in
@@ -174,6 +193,23 @@ struct DraftsInboxView: View {
                             HStack {
                                 Text(verbatim: "\(group.repoFullName) · \(group.branch)")
                                 Spacer()
+                                Menu {
+                                    Button {
+                                        startExport(group.changes,
+                                                    repoFullName: group.repoFullName)
+                                    } label: {
+                                        Label("导出这一组", systemImage: "square.and.arrow.up")
+                                    }
+                                    Button {
+                                        startShare(group.changes,
+                                                   repoFullName: group.repoFullName)
+                                    } label: {
+                                        Label("分享这一组", systemImage: "square.and.arrow.up.on.square")
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis.circle")
+                                }
+                                .iconButtonAccessibility("这一组的草稿操作")
                                 Button("全部丢弃", role: .destructive) {
                                     groupToDiscard = group
                                 }
@@ -189,6 +225,68 @@ struct DraftsInboxView: View {
         .appBackground()
         .navigationTitle("草稿箱")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Button {
+                        showImporter = true
+                    } label: {
+                        Label("导入草稿包", systemImage: "square.and.arrow.down")
+                    }
+                    Divider()
+                    Button {
+                        startExport(drafts.changes, repoFullName: nil)
+                    } label: {
+                        Label("导出全部草稿", systemImage: "square.and.arrow.up")
+                    }
+                    .disabled(drafts.changes.isEmpty)
+                    Button {
+                        startShare(drafts.changes, repoFullName: nil)
+                    } label: {
+                        Label("分享全部草稿包", systemImage: "square.and.arrow.up.on.square")
+                    }
+                    .disabled(drafts.changes.isEmpty)
+                } label: {
+                    Image(systemName: "ellipsis.circle")
+                }
+                .iconButtonAccessibility("草稿导入导出")
+            }
+        }
+        .fileExporter(isPresented: $showExporter,
+                      document: RawFileDocument(data: exportData ?? Data()),
+                      contentType: .json,
+                      defaultFilename: exportFilename) { result in
+            if case .failure(let error) = result {
+                transferMessage = error.localizedDescription
+            }
+        }
+        .fileImporter(isPresented: $showImporter,
+                      allowedContentTypes: [.json],
+                      allowsMultipleSelection: false) { result in
+            handleImport(result)
+        }
+        .sheet(isPresented: $showImportPreview) {
+            if let pendingBundle {
+                DraftImportPreviewView(
+                    bundle: pendingBundle,
+                    existingCount: drafts.changes.count,
+                    conflictCount: DraftTransferLogic.conflictCount(
+                        incoming: pendingBundle.changes,
+                        existing: drafts.changes)) { strategy in
+                    applyImport(pendingBundle, strategy: strategy)
+                }
+            }
+        }
+        .sheet(item: $shareItem) { item in
+            DraftShareSheet(url: item.url)
+        }
+        .alert("草稿导入导出", isPresented: Binding(
+            get: { transferMessage != nil },
+            set: { if !$0 { transferMessage = nil } })) {
+            Button("好", role: .cancel) { transferMessage = nil }
+        } message: {
+            Text(transferMessage ?? "")
+        }
         .navigationDestination(item: $openedTarget) { target in
             if target.isDelete {
                 RepoDetailView(repo: target.repo, initialBranch: target.branch, initialTab: 1)
@@ -242,6 +340,71 @@ struct DraftsInboxView: View {
         }
     }
 
+    // MARK: 导出 / 导入
+
+    private func startExport(_ changes: [DraftChange], repoFullName: String?) {
+        guard !changes.isEmpty,
+              let data = DraftTransferLogic.encode(changes) else {
+            transferMessage = NSLocalizedString("没有可导出的草稿。", comment: "")
+            return
+        }
+        exportData = data
+        exportFilename = DraftTransferLogic.fileName(repoFullName: repoFullName)
+        showExporter = true
+    }
+
+    private func startShare(_ changes: [DraftChange], repoFullName: String?) {
+        guard !changes.isEmpty,
+              let data = DraftTransferLogic.encode(changes) else {
+            transferMessage = NSLocalizedString("没有可导出的草稿。", comment: "")
+            return
+        }
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(
+                DraftTransferLogic.fileName(repoFullName: repoFullName))
+        do {
+            try data.write(to: url, options: [.atomic])
+            shareItem = ShareURLItem(url: url)
+        } catch {
+            transferMessage = error.localizedDescription
+        }
+    }
+
+    private func handleImport(_ result: Result<[URL], Error>) {
+        switch result {
+        case .failure(let error):
+            transferMessage = error.localizedDescription
+        case .success(let urls):
+            guard let url = urls.first else { return }
+            let scoped = url.startAccessingSecurityScopedResource()
+            defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else {
+                transferMessage = NSLocalizedString(
+                    "读不到这个文件，换个位置再试。", comment: "")
+                return
+            }
+            switch DraftTransferLogic.decode(data) {
+            case .failure(let error):
+                transferMessage = error.errorDescription
+            case .success(let bundle):
+                pendingBundle = bundle
+                showImportPreview = true
+            }
+        }
+    }
+
+    private func applyImport(_ bundle: DraftBundle,
+                             strategy: DraftImportStrategy) {
+        let plan = DraftTransferLogic.plan(incoming: bundle.changes,
+                                           existing: drafts.changes,
+                                           strategy: strategy)
+        drafts.replaceAll(plan.result)
+        pendingBundle = nil
+        transferMessage = String(format: NSLocalizedString(
+            "导入完成：新增 %lld 条，跳过 %lld 条，草稿箱共 %lld 条。",
+            comment: ""), plan.addedCount, plan.skippedCount, plan.result.count)
+    }
+
     /// 直达：拉仓库+草稿分支头，直接进该分支的该文件（删除类进文件页签）。
     private func open(_ change: DraftChange) async {
         guard opening == nil else { return }
@@ -260,6 +423,121 @@ struct DraftsInboxView: View {
                 ?? error.localizedDescription
         }
     }
+}
+
+/// 导入预览：先看清草稿包里有什么、与本机冲突多少，再选导入方式。
+/// 替换全部是破坏性的，必须二次确认；合并/跳过不丢本机草稿。
+struct DraftImportPreviewView: View {
+    let bundle: DraftBundle
+    let existingCount: Int
+    let conflictCount: Int
+    let onImport: (DraftImportStrategy) -> Void
+
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmReplace = false
+
+    private var folded: [DraftChange] {
+        DraftTransferLogic.folded(bundle.changes)
+    }
+    private var groups: [DraftGroup] { DraftGrouping.groups(from: folded) }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    LabeledContent("导出时间",
+                                   value: bundle.exportedAt.formatted(
+                                    date: .abbreviated, time: .shortened))
+                    LabeledContent("草稿包条数",
+                                   value: "\(folded.count)")
+                    LabeledContent("本机现有草稿",
+                                   value: "\(existingCount)")
+                    LabeledContent("冲突条数",
+                                   value: "\(conflictCount)")
+                    Text("冲突指同一仓库、同一分支、同一路径本机已有草稿。导入只动本机草稿箱，不会提交到远程。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
+                }
+                Section("草稿包内容") {
+                    ForEach(groups) { group in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(verbatim: "\(group.repoFullName) · \(group.branch)")
+                                .font(.subheadline)
+                                .foregroundStyle(Theme.textPrimary)
+                            Text(String(format: NSLocalizedString(
+                                "%lld 条", comment: ""), group.changes.count))
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                }
+                Section("导入方式") {
+                    Button {
+                        onImport(.merge)
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("合并导入", systemImage: "arrow.triangle.merge")
+                            Text("冲突的以草稿包为准折叠，本机其它草稿保留。")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Button {
+                        onImport(.skipConflicts)
+                        dismiss()
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("跳过冲突", systemImage: "forward.end")
+                            Text("只导入本机没有的，冲突的保持本机版本。")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                    Button(role: .destructive) {
+                        confirmReplace = true
+                    } label: {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Label("替换全部草稿", systemImage: "arrow.2.squarepath")
+                            Text("丢弃本机全部草稿，只留草稿包里的。")
+                                .font(.caption)
+                                .foregroundStyle(Theme.textSecondary)
+                        }
+                    }
+                }
+            }
+            .listStyle(.insetGrouped)
+            .scrollContentBackground(.hidden)
+            .appBackground()
+            .navigationTitle("导入草稿包")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }
+                }
+            }
+            .confirmationDialog("替换全部草稿？", isPresented: $confirmReplace,
+                                titleVisibility: .visible) {
+                Button("替换全部", role: .destructive) {
+                    onImport(.replaceAll)
+                    dismiss()
+                }
+                Button("取消", role: .cancel) {}
+            } message: {
+                Text("本机现有草稿会被丢弃，只留草稿包里的。远程仓库不受影响。")
+            }
+        }
+    }
+}
+
+/// 系统分享面板（分享草稿包文件用）。
+struct DraftShareSheet: UIViewControllerRepresentable {
+    let url: URL
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: [url], applicationActivities: nil)
+    }
+    func updateUIViewController(_ controller: UIActivityViewController,
+                                context: Context) {}
 }
 
 /// 仓库分享菜单项（克隆地址复制 + 网页打开），仓库页/文件页统一用。

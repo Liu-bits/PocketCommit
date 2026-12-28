@@ -65,6 +65,10 @@ struct CreateIssueView: View {
                 Section("正文") {
                     TextEditor(text: $bodyText)
                         .frame(minHeight: 120)
+                    MarkdownComposerBar(repo: repo, text: $bodyText)
+                    Text("文末打 # 引用 Issue / PR，打 @ 提及协作者。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
                 }
                 Section("标签") {
                     if pickersLoading {
@@ -261,6 +265,10 @@ struct CreatePullRequestView: View {
                 Section("正文") {
                     TextEditor(text: $bodyText)
                         .frame(minHeight: 120)
+                    MarkdownComposerBar(repo: repo, text: $bodyText)
+                    Text("文末打 # 引用 Issue / PR，打 @ 提及协作者。")
+                        .font(.caption)
+                        .foregroundStyle(Theme.textSecondary)
                     if prTemplate != nil {
                         Button("套用 PR 模板") {
                             bodyText = prTemplate ?? ""

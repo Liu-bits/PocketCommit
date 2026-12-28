@@ -7,6 +7,9 @@ struct CommitReviewView: View {
     @Environment(\.dismiss) var dismiss
 
     @State private var message = ""
+    @State private var commitType: CommitType = .feat
+    @State private var scope = ""
+    @State private var breaking = false
     @State private var confirmedDestructive = false
     @State private var committing = false
     @State private var errorMessage: String?
@@ -66,7 +69,56 @@ struct CommitReviewView: View {
                         }
                         Section("提交信息") {
                             TextField("写一句这次改了什么", text: $message, axis: .vertical)
-                                .lineLimit(1...4)
+                                .lineLimit(1...6)
+                            if !message.trimmingCharacters(
+                                in: .whitespacesAndNewlines).isEmpty {
+                                ForEach(CommitMessageLogic.lint(message)) { issue in
+                                    Label(lintText(issue), systemImage: "exclamationmark.circle")
+                                        .font(.caption)
+                                        .foregroundStyle(Theme.orange)
+                                }
+                            }
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 8) {
+                                    ForEach(CommitType.allCases) { type in
+                                        Button {
+                                            commitType = type
+                                        } label: {
+                                            Text("\(type.rawValue) \(type.title)")
+                                                .font(.caption)
+                                                .padding(.horizontal, 10)
+                                                .padding(.vertical, 6)
+                                                .background(
+                                                    commitType == type
+                                                        ? Theme.accent.opacity(0.25)
+                                                        : Theme.textSecondary.opacity(0.12),
+                                                    in: Capsule())
+                                                .foregroundStyle(Theme.textPrimary)
+                                        }
+                                        .buttonStyle(.plain)
+                                        .accessibilityAddTraits(
+                                            commitType == type ? .isSelected : [])
+                                    }
+                                }
+                            }
+                            HStack {
+                                TextField("范围（可选，如 editor）", text: $scope)
+                                    .autocorrectionDisabled()
+                                Toggle("破坏性变更", isOn: $breaking)
+                                    .fixedSize()
+                            }
+                            if !CommitMessageLogic.isValidScope(scope) {
+                                Text("范围不能含括号或冒号，最长 30 个字符")
+                                    .font(.caption).foregroundStyle(Theme.red)
+                            }
+                            Button {
+                                applyTemplate()
+                            } label: {
+                                Label("套用模板到提交信息", systemImage: "text.badge.plus")
+                            }
+                            .disabled(!canApplyTemplate)
+                            Text("模板是 Conventional Commits 规范，检查只提醒不拦截；不套用、直接写一句话也可以提交。")
+                                .font(.caption).foregroundStyle(Theme.textSecondary)
                         }
                         if let errorMessage {
                             Section {
@@ -80,6 +132,12 @@ struct CommitReviewView: View {
                 }
             }
             .appBackground()
+            .onAppear {
+                if let suggested = CommitMessageLogic.suggestType(
+                    paths: changes.map(\.path)) {
+                    commitType = suggested
+                }
+            }
             .interactiveDismissDisabled(committing)
             .navigationTitle("提交到 \(branch)")
             .navigationBarTitleDisplayMode(.inline)
@@ -104,6 +162,57 @@ struct CommitReviewView: View {
                     }
                 }
             }
+        }
+    }
+
+    private var canApplyTemplate: Bool {
+        CommitMessageLogic.isValidScope(scope)
+            && !subjectPart.isEmpty
+    }
+
+    /// 当前信息的第一行去掉已有 type 前缀后当 subject，正文保留。
+    private var subjectPart: String {
+        if let parsed = CommitMessageLogic.parseHeader(message) {
+            return parsed.subject
+        }
+        return (message.components(separatedBy: "\n").first ?? "")
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    private func applyTemplate() {
+        let lines = message.components(separatedBy: "\n")
+        let body = lines.dropFirst()
+            .joined(separator: "\n")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if let built = CommitMessageLogic.build(
+            type: commitType, scope: scope, breaking: breaking,
+            subject: subjectPart, body: body) {
+            message = built
+        }
+    }
+
+    private func lintText(_ issue: CommitLintIssue) -> String {
+        switch issue.kind {
+        case .emptySubject:
+            return NSLocalizedString("提交信息是空的", comment: "")
+        case .subjectTooLong(let count):
+            return String(format: NSLocalizedString(
+                "标题 %lld 个字符，建议不超过 72 个", comment: ""), count)
+        case .subjectEndsWithPeriod:
+            return NSLocalizedString("标题末尾不用加句号", comment: "")
+        case .unknownType(let type):
+            return String(format: NSLocalizedString(
+                "类型 %@ 不在常用规范里（feat/fix/docs 等）", comment: ""), type)
+        case .missingBlankLineAfterSubject:
+            return NSLocalizedString("标题和正文之间建议空一行", comment: "")
+        case .bodyLineTooLong(let count):
+            return String(format: NSLocalizedString(
+                "正文有一行 %lld 个字符，建议折行", comment: ""), count)
+        case .wipSubject:
+            return NSLocalizedString("标题还是 WIP，提交前记得改", comment: "")
+        case .breakingWithoutFooter:
+            return NSLocalizedString(
+                "标了破坏性变更，建议在正文写 BREAKING CHANGE: 说明", comment: "")
         }
     }
 

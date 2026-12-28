@@ -345,6 +345,7 @@ struct IssueDetailView: View {
     @State private var togglingState = false
     @State private var showMetaEdit = false
     @State private var showLockManage = false
+    @State private var lineCommentTarget: PRLineCommentTarget?
     @EnvironmentObject var auth: AuthService
 
     init(repo: Repository, issue: Issue, onChanged: @escaping () -> Void = {}) {
@@ -480,6 +481,14 @@ struct IssueDetailView: View {
                 onChanged()
             }
         }
+        .sheet(item: $lineCommentTarget) { target in
+            PRLineCommentComposer(
+                repo: repo, number: pullRequest.number,
+                headSHA: pullRequest.head.sha,
+                path: target.path, line: target.line) {
+                onChanged()
+            }
+        }
         .sheet(isPresented: $showMetaEdit) {
             IssueMetaEditView(
                 repo: repo, number: issue.number,
@@ -501,6 +510,7 @@ struct IssueDetailView: View {
                     .font(.caption)
                     .foregroundStyle(Theme.orange)
             }
+            MarkdownComposerBar(repo: repo, text: $draft)
             HStack(alignment: .bottom, spacing: 10) {
             TextField("写一条评论…", text: $draft, axis: .vertical)
                 .lineLimit(1...5)
@@ -874,7 +884,7 @@ struct PullRequestDetailView: View {
                     .iconButtonAccessibility("发送评论")
                     .disabled(merging || pullRequest.draft == true)
                     if pullRequest.draft == true {
-                        Text("草稿 PR 不能合并，先在 GitHub 上标记为可评审。")
+                        Text("草稿 PR 不能合并，先在下面标记为可评审。")
                             .font(.caption)
                             .foregroundStyle(Theme.orange)
                     }
@@ -884,6 +894,10 @@ struct PullRequestDetailView: View {
                 }
                 AutoMergeSection(repo: repo, pullRequest: pullRequest,
                                  mergeMethod: mergeMethod)
+                PRDraftUpdateSection(repo: repo, pullRequest: pullRequest) { draft in
+                    pullRequest = pullRequest.withDraft(draft)
+                    onChanged()
+                }
             }
 
             Section("审查") {
@@ -965,7 +979,15 @@ struct PullRequestDetailView: View {
                         .foregroundStyle(Theme.textSecondary)
                 } else {
                     ForEach(files) { file in
-                        CommitFileRow(file: file)
+                        CommitFileRow(file: file, onCommentLine: pullRequest.isOpen ? { line in
+                            lineCommentTarget = PRLineCommentTarget(
+                                path: file.filename, line: line)
+                        } : nil)
+                    }
+                    if pullRequest.isOpen {
+                        Text("展开 diff 后，点每行尾的评论按钮可以在这一行新建行内评论。")
+                            .font(.caption)
+                            .foregroundStyle(Theme.textSecondary)
                     }
                 }
             }
@@ -1002,6 +1024,7 @@ struct PullRequestDetailView: View {
                         .font(.caption)
                         .foregroundStyle(Theme.orange)
                 }
+                MarkdownComposerBar(repo: repo, text: $commentDraft)
                 HStack(alignment: .bottom, spacing: 10) {
                     TextField("写一条评论…", text: $commentDraft, axis: .vertical)
                         .lineLimit(1...5)

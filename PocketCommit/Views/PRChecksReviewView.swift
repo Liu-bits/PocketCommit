@@ -20,7 +20,8 @@ extension PullRequest {
                     base: base, createdAt: createdAt, updatedAt: updatedAt,
                     htmlUrl: htmlUrl, labels: labels, assignees: assignees,
                     milestone: milestone, locked: locked,
-                    activeLockReason: locked ? reason?.rawValue : nil)
+                    activeLockReason: locked ? reason?.rawValue : nil,
+                    nodeId: nodeId)
     }
 }
 

@@ -119,6 +119,12 @@ final class DraftStore: ObservableObject {
         save()
     }
 
+    /// 导入草稿包后整体替换（合并/跳过/替换策略算好的结果一次落盘）。
+    func replaceAll(_ newChanges: [DraftChange]) {
+        changes = newChanges
+        save()
+    }
+
     private func load() {
         guard let data = try? Data(contentsOf: fileURL),
               let decoded = try? JSONDecoder().decode([DraftChange].self, from: data) else { return }

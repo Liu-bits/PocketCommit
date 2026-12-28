@@ -95,8 +95,10 @@ enum BadgeLogic {
     /// 路径段编码：只保留字母数字与 -._~，其余百分号编码
     /// （分支名里的 / 必须编码，否则 shields.io 路径解析会错位）。
     static func encodeSegment(_ s: String) -> String {
-        var allowed = CharacterSet.alphanumerics
-        allowed.insert(charactersIn: "-._~")
+        // 只放行 ASCII：CharacterSet.alphanumerics 含中文等非 ASCII 字母，
+        // 分支名带中文时原样进 Markdown 链接会断，必须百分号编码。
+        let allowed = CharacterSet(charactersIn:
+            "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~")
         return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
     }
 
@@ -107,7 +109,11 @@ enum BadgeLogic {
         guard !name.contains("/"), !name.contains("\\"),
               !name.contains(" ") else { return false }
         let lower = name.lowercased()
-        return lower.hasSuffix(".yml") || lower.hasSuffix(".yaml")
+        guard lower.hasSuffix(".yml") || lower.hasSuffix(".yaml") else { return false }
+        // ".yml" 这种只有扩展名、没有文件名的不算工作流文件
+        let stem = lower.hasSuffix(".yaml") ? String(lower.dropLast(5))
+                                             : String(lower.dropLast(4))
+        return !stem.isEmpty && stem != "." && stem != ".."
     }
 
     /// 单个徽章的图片地址。工作流徽章文件名不合法时返回 nil，

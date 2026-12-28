@@ -881,6 +881,22 @@
         }
       }
     },
+    "%@ 重置（约 %lld 分钟后）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resets %@ (in about %lld min)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 重置（约 %lld 分钟后）"
+          }
+        }
+      }
+    },
     "%@我邀请你成为 %@ 的协作者（%@），请在 GitHub 里接受邀请。": {
       "localizations": {
         "en": {
@@ -1201,6 +1217,22 @@
         }
       }
     },
+    "%lld 条": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld rules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 条"
+          }
+        }
+      }
+    },
     "%lld 次 · %lld 位独立访客": {
       "localizations": {
         "en": {
@@ -1393,6 +1425,38 @@
         }
       }
     },
+    ".gitignore 模板是人工整理的常用规则，不是 GitHub 官方模板全文；存为草稿后在提交页确认再提交，不会直接改远程仓库。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".gitignore templates are hand-picked common rules, not the full official GitHub templates. Saving as a draft lets you review before committing; nothing changes on the remote yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".gitignore 模板是人工整理的常用规则，不是 GitHub 官方模板全文；存为草稿后在提交页确认再提交，不会直接改远程仓库。"
+          }
+        }
+      }
+    },
+    ".gitignore 生成器": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".gitignore generator"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": ".gitignore 生成器"
+          }
+        }
+      }
+    },
     "/docs 目录": {
       "localizations": {
         "en": {
@@ -1405,6 +1469,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "/docs 目录"
+          }
+        }
+      }
+    },
+    "API 配额": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API quota"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 配额"
           }
         }
       }
@@ -1533,6 +1613,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Actions 缓存"
+          }
+        }
+      }
+    },
+    "Actions 运行器注册": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions runner registration"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions 运行器注册"
           }
         }
       }
@@ -2497,6 +2593,22 @@
         }
       }
     },
+    "GraphQL 接口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GraphQL API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GraphQL 接口"
+          }
+        }
+      }
+    },
     "HTTPS 强制": {
       "localizations": {
         "en": {
@@ -3009,6 +3121,22 @@
         }
       }
     },
+    "SCIM 同步": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SCIM sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SCIM 同步"
+          }
+        }
+      }
+    },
     "SECURITY（安全策略）": {
       "localizations": {
         "en": {
@@ -3310,6 +3438,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "⋯ 省略 %lld 行 ⋯"
+          }
+        }
+      }
+    },
+    "「%@」配额快用完了，剩余 %lld 次，%@ 重置。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "\"%@\" quota is almost used up: %lld left, resets at %@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「%@」配额快用完了，剩余 %lld 次，%@ 重置。"
           }
         }
       }
@@ -3855,6 +3999,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "丢弃后这条未提交改动就没了，远程仓库不受影响。"
+          }
+        }
+      }
+    },
+    "丢弃本机全部草稿，只留草稿包里的。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discard all drafts on this device and keep only the ones in the bundle."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "丢弃本机全部草稿，只留草稿包里的。"
           }
         }
       }
@@ -4819,6 +4980,22 @@
         }
       }
     },
+    "代码块": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code block"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码块"
+          }
+        }
+      }
+    },
     "代码所有者必须审查": {
       "localizations": {
         "en": {
@@ -4847,6 +5024,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码扫描"
+          }
+        }
+      }
+    },
+    "代码扫描上传": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code scanning upload"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "代码扫描上传"
           }
         }
       }
@@ -4947,6 +5140,22 @@
         }
       }
     },
+    "任务列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Task list"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "任务列表"
+          }
+        }
+      }
+    },
     "会发生什么": {
       "localizations": {
         "en": {
@@ -4959,6 +5168,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "会发生什么"
+          }
+        }
+      }
+    },
+    "会把目标分支的最新提交合并进 PR 分支并产生一个合并提交，检查会重新跑一遍。head 分支在 Fork 里且没允许维护者修改时会被拒绝，原因会原样显示。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This merges the latest base-branch commits into the PR branch as a merge commit, and checks will run again. If the head branch is in a fork without maintainer edits allowed, GitHub will reject it and the reason will be shown as-is."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会把目标分支的最新提交合并进 PR 分支并产生一个合并提交，检查会重新跑一遍。head 分支在 Fork 里且没允许维护者修改时会被拒绝，原因会原样显示。"
           }
         }
       }
@@ -5267,6 +5492,22 @@
         }
       }
     },
+    "依赖快照": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dependency snapshots"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依赖快照"
+          }
+        }
+      }
+    },
     "依赖里已知漏洞的警报，需要管理员或安全权限": {
       "localizations": {
         "en": {
@@ -5475,6 +5716,22 @@
         }
       }
     },
+    "修 bug": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bug fix"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修 bug"
+          }
+        }
+      }
+    },
     "修复建议": {
       "localizations": {
         "en": {
@@ -5567,6 +5824,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "值"
+          }
+        }
+      }
+    },
+    "偏低": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Low"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "偏低"
           }
         }
       }
@@ -5747,6 +6020,22 @@
         }
       }
     },
+    "充足": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plenty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "充足"
+          }
+        }
+      }
+    },
     "先填对工作流文件名才能预览。": {
       "localizations": {
         "en": {
@@ -5827,6 +6116,22 @@
         }
       }
     },
+    "克隆与 .gitignore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone & .gitignore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "克隆与 .gitignore"
+          }
+        }
+      }
+    },
     "克隆与下载（近 14 天）": {
       "localizations": {
         "en": {
@@ -5839,6 +6144,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "克隆与下载（近 14 天）"
+          }
+        }
+      }
+    },
+    "克隆命令": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone command"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "克隆命令"
+          }
+        }
+      }
+    },
+    "克隆命令复制到电脑终端里执行。HTTPS 私有仓库需要登录凭据，SSH 需要先把公钥加到 GitHub，GitHub CLI 需要先 gh auth login。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy the clone command into a terminal on your computer. HTTPS needs credentials for private repositories, SSH needs your public key added to GitHub, and GitHub CLI needs gh auth login first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "克隆命令复制到电脑终端里执行。HTTPS 私有仓库需要登录凭据，SSH 需要先把公钥加到 GitHub，GitHub CLI 需要先 gh auth login。"
           }
         }
       }
@@ -6580,6 +6917,22 @@
         }
       }
     },
+    "写下对这一行的意见…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write your comment on this line…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "写下对这一行的意见…"
+          }
+        }
+      }
+    },
     "写下想讨论的内容，支持 Markdown…": {
       "localizations": {
         "en": {
@@ -6672,6 +7025,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "写评论，支持 Markdown…"
+          }
+        }
+      }
+    },
+    "冲突指同一仓库、同一分支、同一路径本机已有草稿。导入只动本机草稿箱，不会提交到远程。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A conflict means this device already has a draft for the same repository, branch and path. Importing only changes the local draft inbox; nothing is committed to the remote."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冲突指同一仓库、同一分支、同一路径本机已有草稿。导入只动本机草稿箱，不会提交到远程。"
+          }
+        }
+      }
+    },
+    "冲突条数": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflicts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冲突条数"
+          }
+        }
+      }
+    },
+    "冲突的以草稿包为准折叠，本机其它草稿保留。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conflicts are folded with the bundle winning; other local drafts are kept."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "冲突的以草稿包为准折叠，本机其它草稿保留。"
           }
         }
       }
@@ -6804,6 +7208,23 @@
         }
       }
     },
+    "分享全部草稿包": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share All Drafts Bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享全部草稿包"
+          }
+        }
+      }
+    },
     "分享徽章代码": {
       "localizations": {
         "en": {
@@ -6848,6 +7269,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "分享此文件"
+          }
+        }
+      }
+    },
+    "分享这一组": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share This Group"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分享这一组"
           }
         }
       }
@@ -7012,6 +7450,22 @@
         }
       }
     },
+    "分支名不合法，命令拼不出来。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That branch name is not valid, so no command can be built."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分支名不合法，命令拼不出来。"
+          }
+        }
+      }
+    },
     "分支名不合法：不能含空格和 ~ ^ : ? * [ \\，不能以 / 或 . 开头结尾": {
       "localizations": {
         "en": {
@@ -7136,6 +7590,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "分诊中"
+          }
+        }
+      }
+    },
+    "分隔线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Divider"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分隔线"
           }
         }
       }
@@ -7604,6 +8074,22 @@
         }
       }
     },
+    "删除线": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strikethrough"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除线"
+          }
+        }
+      }
+    },
     "删除缓存": {
       "localizations": {
         "en": {
@@ -7892,6 +8378,38 @@
         }
       }
     },
+    "剩余 %lld / %lld 次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld left"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余 %lld / %lld 次"
+          }
+        }
+      }
+    },
+    "剩余 %lld / %lld 次 · 已用 %lld 次": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld left · %lld used"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余 %lld / %lld 次 · 已用 %lld 次"
+          }
+        }
+      }
+    },
     "剪贴板里没有能打开的 GitHub 链接。先去复制一个仓库、文件、Issue 或 PR 链接再回来。": {
       "localizations": {
         "en": {
@@ -7936,6 +8454,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入删除草稿"
+          }
+        }
+      }
+    },
+    "加粗": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加粗"
           }
         }
       }
@@ -8436,6 +8970,22 @@
         }
       }
     },
+    "参数不合法，先改上面标红的地方。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some options are invalid; fix the red notes above first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "参数不合法，先改上面标红的地方。"
+          }
+        }
+      }
+    },
     "双击或捏合放大": {
       "localizations": {
         "en": {
@@ -8608,6 +9158,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "发现"
+          }
+        }
+      }
+    },
+    "发表行内评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Post inline comment"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发表行内评论"
           }
         }
       }
@@ -9159,6 +9725,23 @@
         }
       }
     },
+    "只导入本机没有的，冲突的保持本机版本。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import only what this device does not have; conflicts keep the local version."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只导入本机没有的，冲突的保持本机版本。"
+          }
+        }
+      }
+    },
     "只搜各仓库默认分支，点开直接看文件。": {
       "localizations": {
         "en": {
@@ -9543,6 +10126,22 @@
         }
       }
     },
+    "各接口配额": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota by API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "各接口配额"
+          }
+        }
+      }
+    },
     "合并": {
       "localizations": {
         "en": {
@@ -9591,6 +10190,22 @@
         }
       }
     },
+    "合并到现有 .gitignore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge into existing .gitignore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并到现有 .gitignore"
+          }
+        }
+      }
+    },
     "合并前审查": {
       "localizations": {
         "en": {
@@ -9635,6 +10250,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "合并前状态检查必须通过"
+          }
+        }
+      }
+    },
+    "合并导入": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge Import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并导入"
           }
         }
       }
@@ -10215,6 +10847,22 @@
         }
       }
     },
+    "回滚": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revert"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "回滚"
+          }
+        }
+      }
+    },
     "因不活跃禁用": {
       "localizations": {
         "en": {
@@ -10568,6 +11216,23 @@
         }
       }
     },
+    "在文件里编辑并存草稿后，未提交的改动会集中出现在这里。也可以导入之前导出的草稿包恢复。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uncommitted changes you save as drafts will collect here. You can also import a previously exported draft bundle to restore them."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在文件里编辑并存草稿后，未提交的改动会集中出现在这里。也可以导入之前导出的草稿包恢复。"
+          }
+        }
+      }
+    },
     "在文件页点编辑就能改代码，有语法高亮、行号、查找替换、符号大纲和键盘上方的快捷符号栏。改动会自动存成本地草稿，关掉 App 也不会丢；新建、删除、改名、复制文件都先记成草稿。点提交时能逐个文件看改动对比，确认后多个文件一次提交成一个 commit。如果远程分支在你编辑期间被别人推了新提交，App 会提醒冲突，不会悄悄覆盖别人的改动。草稿箱在仓库列表工具栏，可以集中查看和丢弃所有未提交草稿。": {
       "localizations": {
         "en": {
@@ -10628,6 +11293,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "在看"
+          }
+        }
+      }
+    },
+    "在这一行评论": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comment on this line"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在这一行评论"
           }
         }
       }
@@ -10920,6 +11601,22 @@
         }
       }
     },
+    "复制内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy contents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制内容"
+          }
+        }
+      }
+    },
     "复制单个徽章": {
       "localizations": {
         "en": {
@@ -10932,6 +11629,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "复制单个徽章"
+          }
+        }
+      }
+    },
+    "复制命令": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy command"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制命令"
           }
         }
       }
@@ -11240,6 +11953,22 @@
         }
       }
     },
+    "套用模板到提交信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply template to commit message"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "套用模板到提交信息"
+          }
+        }
+      }
+    },
     "好": {
       "localizations": {
         "en": {
@@ -11304,6 +12033,22 @@
         }
       }
     },
+    "存为草稿": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save as draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存为草稿"
+          }
+        }
+      }
+    },
     "存草稿": {
       "localizations": {
         "en": {
@@ -11316,6 +12061,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "存草稿"
+          }
+        }
+      }
+    },
+    "存草稿方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "How to save the draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "存草稿方式"
           }
         }
       }
@@ -11512,6 +12273,22 @@
         }
       }
     },
+    "审计日志": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audit log"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "审计日志"
+          }
+        }
+      }
+    },
     "密码只在 GitHub 官方页输入，App 看不到。\n授权范围：仓库读写 + Actions 触发，授权页可见。\n凭据只存这台 iPhone 的钥匙串。": {
       "localizations": {
         "en": {
@@ -11540,6 +12317,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "密钥"
+          }
+        }
+      }
+    },
+    "密钥与环境变量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Secrets & environment variables"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "密钥与环境变量"
           }
         }
       }
@@ -11640,6 +12433,108 @@
         }
       }
     },
+    "导入完成：新增 %lld 条，跳过 %lld 条，草稿箱共 %lld 条。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import complete: %lld added, %lld skipped, %lld drafts in the inbox."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入完成：新增 %lld 条，跳过 %lld 条，草稿箱共 %lld 条。"
+          }
+        }
+      }
+    },
+    "导入方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Method"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入方式"
+          }
+        }
+      }
+    },
+    "导入草稿包": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Draft Bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入草稿包"
+          }
+        }
+      }
+    },
+    "导出全部草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export All Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出全部草稿"
+          }
+        }
+      }
+    },
+    "导出时间": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exported"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出时间"
+          }
+        }
+      }
+    },
+    "导出这一组": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export This Group"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导出这一组"
+          }
+        }
+      }
+    },
     "将删除这个文件": {
       "localizations": {
         "en": {
@@ -11716,6 +12611,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未投递"
+          }
+        }
+      }
+    },
+    "展开 diff 后，点每行尾的评论按钮可以在这一行新建行内评论。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand a diff and tap the comment button at the end of a line to start an inline comment there."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "展开 diff 后，点每行尾的评论按钮可以在这一行新建行内评论。"
           }
         }
       }
@@ -12264,6 +13175,22 @@
         }
       }
     },
+    "已到重置时间，下拉刷新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset time reached — pull to refresh"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已到重置时间，下拉刷新"
+          }
+        }
+      }
+    },
     "已加载仓库": {
       "localizations": {
         "en": {
@@ -12340,6 +13267,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已发布"
+          }
+        }
+      }
+    },
+    "已发表，回到 PR 详情的行内评论区可以看到。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posted. Find it in the inline comments section of the PR."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已发表，回到 PR 详情的行内评论区可以看到。"
           }
         }
       }
@@ -12584,6 +13527,22 @@
         }
       }
     },
+    "已复制 .gitignore 内容": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied the .gitignore contents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制 .gitignore 内容"
+          }
+        }
+      }
+    },
     "已复制 HTTPS 克隆地址": {
       "localizations": {
         "en": {
@@ -12724,6 +13683,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已失效"
+          }
+        }
+      }
+    },
+    "已存为草稿（%@ 分支的 .gitignore），去文件页提交。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved as a draft (.gitignore on branch %@). Commit it from the Files tab."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已存为草稿（%@ 分支的 .gitignore），去文件页提交。"
           }
         }
       }
@@ -13258,6 +14233,22 @@
         }
       }
     },
+    "已标记为可评审": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked ready for review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已标记为可评审"
+          }
+        }
+      }
+    },
     "已注销用户": {
       "localizations": {
         "en": {
@@ -13286,6 +14277,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已清空 %lld 个缓存"
+          }
+        }
+      }
+    },
+    "已用完": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exhausted"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已用完"
           }
         }
       }
@@ -13482,6 +14489,22 @@
         }
       }
     },
+    "已转为草稿": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converted to draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已转为草稿"
+          }
+        }
+      }
+    },
     "已过期": {
       "localizations": {
         "en": {
@@ -13494,6 +14517,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "已过期"
+          }
+        }
+      }
+    },
+    "已选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已选"
           }
         }
       }
@@ -13946,6 +14985,38 @@
         }
       }
     },
+    "引用候选加载失败，可以直接手输用户名。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load mention suggestions. You can type the username directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引用候选加载失败，可以直接手输用户名。"
+          }
+        }
+      }
+    },
+    "引用候选加载失败，可以直接手输编号。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn't load reference suggestions. You can type the number directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "引用候选加载失败，可以直接手输编号。"
+          }
+        }
+      }
+    },
     "归档": {
       "localizations": {
         "en": {
@@ -14378,6 +15449,22 @@
         }
       }
     },
+    "快用完": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Almost out"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快用完"
+          }
+        }
+      }
+    },
     "忽略": {
       "localizations": {
         "en": {
@@ -14502,6 +15589,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "怎么用"
+          }
+        }
+      }
+    },
+    "性能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Performance"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "性能"
           }
         }
       }
@@ -15355,6 +16458,22 @@
         }
       }
     },
+    "把目标分支的最新提交合并进这个 PR 的分支，落后较多或检查要求与最新代码一起跑时用。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merges the latest base-branch commits into this PR branch. Use it when the branch is far behind or checks must run against the latest code."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "把目标分支的最新提交合并进这个 PR 的分支，落后较多或检查要求与最新代码一起跑时用。"
+          }
+        }
+      }
+    },
     "把选中的 %lld 个标签都改成这个颜色，名字和说明不变。": {
       "localizations": {
         "en": {
@@ -15367,6 +16486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "把选中的 %lld 个标签都改成这个颜色，名字和说明不变。"
+          }
+        }
+      }
+    },
+    "折叠详情": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "折叠详情"
           }
         }
       }
@@ -15447,6 +16582,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "拿不到这个 PR 的节点 id，刷新详情后再试。"
+          }
+        }
+      }
+    },
+    "持续集成": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "CI"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "持续集成"
           }
         }
       }
@@ -16094,6 +17245,22 @@
         }
       }
     },
+    "提交信息是空的": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commit message is empty"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提交信息是空的"
+          }
+        }
+      }
+    },
     "提交信息格式": {
       "localizations": {
         "en": {
@@ -16506,6 +17673,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "搜索帮助，比如：登录、下载、合并"
+          }
+        }
+      }
+    },
+    "搜索接口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索接口"
           }
         }
       }
@@ -17135,6 +18318,70 @@
         }
       }
     },
+    "文字": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "text"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文字"
+          }
+        }
+      }
+    },
+    "文末打 # 引用 Issue / PR，打 @ 提及协作者。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type # at the end to reference an issue or PR, @ to mention a collaborator."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文末打 # 引用 Issue / PR，打 @ 提及协作者。"
+          }
+        }
+      }
+    },
+    "文档": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Docs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文档"
+          }
+        }
+      }
+    },
+    "斜体": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italic"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "斜体"
+          }
+        }
+      }
+    },
     "新仓库名": {
       "localizations": {
         "en": {
@@ -17179,6 +18426,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "新分支名"
+          }
+        }
+      }
+    },
+    "新功能": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New feature"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新功能"
           }
         }
       }
@@ -17599,6 +18862,22 @@
         }
       }
     },
+    "新文件第 %lld 行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New file line %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新文件第 %lld 行"
+          }
+        }
+      }
+    },
     "新路径": {
       "localizations": {
         "en": {
@@ -17615,6 +18894,22 @@
         }
       }
     },
+    "方式": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Method"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "方式"
+          }
+        }
+      }
+    },
     "无匹配": {
       "localizations": {
         "en": {
@@ -17627,6 +18922,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "无匹配"
+          }
+        }
+      }
+    },
+    "无序列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bullet list"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无序列表"
           }
         }
       }
@@ -17771,6 +19082,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "旧值读不回来，更新就是用新值覆盖，引用它的工作流下次运行会用到新值。"
+          }
+        }
+      }
+    },
+    "旧文件第 %lld 行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old file line %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧文件第 %lld 行"
           }
         }
       }
@@ -18240,6 +19567,22 @@
         }
       }
     },
+    "更新分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update branch"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新分支"
+          }
+        }
+      }
+    },
     "更新发布来源": {
       "localizations": {
         "en": {
@@ -18268,6 +19611,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "更新密钥"
+          }
+        }
+      }
+    },
+    "更新已提交，GitHub 正在合并目标分支，稍后下拉刷新看新提交和检查。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update submitted. GitHub is merging the base branch; pull to refresh shortly to see the new commit and checks."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新已提交，GitHub 正在合并目标分支，稍后下拉刷新看新提交和检查。"
+          }
+        }
+      }
+    },
+    "更新这个 PR 的分支？": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update this PR branch?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "更新这个 PR 的分支？"
           }
         }
       }
@@ -18348,6 +19723,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "替换为"
+          }
+        }
+      }
+    },
+    "替换全部": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace All"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换全部"
+          }
+        }
+      }
+    },
+    "替换全部草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace All Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换全部草稿"
+          }
+        }
+      }
+    },
+    "替换全部草稿？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace all drafts?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "替换全部草稿？"
           }
         }
       }
@@ -18748,6 +20174,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "有冲突"
+          }
+        }
+      }
+    },
+    "有序列表": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbered list"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "有序列表"
           }
         }
       }
@@ -19251,6 +20693,22 @@
         }
       }
     },
+    "未选": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not selected"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未选"
+          }
+        }
+      }
+    },
     "末尾换行": {
       "localizations": {
         "en": {
@@ -19343,6 +20801,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "本机没有待处理转移记录。在 App 里发起转让后会自动记在这里；换设备或重装 App 记录就没有了，GitHub 没有接口能查回来。"
+          }
+        }
+      }
+    },
+    "本机现有草稿": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drafts on This Device"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机现有草稿"
+          }
+        }
+      }
+    },
+    "本机现有草稿会被丢弃，只留草稿包里的。远程仓库不受影响。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drafts on this device will be discarded; only the bundle's drafts remain. Remote repositories are not affected."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本机现有草稿会被丢弃，只留草稿包里的。远程仓库不受影响。"
+          }
+        }
+      }
+    },
+    "杂项": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "杂项"
           }
         }
       }
@@ -19471,6 +20979,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "来自 %@"
+          }
+        }
+      }
+    },
+    "构建": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Build"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "构建"
           }
         }
       }
@@ -19715,6 +21239,22 @@
         }
       }
     },
+    "标了破坏性变更，建议在正文写 BREAKING CHANGE: 说明": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked breaking; add a BREAKING CHANGE: note in the body"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标了破坏性变更，建议在正文写 BREAKING CHANGE: 说明"
+          }
+        }
+      }
+    },
     "标签": {
       "localizations": {
         "en": {
@@ -19763,6 +21303,22 @@
         }
       }
     },
+    "标记为可评审": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mark ready for review"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标记为可评审"
+          }
+        }
+      }
+    },
     "标题": {
       "localizations": {
         "en": {
@@ -19779,6 +21335,22 @@
         }
       }
     },
+    "标题 %lld 个字符，建议不超过 72 个": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subject is %lld characters; 72 or fewer is recommended"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题 %lld 个字符，建议不超过 72 个"
+          }
+        }
+      }
+    },
     "标题前缀": {
       "localizations": {
         "en": {
@@ -19791,6 +21363,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "标题前缀"
+          }
+        }
+      }
+    },
+    "标题和正文之间建议空一行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leave a blank line between subject and body"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题和正文之间建议空一行"
+          }
+        }
+      }
+    },
+    "标题末尾不用加句号": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subject does not need a trailing period"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题末尾不用加句号"
+          }
+        }
+      }
+    },
+    "标题还是 WIP，提交前记得改": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subject is still WIP; update it before committing"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标题还是 WIP，提交前记得改"
           }
         }
       }
@@ -19839,6 +21459,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "样式与格式"
+          }
+        }
+      }
+    },
+    "核心、搜索、代码搜索、GraphQL 是分开计数的，某一项用完只影响那类操作。查配额本身不消耗配额。GitHub 还有二级限流（短时间请求太密会被临时限制），这里看不到，触发时 App 会显示恢复时间。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core, search, code search, and GraphQL are counted separately; exhausting one only affects that kind of operation. Checking quota doesn't consume quota. GitHub also has secondary rate limits for bursts of requests, which aren't shown here; if triggered, the app shows when it resets."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核心、搜索、代码搜索、GraphQL 是分开计数的，某一项用完只影响那类操作。查配额本身不消耗配额。GitHub 还有二级限流（短时间请求太密会被临时限制），这里看不到，触发时 App 会显示恢复时间。"
+          }
+        }
+      }
+    },
+    "核心接口": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Core API"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核心接口"
           }
         }
       }
@@ -20079,6 +21731,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "模板文件"
+          }
+        }
+      }
+    },
+    "模板是 Conventional Commits 规范，检查只提醒不拦截；不套用、直接写一句话也可以提交。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The template follows Conventional Commits; checks only warn, never block. Writing a plain sentence is fine too."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模板是 Conventional Commits 规范，检查只提醒不拦截；不套用、直接写一句话也可以提交。"
           }
         }
       }
@@ -20803,6 +22471,22 @@
         }
       }
     },
+    "正在发表…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posting…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在发表…"
+          }
+        }
+      }
+    },
     "正在发送…": {
       "localizations": {
         "en": {
@@ -20979,6 +22663,22 @@
         }
       }
     },
+    "正在更新分支…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Updating branch…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在更新分支…"
+          }
+        }
+      }
+    },
     "正在查自动合并状态…": {
       "localizations": {
         "en": {
@@ -21007,6 +22707,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在查询 Pages 状态…"
+          }
+        }
+      }
+    },
+    "正在标记为可评审…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marking ready for review…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在标记为可评审…"
           }
         }
       }
@@ -21123,6 +22839,22 @@
         }
       }
     },
+    "正在转为草稿…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converting to draft…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在转为草稿…"
+          }
+        }
+      }
+    },
     "正在逐个比对分支… %lld/%lld": {
       "localizations": {
         "en": {
@@ -21199,6 +22931,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "正文 %lld 字"
+          }
+        }
+      }
+    },
+    "正文有一行 %lld 个字符，建议折行": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A body line is %lld characters; consider wrapping"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正文有一行 %lld 个字符，建议折行"
           }
         }
       }
@@ -21475,6 +23223,22 @@
         }
       }
     },
+    "没有匹配的 Issue / PR，可以直接手输编号。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching issues or PRs. You can type the number directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的 Issue / PR，可以直接手输编号。"
+          }
+        }
+      }
+    },
     "没有匹配的仓库": {
       "localizations": {
         "en": {
@@ -21487,6 +23251,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有匹配的仓库"
+          }
+        }
+      }
+    },
+    "没有匹配的用户，可以直接手输用户名。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No matching users. You can type the username directly."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有匹配的用户，可以直接手输用户名。"
           }
         }
       }
@@ -21519,6 +23299,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "没有发现泄露的密钥或令牌。仓库没开启 secret scanning 时这里也是空的，可去 GitHub 网页 Settings → Code security 确认。"
+          }
+        }
+      }
+    },
+    "没有可导出的草稿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no drafts to export."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有可导出的草稿。"
           }
         }
       }
@@ -22067,6 +23864,22 @@
         }
       }
     },
+    "浅克隆（只拉最近提交）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shallow clone (recent commits only)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "浅克隆（只拉最近提交）"
+          }
+        }
+      }
+    },
     "浅色": {
       "localizations": {
         "en": {
@@ -22079,6 +23892,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "浅色"
+          }
+        }
+      }
+    },
+    "测试": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tests"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "测试"
           }
         }
       }
@@ -22127,6 +23956,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "浏览量"
+          }
+        }
+      }
+    },
+    "深度：%lld 层提交": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Depth: %lld commits"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "深度：%lld 层提交"
           }
         }
       }
@@ -22383,6 +24228,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "源码 ZIP · %@ · %@"
+          }
+        }
+      }
+    },
+    "源码导入": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source import"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "源码导入"
           }
         }
       }
@@ -22787,6 +24648,38 @@
         }
       }
     },
+    "现有 .gitignore 不是文本或太大了，读不出来，没敢动它。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The existing .gitignore is not readable text or is too large, so it was left untouched."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现有 .gitignore 不是文本或太大了，读不出来，没敢动它。"
+          }
+        }
+      }
+    },
+    "现有 .gitignore 已经包含这些规则了，不用改。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The existing .gitignore already contains these rules; nothing to change."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "现有 .gitignore 已经包含这些规则了，不用改。"
+          }
+        }
+      }
+    },
     "生产环境": {
       "localizations": {
         "en": {
@@ -22963,6 +24856,22 @@
         }
       }
     },
+    "用目标分支更新此分支": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update branch with base"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用目标分支更新此分支"
+          }
+        }
+      }
+    },
     "由 %@ 开启": {
       "localizations": {
         "en": {
@@ -23087,6 +24996,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "登录超时，请重新点登录"
+          }
+        }
+      }
+    },
+    "目录名": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Directory name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录名"
+          }
+        }
+      }
+    },
+    "目录名只能是单段名字、不含斜杠、不以 - 开头。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The directory must be a single name with no slashes and must not start with -."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目录名只能是单段名字、不含斜杠、不以 - 开头。"
           }
         }
       }
@@ -23232,6 +25173,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "真的删除 %@？"
+          }
+        }
+      }
+    },
+    "破坏性变更": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Breaking change"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "破坏性变更"
           }
         }
       }
@@ -24293,6 +26250,22 @@
         }
       }
     },
+    "类型 %@ 不在常用规范里（feat/fix/docs 等）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type %@ is not a common convention (feat/fix/docs…)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型 %@ 不在常用规范里（feat/fix/docs 等）"
+          }
+        }
+      }
+    },
     "粘贴到 README": {
       "localizations": {
         "en": {
@@ -25030,6 +27003,22 @@
         }
       }
     },
+    "自定义规则（每行一条）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom rules (one per line)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义规则（每行一条）"
+          }
+        }
+      }
+    },
     "自定义订阅": {
       "localizations": {
         "en": {
@@ -25078,6 +27067,38 @@
         }
       }
     },
+    "范围不能含括号或冒号，最长 30 个字符": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope cannot contain parentheses or colons, max 30 characters"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "范围不能含括号或冒号，最长 30 个字符"
+          }
+        }
+      }
+    },
+    "范围（可选，如 editor）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scope (optional, e.g. editor)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "范围（可选，如 editor）"
+          }
+        }
+      }
+    },
     "草稿": {
       "localizations": {
         "en": {
@@ -25110,6 +27131,22 @@
         }
       }
     },
+    "草稿 PR 不会通知审查者、也不能合并；标记为可评审后审查者会收到通知。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft PRs don't notify reviewers and can't be merged. Marking ready for review notifies reviewers."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿 PR 不会通知审查者、也不能合并；标记为可评审后审查者会收到通知。"
+          }
+        }
+      }
+    },
     "草稿 PR 不能合并，先在 GitHub 上标记为可评审。": {
       "localizations": {
         "en": {
@@ -25126,6 +27163,22 @@
         }
       }
     },
+    "草稿 PR 不能合并，先在下面标记为可评审。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft PRs can't be merged. Mark it ready for review below first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿 PR 不能合并，先在下面标记为可评审。"
+          }
+        }
+      }
+    },
     "草稿 PR 不能开启自动合并，先标记为可评审。": {
       "localizations": {
         "en": {
@@ -25138,6 +27191,125 @@
           "stringUnit": {
             "state": "translated",
             "value": "草稿 PR 不能开启自动合并，先标记为可评审。"
+          }
+        }
+      }
+    },
+    "草稿包内容": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bundle Contents"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包内容"
+          }
+        }
+      }
+    },
+    "草稿包太大了（超过 20 MB），不像是 PocketCommit 导出的文件。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft bundle is too large (over 20 MB) and does not look like a PocketCommit export."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包太大了（超过 20 MB），不像是 PocketCommit 导出的文件。"
+          }
+        }
+      }
+    },
+    "草稿包条数": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drafts in Bundle"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包条数"
+          }
+        }
+      }
+    },
+    "草稿包版本 %lld 太新，这个版本的 PocketCommit 读不了，先更新 App。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft bundle version %lld is too new for this version of PocketCommit. Update the app first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包版本 %lld 太新，这个版本的 PocketCommit 读不了，先更新 App。"
+          }
+        }
+      }
+    },
+    "草稿包第 %lld 条不合法（仓库/分支/路径或内容对不上），整包未导入。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft #%lld in the bundle is invalid (repository, branch, path or content mismatch). Nothing was imported."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包第 %lld 条不合法（仓库/分支/路径或内容对不上），整包未导入。"
+          }
+        }
+      }
+    },
+    "草稿包里没有草稿。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This draft bundle contains no drafts."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿包里没有草稿。"
+          }
+        }
+      }
+    },
+    "草稿导入导出": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draft Import and Export"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "草稿导入导出"
           }
         }
       }
@@ -25218,6 +27390,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "落后上游 %lld 个提交"
+          }
+        }
+      }
+    },
+    "行内代码": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inline code"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "行内代码"
           }
         }
       }
@@ -25350,6 +27538,22 @@
         }
       }
     },
+    "表格": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表格"
+          }
+        }
+      }
+    },
     "要求签名提交": {
       "localizations": {
         "en": {
@@ -25394,6 +27598,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "要求线性提交历史"
+          }
+        }
+      }
+    },
+    "覆盖现有 .gitignore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace existing .gitignore"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "覆盖现有 .gitignore"
           }
         }
       }
@@ -26134,6 +28354,22 @@
         }
       }
     },
+    "评论会挂在当前 PR 最新提交的这一行上；之后代码再改，这条评论可能变成已过期。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The comment attaches to this line in the PR's latest commit; later code changes may mark it outdated."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "评论会挂在当前 PR 最新提交的这一行上；之后代码再改，这条评论可能变成已过期。"
+          }
+        }
+      }
+    },
     "评论已发表": {
       "localizations": {
         "en": {
@@ -26453,6 +28689,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "读不到这个工作流的参数定义，文件可能太大了"
+          }
+        }
+      }
+    },
+    "读不到这个文件，换个位置再试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not read this file. Try moving it and importing again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "读不到这个文件，换个位置再试。"
           }
         }
       }
@@ -26837,6 +29090,39 @@
           "stringUnit": {
             "state": "translated",
             "value": "跳过 %lld 个（状态已经是目标状态）"
+          }
+        }
+      }
+    },
+    "跳过冲突": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip Conflicts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跳过冲突"
+          }
+        }
+      }
+    },
+    "转为草稿": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Convert to draft"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "转为草稿"
           }
         }
       }
@@ -27674,6 +29960,22 @@
         }
       }
     },
+    "还没有勾选模板，也没有自定义规则。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No templates selected and no custom rules yet."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "还没有勾选模板，也没有自定义规则。"
+          }
+        }
+      }
+    },
     "还没有变量": {
       "localizations": {
         "en": {
@@ -28058,6 +30360,23 @@
         }
       }
     },
+    "这一组的草稿操作": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actions for This Group of Drafts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这一组的草稿操作"
+          }
+        }
+      }
+    },
     "这不是 Fork": {
       "localizations": {
         "en": {
@@ -28070,6 +30389,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "这不是 Fork"
+          }
+        }
+      }
+    },
+    "这不是 PocketCommit 草稿包，读不出来。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This is not a PocketCommit draft bundle and cannot be read."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这不是 PocketCommit 草稿包，读不出来。"
           }
         }
       }
@@ -28150,6 +30486,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个 PR 没有文件改动"
+          }
+        }
+      }
+    },
+    "这个 PR 缺少节点标识，暂时不能在这里切换草稿状态，下拉刷新后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This PR is missing its node ID, so draft status can't be changed here yet. Pull to refresh and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个 PR 缺少节点标识，暂时不能在这里切换草稿状态，下拉刷新后重试。"
           }
         }
       }
@@ -28742,6 +31094,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "这个仓库（连同所属组织）还没有规则集。规则集可以保护分支和标签：要求审查、状态检查通过、禁止强推等，在 GitHub 网页 Settings → Rules 里创建。"
+          }
+        }
+      }
+    },
+    "这个分支已经包含目标分支的最新提交，不用更新。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This branch already contains the latest base-branch commits; no update needed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "这个分支已经包含目标分支的最新提交，不用更新。"
           }
         }
       }
@@ -29611,6 +31979,22 @@
         }
       }
     },
+    "连同子模块一起克隆": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clone submodules too"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "连同子模块一起克隆"
+          }
+        }
+      }
+    },
     "退出后需要重新用 GitHub 授权登录，本地草稿和下载记录还在。": {
       "localizations": {
         "en": {
@@ -30124,6 +32508,22 @@
         }
       }
     },
+    "重构": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refactor"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重构"
+          }
+        }
+      }
+    },
     "重试": {
       "localizations": {
         "en": {
@@ -30136,6 +32536,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "重试"
+          }
+        }
+      }
+    },
+    "链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "链接"
           }
         }
       }
@@ -30476,6 +32892,22 @@
         }
       }
     },
+    "集成清单": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integration manifest"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集成清单"
+          }
+        }
+      }
+    },
     "需要 %lld 个批准审查": {
       "localizations": {
         "en": {
@@ -30728,6 +33160,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览文件"
+          }
+        }
+      }
+    },
+    "预览（共 %lld 条规则）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview (%lld rules)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览（共 %lld 条规则）"
           }
         }
       }
@@ -31000,486 +33448,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "（空值）"
-          }
-        }
-      }
-    },
-    ".gitignore 模板是人工整理的常用规则，不是 GitHub 官方模板全文；存为草稿后在提交页确认再提交，不会直接改远程仓库。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ".gitignore templates are hand-picked common rules, not the full official GitHub templates. Saving as a draft lets you review before committing; nothing changes on the remote yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ".gitignore 模板是人工整理的常用规则，不是 GitHub 官方模板全文；存为草稿后在提交页确认再提交，不会直接改远程仓库。"
-          }
-        }
-      }
-    },
-    ".gitignore 生成器": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ".gitignore generator"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": ".gitignore 生成器"
-          }
-        }
-      }
-    },
-    "%lld 条": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld rules"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%lld 条"
-          }
-        }
-      }
-    },
-    "克隆与 .gitignore": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone & .gitignore"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "克隆与 .gitignore"
-          }
-        }
-      }
-    },
-    "克隆命令": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone command"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "克隆命令"
-          }
-        }
-      }
-    },
-    "克隆命令复制到电脑终端里执行。HTTPS 私有仓库需要登录凭据，SSH 需要先把公钥加到 GitHub，GitHub CLI 需要先 gh auth login。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy the clone command into a terminal on your computer. HTTPS needs credentials for private repositories, SSH needs your public key added to GitHub, and GitHub CLI needs gh auth login first."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "克隆命令复制到电脑终端里执行。HTTPS 私有仓库需要登录凭据，SSH 需要先把公钥加到 GitHub，GitHub CLI 需要先 gh auth login。"
-          }
-        }
-      }
-    },
-    "分支名不合法，命令拼不出来。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "That branch name is not valid, so no command can be built."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "分支名不合法，命令拼不出来。"
-          }
-        }
-      }
-    },
-    "参数不合法，先改上面标红的地方。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Some options are invalid; fix the red notes above first."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "参数不合法，先改上面标红的地方。"
-          }
-        }
-      }
-    },
-    "合并到现有 .gitignore": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Merge into existing .gitignore"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "合并到现有 .gitignore"
-          }
-        }
-      }
-    },
-    "复制内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy contents"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制内容"
-          }
-        }
-      }
-    },
-    "复制命令": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy command"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "复制命令"
-          }
-        }
-      }
-    },
-    "存为草稿": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Save as draft"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "存为草稿"
-          }
-        }
-      }
-    },
-    "存草稿方式": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "How to save the draft"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "存草稿方式"
-          }
-        }
-      }
-    },
-    "密钥与环境变量": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Secrets & environment variables"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "密钥与环境变量"
-          }
-        }
-      }
-    },
-    "已复制 .gitignore 内容": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copied the .gitignore contents"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已复制 .gitignore 内容"
-          }
-        }
-      }
-    },
-    "已存为草稿（%@ 分支的 .gitignore），去文件页提交。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved as a draft (.gitignore on branch %@). Commit it from the Files tab."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已存为草稿（%@ 分支的 .gitignore），去文件页提交。"
-          }
-        }
-      }
-    },
-    "已选": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Selected"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已选"
-          }
-        }
-      }
-    },
-    "方式": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Method"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "方式"
-          }
-        }
-      }
-    },
-    "未选": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not selected"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未选"
-          }
-        }
-      }
-    },
-    "浅克隆（只拉最近提交）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shallow clone (recent commits only)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "浅克隆（只拉最近提交）"
-          }
-        }
-      }
-    },
-    "深度：%lld 层提交": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depth: %lld commits"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "深度：%lld 层提交"
-          }
-        }
-      }
-    },
-    "现有 .gitignore 不是文本或太大了，读不出来，没敢动它。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The existing .gitignore is not readable text or is too large, so it was left untouched."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "现有 .gitignore 不是文本或太大了，读不出来，没敢动它。"
-          }
-        }
-      }
-    },
-    "现有 .gitignore 已经包含这些规则了，不用改。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The existing .gitignore already contains these rules; nothing to change."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "现有 .gitignore 已经包含这些规则了，不用改。"
-          }
-        }
-      }
-    },
-    "目录名": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Directory name"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目录名"
-          }
-        }
-      }
-    },
-    "目录名只能是单段名字、不含斜杠、不以 - 开头。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The directory must be a single name with no slashes and must not start with -."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "目录名只能是单段名字、不含斜杠、不以 - 开头。"
-          }
-        }
-      }
-    },
-    "自定义规则（每行一条）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Custom rules (one per line)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "自定义规则（每行一条）"
-          }
-        }
-      }
-    },
-    "覆盖现有 .gitignore": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Replace existing .gitignore"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "覆盖现有 .gitignore"
-          }
-        }
-      }
-    },
-    "还没有勾选模板，也没有自定义规则。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No templates selected and no custom rules yet."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "还没有勾选模板，也没有自定义规则。"
-          }
-        }
-      }
-    },
-    "连同子模块一起克隆": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone submodules too"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "连同子模块一起克隆"
-          }
-        }
-      }
-    },
-    "预览（共 %lld 条规则）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preview (%lld rules)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "预览（共 %lld 条规则）"
           }
         }
       }

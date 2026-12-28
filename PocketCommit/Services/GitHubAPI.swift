@@ -1748,6 +1748,22 @@ final class GitHubAPI {
             body: jsonBody(["body": body, "in_reply_to": rootCommentID])))
     }
 
+    /// 在 diff 某一行新建行内评论：
+    /// POST /pulls/{n}/comments {body, commit_id, path, line, side}。
+    /// commit_id 用 PR head SHA；side RIGHT=新文件行号、LEFT=旧文件行号，
+    /// 由 PatchLineParser 算好。行不在当前 diff 里时 GitHub 回 422，原样抛。
+    @discardableResult
+    func createReviewComment(repo: Repository, number: Int,
+                             commitID: String, path: String,
+                             line: Int, side: String,
+                             body: String) async throws -> ReviewComment {
+        try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/comments",
+            method: "POST",
+            body: jsonBody(["body": body, "commit_id": commitID,
+                            "path": path, "line": line, "side": side])))
+    }
+
     /// PATCH /repos/{owner}/{repo}/pulls/comments/{comment_id}：编辑自己的行内评论。
     @discardableResult
     func updateReviewComment(repo: Repository, commentID: Int,
@@ -2987,5 +3003,60 @@ extension GitHubAPI {
         """
         let _: Response = try await graphql(
             query: query, variables: ["id": pullRequestNodeID])
+    }
+
+    // MARK: - PR 草稿转换 / 更新分支 / API 配额
+
+    /// 草稿 ↔ 可评审转换。REST 没有这个接口，走 GraphQL：
+    /// 草稿转可评审用 markPullRequestReadyForReview，
+    /// 反过来用 convertPullRequestToDraft。返回转换后的
+    /// isDraft；拿不到时返回 nil，界面按目标状态更新并说明。
+    /// 只有 PR 作者/有写权限的人能转，没权限错误原样抛。
+    @discardableResult
+    func setPullRequestDraft(pullRequestNodeID: String,
+                             draft: Bool) async throws -> Bool? {
+        struct Response: Decodable {
+            struct Payload: Decodable {
+                struct PRBox: Decodable { let isDraft: Bool? }
+                let pullRequest: PRBox?
+            }
+            let markPullRequestReadyForReview: Payload?
+            let convertPullRequestToDraft: Payload?
+        }
+        let mutationName = draft
+            ? "convertPullRequestToDraft" : "markPullRequestReadyForReview"
+        let query = """
+        mutation($id:ID!){
+          \(mutationName)(input:{pullRequestId:$id}){
+            pullRequest{ isDraft }
+          }
+        }
+        """
+        let response: Response = try await graphql(
+            query: query, variables: ["id": pullRequestNodeID])
+        let payload = draft
+            ? response.convertPullRequestToDraft
+            : response.markPullRequestReadyForReview
+        return payload?.pullRequest?.isDraft
+    }
+
+    /// 把 base 分支的最新提交合并进 PR 的 head 分支
+    /// （PUT /pulls/{n}/update-branch）。expected_head_sha 传
+    /// 当前 head，期间有人推了新提交时 GitHub 拒绝而不是
+    /// 基于旧代码更新。202 表示已排队异步更新；分支已是
+    /// 最新/有冲突时 422，message 原样抛给界面判定。
+    @discardableResult
+    func updatePullRequestBranch(repo: Repository, number: Int,
+                                 expectedHeadSHA: String) async throws -> UpdateBranchResult {
+        let body = try jsonBody(["expected_head_sha": expectedHeadSHA])
+        return try await send(makeRequest(
+            "repos/\(repo.fullName)/pulls/\(number)/update-branch",
+            method: "PUT", body: body))
+    }
+
+    /// 当前登录的 API 配额（GET /rate_limit）。
+    /// 查配额本身不消耗配额，可以放心刷新。
+    func rateLimit() async throws -> RateLimitOverview {
+        try await send(makeRequest("rate_limit"))
     }
 }
