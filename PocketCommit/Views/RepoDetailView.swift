@@ -1,10 +1,10 @@
 import SwiftUI
 
 /// 仓库详情顶部（演示图风格）：仓库名 + 分支胶囊 + 一行描述/统计，
-/// 下面只有少量主入口（代码 / Issues / PR / Actions / 更多）。
+/// 下面只有少量主入口（代码 / Issues / PR / Actions / 本地CI / 更多）。
 /// 其余功能全部收进「工具与更多」二级分组页（RepoMoreView），入口一个不删。
 /// 页签编号保持旧口径：0 概览 / 1 代码(文件) / 2 提交 / 3 Issues /
-/// 4 Actions / 5 Release，新增 6 = Pull Requests；默认进代码页。
+/// 4 Actions / 5 Release，6 = Pull Requests，7 = 本地CI；默认进代码页。
 struct RepoDetailView: View {
     let repo: Repository
     @EnvironmentObject var drafts: DraftStore
@@ -65,6 +65,8 @@ struct RepoDetailView: View {
                 IssuesView(repo: repo, initialKind: 1)
             case 4:
                 ActionsView(repo: repo, branch: branch)
+            case 7:
+                LocalCIView(repo: repo, branch: branch)
             case 5:
                 ReleasesView(repo: repo)
             default:
@@ -377,6 +379,9 @@ struct RepoDetailView: View {
                         tabValue: 6, accessibilityTitle: "Pull Requests")
             entryButton(title: "Actions", icon: "play.circle",
                         tabValue: 4)
+            // 本地CI 与 Actions 并排，全 App 只此一个入口（Actions 页内不再重复放按钮）
+            entryButton(title: "本地CI", icon: "hammer",
+                        tabValue: 7)
             NavigationLink {
                 moreView
             } label: {
