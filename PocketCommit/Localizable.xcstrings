@@ -44871,28 +44871,12 @@
         }
       }
     },
-    "%@… %lld%%": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@… %lld%%"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@… %lld%%"
-          }
-        }
-      }
-    },
     "AEA 安装包 · %@ · %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AEA archive · %@ · %@"
+            "value": "AEA package · %@ · %@"
           }
         },
         "zh-Hans": {
@@ -44908,45 +44892,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "AEA archive · %@ · %lld segments · %@ decompressed"
+            "value": "AEA package · %@ · %lld segments · %@ uncompressed"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "AEA 安装包 · %@ · %lld 个分段 · 解压后 %@"
-          }
-        }
-      }
-    },
-    "SDK %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK %@"
-          }
-        }
-      }
-    },
-    "SDK %@ (%@)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK %@ (%@)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "SDK %@ (%@)"
           }
         }
       }
@@ -44988,7 +44940,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "SDK version unknown"
+            "value": "Unknown SDK version"
           }
         },
         "zh-Hans": {
@@ -45004,7 +44956,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "XIP archive · %@ · %lld entries · %lld chunks"
+            "value": "XIP package · %@ · %lld entries · %lld chunks"
           }
         },
         "zh-Hans": {
@@ -45015,28 +44967,12 @@
         }
       }
     },
-    "profile %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "profile %lld"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "profile %lld"
-          }
-        }
-      }
-    },
     "上次运行未完成（应用已退出）": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The last run did not finish (the app exited)."
+            "value": "Last run did not finish (app exited)"
           }
         },
         "zh-Hans": {
@@ -45047,76 +44983,12 @@
         }
       }
     },
-    "产物": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artifacts"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "产物"
-          }
-        }
-      }
-    },
-    "产物保存在本机工具链目录。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The artifact is stored in the local toolchain folder."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "产物保存在本机工具链目录。"
-          }
-        }
-      }
-    },
-    "产物文件已不在本机（可能已清空工具链）。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The artifact file is no longer on this device (the toolchain may have been cleared)."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "产物文件已不在本机（可能已清空工具链）。"
-          }
-        }
-      }
-    },
-    "会删除本机已提取的 iPhoneOS.sdk 与提取记录；本地运行历史保留。之后需重新导入安装包提取。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deletes the extracted iPhoneOS.sdk and extraction records on this device. Local run history is kept. Import an archive again to extract it."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "会删除本机已提取的 iPhoneOS.sdk 与提取记录；本地运行历史保留。之后需重新导入安装包提取。"
-          }
-        }
-      }
-    },
     "先导入并解析一个 .aea / .xip 安装包再提取。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import and parse a .aea / .xip archive before extracting."
+            "value": "Import and parse an .aea / .xip package before extracting."
           }
         },
         "zh-Hans": {
@@ -45175,44 +45047,12 @@
         }
       }
     },
-    "取消提取": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel extraction"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消提取"
-          }
-        }
-      }
-    },
-    "只删除运行列表、阶段日志与产物记录，不会删除已提取的工具链文件。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deletes only the run list, stage logs and artifact records. Extracted toolchain files are kept."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只删除运行列表、阶段日志与产物记录，不会删除已提取的工具链文件。"
-          }
-        }
-      }
-    },
     "只提取 iPhoneOS.sdk，其余内容只计数不落盘。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extracts only iPhoneOS.sdk; other content is counted but not written to disk."
+            "value": "Only iPhoneOS.sdk is extracted; everything else is counted, not written."
           }
         },
         "zh-Hans": {
@@ -45223,28 +45063,12 @@
         }
       }
     },
-    "只有头文件、.tbd 与 SDK 元数据，不含编译器、链接器与签名材料；不会生成 IPA。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Contains only headers, .tbd files and SDK metadata. It has no compiler, linker or signing material and does not produce an IPA."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "只有头文件、.tbd 与 SDK 元数据，不含编译器、链接器与签名材料；不会生成 IPA。"
-          }
-        }
-      }
-    },
     "只读文件头与目录，不解压整包。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reads only headers and the table of contents. The archive is not fully decompressed."
+            "value": "Reads only the header and directory, without unpacking the whole package."
           }
         },
         "zh-Hans": {
@@ -45260,7 +45084,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to parse archive: %@"
+            "value": "Package parsing failed: %@"
           }
         },
         "zh-Hans": {
@@ -45271,44 +45095,12 @@
         }
       }
     },
-    "导入 .aea / .xip": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import .aea / .xip"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入 .aea / .xip"
-          }
-        }
-      }
-    },
-    "导入 Apple 官方 Xcode 安装包（.aea 或 .xip），在本机解析并只提取 iPhoneOS.sdk。其余内容只计数、不落盘。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import an official Apple Xcode archive (.aea or .xip). It is parsed on this device and only iPhoneOS.sdk is extracted. Other content is counted but not written to disk."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入 Apple 官方 Xcode 安装包（.aea 或 .xip），在本机解析并只提取 iPhoneOS.sdk。其余内容只计数、不落盘。"
-          }
-        }
-      }
-    },
     "导入 Xcode 的 .aea 或 .xip 安装包，在本机解析并只提取 iPhoneOS.sdk。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Import an Xcode .aea or .xip archive. It is parsed on this device and only iPhoneOS.sdk is extracted."
+            "value": "Import an Xcode .aea or .xip package, parse it on device, and extract only iPhoneOS.sdk."
           }
         },
         "zh-Hans": {
@@ -45319,28 +45111,12 @@
         }
       }
     },
-    "导入失败": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Import failed"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "导入失败"
-          }
-        }
-      }
-    },
     "工具链已就绪：iPhoneOS.sdk 提取完成。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Toolchain ready: iPhoneOS.sdk extracted."
+            "value": "Toolchain ready: iPhoneOS.sdk extraction complete."
           }
         },
         "zh-Hans": {
@@ -45356,7 +45132,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Failed to save the toolchain record: %@"
+            "value": "Failed to save toolchain record: %@"
           }
         },
         "zh-Hans": {
@@ -45372,7 +45148,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld files written · %@"
+            "value": "Wrote %lld files · %@"
           }
         },
         "zh-Hans": {
@@ -45388,7 +45164,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld files written · %@ / %@"
+            "value": "Wrote %lld files · %@ / %@"
           }
         },
         "zh-Hans": {
@@ -45404,7 +45180,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries scanned"
+            "value": "Scanned %lld entries"
           }
         },
         "zh-Hans": {
@@ -45420,7 +45196,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%lld entries scanned · %@ / %@ processed"
+            "value": "Scanned %lld entries · processed %@ / %@"
           }
         },
         "zh-Hans": {
@@ -45436,7 +45212,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The extracted files are not on this device. Extract again."
+            "value": "Extracted files are not on this device. Extract again."
           }
         },
         "zh-Hans": {
@@ -45452,7 +45228,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extracted toolchain files cleared."
+            "value": "Cleared extracted toolchain files."
           }
         },
         "zh-Hans": {
@@ -45468,7 +45244,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Local run history cleared."
+            "value": "Cleared local run history."
           }
         },
         "zh-Hans": {
@@ -45516,7 +45292,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extracting iPhoneOS.sdk (other content is counted but not written to disk)…"
+            "value": "Extracting iPhoneOS.sdk (everything else is counted, not written)…"
           }
         },
         "zh-Hans": {
@@ -45532,7 +45308,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parsing %@ (reading only headers and table of contents, no full decompression)…"
+            "value": "Parsing %@ (header and directory only, no unpacking)…"
           }
         },
         "zh-Hans": {
@@ -45548,7 +45324,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cannot open “%@”: the file picker gave no read access, or temporary storage is full."
+            "value": "Cannot open \"%@\": the file picker did not grant read access, or temporary space is insufficient."
           }
         },
         "zh-Hans": {
@@ -45596,7 +45372,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extracted %@"
+            "value": "Extracted on %@"
           }
         },
         "zh-Hans": {
@@ -45628,7 +45404,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction finished but key files were not found. The toolchain is not ready."
+            "value": "Extraction finished but key files were not found; toolchain is not ready"
           }
         },
         "zh-Hans": {
@@ -45644,7 +45420,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction finished but verification of key files failed. The toolchain is not ready."
+            "value": "Extraction finished but key-file verification failed; toolchain is not ready."
           }
         },
         "zh-Hans": {
@@ -45660,7 +45436,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction complete: %lld files, %@, %lld entries skipped."
+            "value": "Extraction complete: %lld files, %@, skipped %lld entries."
           }
         },
         "zh-Hans": {
@@ -45676,7 +45452,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction cancelled. Temporary files were removed and the previous toolchain was kept."
+            "value": "Extraction cancelled. Temporary files cleaned; existing toolchain kept."
           }
         },
         "zh-Hans": {
@@ -45692,7 +45468,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction cancelled: incomplete temporary files were deleted and the previous toolchain was kept."
+            "value": "Extraction cancelled: unfinished temporary files deleted; existing toolchain unchanged."
           }
         },
         "zh-Hans": {
@@ -45719,12 +45495,476 @@
         }
       }
     },
+    "未知 profile": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown profile"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知 profile"
+          }
+        }
+      }
+    },
+    "未知格式的安装包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Package of unknown format"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知格式的安装包"
+          }
+        }
+      }
+    },
+    "来源：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Source: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来源：%@"
+          }
+        }
+      }
+    },
+    "核对 SDK 与工具链": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify SDK and toolchain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对 SDK 与工具链"
+          }
+        }
+      }
+    },
+    "核对提取结果": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verify extraction result"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对提取结果"
+          }
+        }
+      }
+    },
+    "核对提取结果…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying extraction result…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "核对提取结果…"
+          }
+        }
+      }
+    },
+    "正在取消提取…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancelling extraction…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在取消提取…"
+          }
+        }
+      }
+    },
+    "正在处理上一个安装包，请等它完成或先取消。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another package is being processed. Wait for it to finish or cancel it first."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在处理上一个安装包，请等它完成或先取消。"
+          }
+        }
+      }
+    },
+    "正在解析 %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsing %@…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在解析 %@…"
+          }
+        }
+      }
+    },
+    "由磁盘探测恢复（manifest 缺失）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recovered by disk probe (manifest missing)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由磁盘探测恢复（manifest 缺失）"
+          }
+        }
+      }
+    },
+    "解析安装包": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parse package"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析安装包"
+          }
+        }
+      }
+    },
+    "解析完成：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parsing complete: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "解析完成：%@"
+          }
+        }
+      }
+    },
+    "请选择 Xcode 的 .aea 或 .xip 安装包，当前文件是 .%@。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an Xcode .aea or .xip package. The current file is .%@."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请选择 Xcode 的 .aea 或 .xip 安装包，当前文件是 .%@。"
+          }
+        }
+      }
+    },
+    "运行结束：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Run finished: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "运行结束：%@"
+          }
+        }
+      }
+    },
+    "进行中": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In progress"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "进行中"
+          }
+        }
+      }
+    },
+    "阶段：%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stage: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "阶段：%@"
+          }
+        }
+      }
+    },
+    "（无扩展名）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "(no extension)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（无扩展名）"
+          }
+        }
+      }
+    },
+    "产物": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artifacts"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产物"
+          }
+        }
+      }
+    },
+    "产物保存在本机工具链目录。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artifacts are stored in the on-device toolchain directory."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产物保存在本机工具链目录。"
+          }
+        }
+      }
+    },
+    "产物文件已不在本机（可能已清空工具链）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Artifact files are no longer on this device (toolchain may have been cleared)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "产物文件已不在本机（可能已清空工具链）。"
+          }
+        }
+      }
+    },
+    "会删除本机已提取的 iPhoneOS.sdk 与提取记录；本地运行历史保留。之后需重新导入安装包提取。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes the extracted iPhoneOS.sdk and extraction record on this device; local run history is kept. You will need to import a package and extract again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "会删除本机已提取的 iPhoneOS.sdk 与提取记录；本地运行历史保留。之后需重新导入安装包提取。"
+          }
+        }
+      }
+    },
+    "取消提取": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel extraction"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "取消提取"
+          }
+        }
+      }
+    },
+    "只删除运行列表、阶段日志与产物记录，不会删除已提取的工具链文件。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deletes only the run list, stage logs, and artifact records, not the extracted toolchain files."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只删除运行列表、阶段日志与产物记录，不会删除已提取的工具链文件。"
+          }
+        }
+      }
+    },
+    "只有头文件、.tbd 与 SDK 元数据，不含编译器、链接器与签名材料；不会生成 IPA。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Headers, .tbd files, and SDK metadata only; no compiler, linker, or signing material; no IPA is produced."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只有头文件、.tbd 与 SDK 元数据，不含编译器、链接器与签名材料；不会生成 IPA。"
+          }
+        }
+      }
+    },
+    "导入 .aea / .xip": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import .aea / .xip"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 .aea / .xip"
+          }
+        }
+      }
+    },
+    "导入 Apple 官方 Xcode 安装包（.aea 或 .xip），在本机解析并只提取 iPhoneOS.sdk。其余内容只计数、不落盘。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import an official Apple Xcode package (.aea or .xip), parse it on device, and extract only iPhoneOS.sdk. Everything else is counted, not written."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入 Apple 官方 Xcode 安装包（.aea 或 .xip），在本机解析并只提取 iPhoneOS.sdk。其余内容只计数、不落盘。"
+          }
+        }
+      }
+    },
+    "导入失败": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "导入失败"
+          }
+        }
+      }
+    },
+    "工具链尚未就绪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolchain not ready yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具链尚未就绪"
+          }
+        }
+      }
+    },
+    "工具链已就绪": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toolchain ready"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工具链已就绪"
+          }
+        }
+      }
+    },
     "提取过程只写出 iPhoneOS.sdk；取消会清理临时文件并保留原有工具链。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Extraction writes only iPhoneOS.sdk. Cancelling removes temporary files and keeps the previous toolchain."
+            "value": "Extraction writes only iPhoneOS.sdk; cancelling cleans temporary files and keeps the existing toolchain."
           }
         },
         "zh-Hans": {
@@ -45756,7 +45996,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change archive"
+            "value": "Replace package"
           }
         },
         "zh-Hans": {
@@ -45772,45 +46012,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Change archive and extract again"
+            "value": "Replace package and extract again"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "更换安装包并重新提取"
-          }
-        }
-      }
-    },
-    "未知 profile": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unknown profile"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知 profile"
-          }
-        }
-      }
-    },
-    "未知格式的安装包": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Archive in an unknown format"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "未知格式的安装包"
           }
         }
       }
@@ -45852,125 +46060,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This run has no artifacts. The build chain is not connected yet, so no local IPA can be produced."
+            "value": "No artifacts from this run. The build chain is not connected yet, so no IPA can be produced locally."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "本次运行没有产物。构建链尚未接入，本地不能产出 IPA。"
-          }
-        }
-      }
-    },
-    "来源：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Source: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "来源：%@"
-          }
-        }
-      }
-    },
-    "构建链尚未接入：当前本地CI只能解析安装包并提取 iPhoneOS.sdk，不能在本机编译或导出 IPA。不提取工具链也不影响 PocketCommit 正常使用：浏览仓库、编辑提交、使用 GitHub Actions 都照常。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The build chain is not connected yet. Local CI can only parse archives and extract iPhoneOS.sdk; it cannot compile or export an IPA on this device. Not extracting the toolchain does not affect normal PocketCommit use: browsing repos, editing and committing, and GitHub Actions still work."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "构建链尚未接入：当前本地CI只能解析安装包并提取 iPhoneOS.sdk，不能在本机编译或导出 IPA。不提取工具链也不影响 PocketCommit 正常使用：浏览仓库、编辑提交、使用 GitHub Actions 都照常。"
-          }
-        }
-      }
-    },
-    "核对 SDK 与工具链": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verify SDK and toolchain"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "核对 SDK 与工具链"
-          }
-        }
-      }
-    },
-    "核对提取结果": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verify extraction"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "核对提取结果"
-          }
-        }
-      }
-    },
-    "核对提取结果…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verifying extraction…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "核对提取结果…"
-          }
-        }
-      }
-    },
-    "正在取消提取…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelling extraction…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在取消提取…"
-          }
-        }
-      }
-    },
-    "正在处理上一个安装包，请等它完成或先取消。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Another archive is still being processed. Wait for it to finish or cancel it first."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在处理上一个安装包，请等它完成或先取消。"
           }
         }
       }
@@ -45991,28 +46087,12 @@
         }
       }
     },
-    "正在解析 %@…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parsing %@…"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "正在解析 %@…"
-          }
-        }
-      }
-    },
     "正在解析安装包": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Parsing archive"
+            "value": "Parsing package"
           }
         },
         "zh-Hans": {
@@ -46060,7 +46140,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Clear the extracted toolchain?"
+            "value": "Clear extracted toolchain?"
           }
         },
         "zh-Hans": {
@@ -46103,86 +46183,6 @@
         }
       }
     },
-    "由磁盘探测恢复（manifest 缺失）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recovered by scanning disk (manifest missing)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "由磁盘探测恢复（manifest 缺失）"
-          }
-        }
-      }
-    },
-    "解析安装包": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parse archive"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解析安装包"
-          }
-        }
-      }
-    },
-    "解析完成：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Parsed: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "解析完成：%@"
-          }
-        }
-      }
-    },
-    "请选择 Xcode 的 .aea 或 .xip 安装包，当前文件是 .%@。": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Select an Xcode .aea or .xip archive. The current file is .%@."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请选择 Xcode 的 .aea 或 .xip 安装包，当前文件是 .%@。"
-          }
-        }
-      }
-    },
-    "运行结束：%@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Run finished: %@"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "运行结束：%@"
-          }
-        }
-      }
-    },
     "还没有日志。": {
       "localizations": {
         "en": {
@@ -46204,29 +46204,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No local runs yet. After you import an archive, parsing and extraction are recorded here."
+            "value": "No local runs yet. Parsing and extraction will be recorded here after you import a package."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
             "value": "还没有本地运行记录。导入安装包后，解析与提取过程会记录在这里。"
-          }
-        }
-      }
-    },
-    "进行中": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In progress"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "进行中"
           }
         }
       }
@@ -46252,7 +46236,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stages"
+            "value": "Stage"
           }
         },
         "zh-Hans": {
@@ -46279,66 +46263,18 @@
         }
       }
     },
-    "阶段：%@": {
+    "构建链尚未接入：当前本地CI只能解析安装包并提取 iPhoneOS.sdk，不能在本机编译或导出 IPA。不提取工具链也不影响 PocketCommit 正常使用：浏览仓库、编辑提交、使用 GitHub Actions 都照常。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stage: %@"
+            "value": "Build chain not connected yet: Local CI can currently only parse packages and extract iPhoneOS.sdk; it cannot compile on device or export an IPA. Not extracting the toolchain does not affect PocketCommit: browsing repos, editing and committing, and GitHub Actions all work as usual."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "阶段：%@"
-          }
-        }
-      }
-    },
-    "（无扩展名）": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "(no extension)"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "（无扩展名）"
-          }
-        }
-      }
-    },
-    "工具链尚未就绪": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toolchain not ready"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工具链尚未就绪"
-          }
-        }
-      }
-    },
-    "工具链已就绪": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toolchain ready"
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工具链已就绪"
+            "value": "构建链尚未接入：当前本地CI只能解析安装包并提取 iPhoneOS.sdk，不能在本机编译或导出 IPA。不提取工具链也不影响 PocketCommit 正常使用：浏览仓库、编辑提交、使用 GitHub Actions 都照常。"
           }
         }
       }
