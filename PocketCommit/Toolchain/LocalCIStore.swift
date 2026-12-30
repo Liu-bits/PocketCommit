@@ -30,7 +30,7 @@ enum LocalCIArchiveState: Equatable {
     }
 }
 
-struct LocalCIFailure: Sendable {
+struct LocalCIFailure: Error, Sendable {
     let message: String
     let isCancelled: Bool
 }
