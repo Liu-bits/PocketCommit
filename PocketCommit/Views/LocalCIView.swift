@@ -50,7 +50,7 @@ struct LocalCIView: View {
                     } label: {
                         Label("清空工具链", systemImage: "trash")
                     }
-                    .disabled(!store.toolchainReady || store.archiveState.isBusy)
+                    .disabled(!store.hasToolchainRecords || store.archiveState.isBusy)
                     Button(role: .destructive) {
                         showClearRuns = true
                     } label: {

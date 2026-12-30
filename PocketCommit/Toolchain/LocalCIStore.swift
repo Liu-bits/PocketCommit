@@ -99,6 +99,11 @@ final class LocalCIStore: ObservableObject {
         }
     }
 
+    /// 是否有可清空的工具链记录（就绪、过时或提取失败留下的槽位都算）。
+    var hasToolchainRecords: Bool {
+        archiveSlots.contains { $0.state != .empty }
+    }
+
     var activeRun: LocalCIRun? {
         guard let activeRunID else { return nil }
         return runs.first { $0.id == activeRunID }

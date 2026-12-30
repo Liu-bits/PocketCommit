@@ -1355,9 +1355,11 @@ final class XcodeArchiveExtractionTests: XCTestCase {
         store.importArchive(url: archiveURL)
         try await waitUntilLocalCIIdle(store)
         XCTAssertTrue(store.toolchainReady)
+        XCTAssertTrue(store.hasToolchainRecords)
 
         store.clearToolchain()
         XCTAssertFalse(store.toolchainReady)
+        XCTAssertFalse(store.hasToolchainRecords)
         XCTAssertFalse(
             FileManager.default.fileExists(
                 atPath: toolchainRoot.appendingPathComponent("iPhoneOS.sdk").path
